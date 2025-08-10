@@ -1,5 +1,9 @@
 from typing import List, Dict
-from googleapiclient.discovery import build
+
+try:
+    from googleapiclient.discovery import build  # type: ignore
+except Exception:  # pragma: no cover - optional dependency
+    build = None  # type: ignore
 
 
 def search_industry_stakeholders(industry: str, api_key: str, engine_id: str) -> List[Dict[str, str]]:
@@ -13,6 +17,8 @@ def search_industry_stakeholders(industry: str, api_key: str, engine_id: str) ->
     Returns:
         A list of dictionaries with "title", "link", and "snippet" keys.
     """
+    if build is None:
+        raise ImportError("googleapiclient is required for search_industry_stakeholders")
     service = build("customsearch", "v1", developerKey=api_key)
     response = (
         service.cse()
