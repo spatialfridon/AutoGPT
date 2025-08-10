@@ -4,9 +4,15 @@ version = "0.1.0"
 description = ""
 authors = ["Merwane Hamadi <merwanehamadi@gmail.com>"]
 readme = "README.md"
+packages = [{ include = "stakeholder_mapper" }]
 
 [tool.poetry.dependencies]
 python = "^3.10"
+google-api-python-client = "^2.100.0"
+python-dotenv = "^1.0.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^7.4"
 
 
 [build-system]
