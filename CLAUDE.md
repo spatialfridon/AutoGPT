@@ -6,6 +6,7 @@
 
 ## Rules for all agents
 
+- What each agent and routine may and may not do, the files it may change, the labels it sets, and the Definition of Ready and Done are in [docs/agents/ROLES.md](docs/agents/ROLES.md).
 - Work only on the ticket you were given. Do not refactor unrelated code.
 - Never commit secrets, tokens or personal data. Tests use the placeholder key `sk-dummy`; never put a real API key anywhere.
 - Never push to master or develop directly. All work goes through a pull request into develop.
