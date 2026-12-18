@@ -1,18 +1,9 @@
 name: Benchmark CI
 
+# Disabled in this fork: inherited from upstream AutoGPT and fails here.
+# Run it by hand from the Actions tab if you need it.
 on:
-  push:
-    branches: [master, ci-test*]
-    paths:
-      - 'benchmark/**'
-      - .github/workflows/benchmark-ci.yml
-      - '!benchmark/reports/**'
-  pull_request:
-    branches: [stable, master, release-*]
-    paths:
-      - 'benchmark/**'
-      - '!benchmark/reports/**'
-      - .github/workflows/benchmark-ci.yml
+  workflow_dispatch:
 
 jobs:
   lint:

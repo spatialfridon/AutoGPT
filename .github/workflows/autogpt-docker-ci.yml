@@ -1,18 +1,9 @@
 name: AutoGPT Docker CI
 
+# Disabled in this fork: inherited from upstream AutoGPT and fails here.
+# Run it by hand from the Actions tab if you need it.
 on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'autogpts/autogpt/**'
-      - '!autogpts/autogpt/tests/vcr_cassettes'
-      - '!autogpts/autogpt/tests/challenges/current_score.json'
-  pull_request:
-    branches: [ master, release-*, stable ]
-    paths:
-      - 'autogpts/autogpt/**'
-      - '!autogpts/autogpt/tests/vcr_cassettes'
-      - '!autogpts/autogpt/tests/challenges/current_score.json'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ format('autogpt-docker-ci-{0}', github.head_ref && format('pr-{0}', github.event.pull_request.number) || github.sha) }}

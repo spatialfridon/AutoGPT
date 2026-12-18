@@ -1,11 +1,9 @@
 name: github-repo-stats
 
+# Disabled in this fork: inherited from upstream AutoGPT and fails here.
+# Run it by hand from the Actions tab if you need it.
 on:
-  schedule:
-    # Run this once per day, towards the end of the day for keeping the most
-    # recent data point most meaningful (hours are interpreted in UTC).
-    - cron: "0 23 * * *"
-  workflow_dispatch: # Allow for running this manually.
+  workflow_dispatch:
 
 jobs:
   j1:

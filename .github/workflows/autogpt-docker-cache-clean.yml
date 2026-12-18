@@ -1,8 +1,9 @@
 name: Purge Auto-GPT Docker CI cache
 
+# Disabled in this fork: inherited from upstream AutoGPT and fails here.
+# Run it by hand from the Actions tab if you need it.
 on:
-  schedule:
-    - cron: 20 4 * * 1,4
+  workflow_dispatch:
 
 env:
   BASE_BRANCH: master
