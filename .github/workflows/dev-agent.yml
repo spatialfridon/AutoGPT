@@ -1,0 +1,100 @@
+name: dev-agent
+on:
+  repository_dispatch:
+    types: [jira-ready]
+  pull_request:
+    types: [labeled]
+
+jobs:
+  implement:
+    if: github.event_name == 'repository_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install Poetry and dependencies
+        working-directory: autogpts/autogpt
+        run: |
+          pipx install poetry
+          poetry install --without benchmark
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Act as the developer agent defined in .claude/agents/developer.md.
+            Ticket key: ${{ github.event.client_payload.key }}
+            Ticket summary: ${{ github.event.client_payload.summary }}
+            Ticket description and acceptance criteria:
+            ${{ github.event.client_payload.description }}
+          claude_args: |
+            --model opus
+            --max-turns 80
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(./run-tests.sh:*),Bash(poetry:*),Bash(gh pr create:*),Bash(gh pr merge:*)"
+
+  fix:
+    if: github.event_name == 'pull_request' && github.event.label.name == 'needs-fix'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+          submodules: true
+      - name: Count fix rounds
+        id: rounds
+        run: |
+          labels=$(gh pr view "$PR" --json labels -q '.labels[].name')
+          if echo "$labels" | grep -qx fix-round-2; then
+            gh pr edit "$PR" --add-label blocked --remove-label needs-fix
+            gh pr comment "$PR" --body "Two fix rounds failed. Blocked for a human decision."
+            echo "stop=true" >> "$GITHUB_OUTPUT"
+          elif echo "$labels" | grep -qx fix-round-1; then
+            gh pr edit "$PR" --add-label fix-round-2
+          else
+            gh pr edit "$PR" --add-label fix-round-1
+          fi
+      - if: steps.rounds.outputs.stop != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - if: steps.rounds.outputs.stop != 'true'
+        name: Install Poetry and dependencies
+        working-directory: autogpts/autogpt
+        run: |
+          pipx install poetry
+          poetry install --without benchmark
+      - uses: anthropics/claude-code-action@v1
+        if: steps.rounds.outputs.stop != 'true'
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Act as the developer agent defined in .claude/agents/developer.md.
+            Pull request #${{ github.event.pull_request.number }} was sent back by review or QA.
+            Read every review comment, QA comment and failing check on it with gh.
+            Fix the application code, run the tests, and push to the same branch.
+          claude_args: |
+            --model opus
+            --max-turns 60
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(./run-tests.sh:*),Bash(poetry:*),Bash(gh pr view:*),Bash(gh pr checks:*),Bash(gh pr comment:*),Bash(gh api:*)"
+      - name: Clear needs-fix
+        if: steps.rounds.outputs.stop != 'true'
+        run: gh pr edit "$PR" --remove-label needs-fix
