@@ -8,6 +8,10 @@ Each section is taken from the role's own instruction file and the GitHub workfl
 that runs it. If this document and an instruction file disagree, the instruction
 file wins and this document must be fixed in a pull request.
 
+Owner: the product owner. Changes to this document go through a pull request into
+`develop` with the `owner-review` label, so the owner reads them before they reach
+`master`.
+
 The rules in [CLAUDE.md](../../CLAUDE.md) under "Rules for all agents" apply to
 every role below.
 
