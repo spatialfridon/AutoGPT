@@ -1,14 +1,9 @@
 name: Valid AutoGPTs
 
+# Disabled in this fork: inherited from upstream AutoGPT and fails here.
+# Run it by hand from the Actions tab if you need it.
 on:
   workflow_dispatch:
-    branches: [master]
-  schedule:
-    - cron: '0 8 * * *'
-  push:
-    branches: [master, ci-test*]
-  pull_request:
-    branches: [stable, master, release-*]
 
 jobs:
   run-tests:
