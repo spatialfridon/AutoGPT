@@ -15,3 +15,14 @@ def validate_yaml_file(file: str):
         )
 
     return (True, f"Successfully validated {Fore.CYAN}`{file}`{Fore.RESET}!")
+
+
+def is_blank(text: str) -> bool:
+    """Return True if `text` is empty or contains only whitespace.
+
+    Raises:
+        TypeError: If `text` is not a str (for example None).
+    """
+    if not isinstance(text, str):
+        raise TypeError(f"is_blank() expects a str, got {type(text).__name__}")
+    return not text.strip()
