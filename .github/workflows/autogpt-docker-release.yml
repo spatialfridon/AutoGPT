@@ -1,9 +1,8 @@
 name: AutoGPT Docker Release
 
+# Disabled in this fork: inherited from upstream AutoGPT and fails here.
+# Run it by hand from the Actions tab if you need it.
 on:
-  release:
-    types: [ published, edited ]
-
   workflow_dispatch:
     inputs:
       no_cache:

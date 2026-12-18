@@ -1,12 +1,9 @@
 name: Build and Commit Frontend
 
+# Disabled in this fork: inherited from upstream AutoGPT and fails here.
+# Run it by hand from the Actions tab if you need it.
 on:
-  push:
-    branches:
-      - master
-      - 'ci-test*' # This will match any branch that starts with "ci-test"
-    paths:
-      - 'frontend/**'
+  workflow_dispatch:
 
 jobs:
   build:
