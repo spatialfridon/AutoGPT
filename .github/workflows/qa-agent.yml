@@ -1,0 +1,56 @@
+name: qa-agent
+on:
+  pull_request:
+    types: [labeled]
+    branches: [develop]
+
+jobs:
+  qa-gate:
+    if: github.event.label.name == 'review-passed'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+          submodules: true
+      - name: Skip if QA already tested this code
+        id: last
+        run: |
+          if git log -1 --pretty=%s | grep -q '^qa:'; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.last.outputs.skip != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - if: steps.last.outputs.skip != 'true'
+        name: Install Poetry and dependencies
+        working-directory: autogpts/autogpt
+        run: |
+          pipx install poetry
+          poetry install --without benchmark
+      - uses: anthropics/claude-code-action@v1
+        if: steps.last.outputs.skip != 'true'
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Act as the QA agent defined in .claude/agents/qa.md.
+            Verify pull request #${{ github.event.pull_request.number }} in this repository.
+          claude_args: |
+            --model sonnet
+            --max-turns 50
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(./run-tests.sh:*),Bash(poetry:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(gh pr edit:*)"
+      - name: Gate
+        run: |
+          if gh pr view "$PR" --json labels -q '.labels[].name' | grep -qx needs-fix; then
+            exit 1
+          fi
