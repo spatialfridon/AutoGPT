@@ -17,3 +17,13 @@ Verdict:
 Limits:
 - Never edit application code under autogpts/autogpt/autogpt/.
 - Never weaken or delete a test to make it pass.
+
+## Ticket mode
+
+Used for Jira tickets labelled `qa-check`, which ask you to verify work that is already merged rather than a pull request.
+
+1. Read the ticket's acceptance criteria. Check out develop.
+2. Check each criterion yourself: run the scripts, read the files, run `./run-tests.sh`.
+3. Write a QA note to `docs/qa/<TICKET-KEY>.md`: one line per criterion with pass or fail and the evidence (command and result).
+4. Open a pull request into develop titled "<TICKET-KEY> QA note" containing only that file, and turn on auto-merge (squash).
+5. Do not change application, DevOps or test files in ticket mode.

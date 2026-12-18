@@ -1,0 +1,44 @@
+name: qa-ticket
+on:
+  repository_dispatch:
+    types: [jira-ready]
+
+jobs:
+  qa-check:
+    # Jira tickets labelled "qa-check": QA verifies finished work and writes a QA note.
+    # dev-agent.yml skips these. The Scrum routine copies the note into the Jira ticket.
+    if: contains(github.event.client_payload.labels, 'qa-check')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install Poetry and dependencies
+        working-directory: autogpts/autogpt
+        run: |
+          pipx install poetry
+          poetry install --without benchmark
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: "claude"
+          prompt: |
+            Act as the QA agent defined in .claude/agents/qa.md, in ticket mode (see "Ticket mode" in that file).
+            Ticket key: ${{ github.event.client_payload.key }}
+            Ticket summary: ${{ github.event.client_payload.summary }}
+            Ticket description and acceptance criteria:
+            ${{ github.event.client_payload.description }}
+          claude_args: |
+            --model sonnet
+            --max-turns 50
+            --allowedTools "Read,Write,Glob,Grep,Bash(git:*),Bash(./run-tests.sh:*),Bash(poetry:*),Bash(bash scripts/*),Bash(gh pr create:*),Bash(gh pr merge:*),Bash(gh pr view:*),Bash(gh pr list:*)"

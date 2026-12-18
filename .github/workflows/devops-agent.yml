@@ -1,0 +1,44 @@
+name: devops-agent
+on:
+  repository_dispatch:
+    types: [jira-ready]
+
+jobs:
+  devops:
+    # Only Jira tickets labelled "devops". dev-agent.yml skips these.
+    if: contains(github.event.client_payload.labels, 'devops')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install Poetry and dependencies
+        working-directory: autogpts/autogpt
+        run: |
+          pipx install poetry
+          poetry install --without benchmark
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Agents trigger each other through labels and pushes made by the Claude app.
+          allowed_bots: "claude"
+          prompt: |
+            Act as the DevOps agent defined in .claude/agents/devops.md, using the skill in .claude/skills/devops/SKILL.md.
+            Ticket key: ${{ github.event.client_payload.key }}
+            Ticket summary: ${{ github.event.client_payload.summary }}
+            Ticket description and acceptance criteria:
+            ${{ github.event.client_payload.description }}
+          claude_args: |
+            --model opus
+            --max-turns 80
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(./run-tests.sh:*),Bash(poetry:*),Bash(bash scripts/*),Bash(chmod:*),Bash(gh pr create:*),Bash(gh pr edit:*),Bash(gh pr merge:*)"

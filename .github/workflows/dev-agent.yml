@@ -7,7 +7,13 @@ on:
 
 jobs:
   implement:
-    if: github.event_name == 'repository_dispatch'
+    # Tickets for other roles are handled by devops-agent.yml (label devops),
+    # qa-ticket.yml (label qa-check) or set up by hand (label setup).
+    if: >-
+      github.event_name == 'repository_dispatch' &&
+      !contains(github.event.client_payload.labels, 'devops') &&
+      !contains(github.event.client_payload.labels, 'qa-check') &&
+      !contains(github.event.client_payload.labels, 'setup')
     runs-on: ubuntu-latest
     permissions:
       contents: write
