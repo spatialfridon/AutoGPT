@@ -15,3 +15,14 @@ def validate_yaml_file(file: str):
         )
 
     return (True, f"Successfully validated {Fore.CYAN}`{file}`{Fore.RESET}!")
+
+
+def truncate_text(text: str, max_length: int, suffix: str = "...") -> str:
+    """Shorten text to at most max_length characters, ending with suffix if cut."""
+    if max_length < 0:
+        raise ValueError("max_length must not be negative")
+    if len(text) <= max_length:
+        return text
+    if max_length <= len(suffix):
+        return suffix[:max_length]
+    return text[: max_length - len(suffix)] + suffix
