@@ -31,6 +31,8 @@ jobs:
       - uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Agents trigger each other through labels and pushes made by the Claude app.
+          allowed_bots: "claude"
           prompt: |
             Act as the developer agent defined in .claude/agents/developer.md.
             Ticket key: ${{ github.event.client_payload.key }}
@@ -86,6 +88,8 @@ jobs:
         if: steps.rounds.outputs.stop != 'true'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Agents trigger each other through labels and pushes made by the Claude app.
+          allowed_bots: "claude"
           prompt: |
             Act as the developer agent defined in .claude/agents/developer.md.
             Pull request #${{ github.event.pull_request.number }} was sent back by review or QA.

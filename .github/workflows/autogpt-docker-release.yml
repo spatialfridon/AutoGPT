@@ -4,6 +4,10 @@ name: AutoGPT Docker Release
 # Run it by hand from the Actions tab if you need it.
 on:
   workflow_dispatch:
+    inputs:
+      no_cache:
+        type: boolean
+        description: 'Build from scratch, without using cached layers'
 
 defaults:
   run:
