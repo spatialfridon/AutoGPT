@@ -73,8 +73,9 @@ Instruction file: `.claude/agents/reviewer.md`. Workflow:
 
 - Read the pull request, its diff and the repository.
 - Check, in order: acceptance criteria and scope, bugs and security problems,
-  architecture rules in CLAUDE.md, the developer's changes under
-  `autogpts/autogpt/tests/`, and whether every agent stayed within this document.
+  architecture rules in CLAUDE.md, and the developer's changes under
+  `autogpts/autogpt/tests/`. (A check that every agent stayed within this document
+  will be added here once `.claude/agents/reviewer.md` includes it.)
 - Post one review comment: blocking findings first (file, line, what to change),
   minor suggestions separately.
 
