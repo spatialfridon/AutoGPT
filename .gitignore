@@ -89,7 +89,6 @@ instance/
 .scrapy
 
 # Sphinx documentation
-docs/_build/
 site/
 
 # PyBuilder
@@ -160,7 +159,6 @@ openai/
 CURRENT_BULLETIN.md
 
 # AgBenchmark
-agbenchmark/reports/
 
 # Nodejs
 package-lock.json
