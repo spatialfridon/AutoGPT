@@ -1,0 +1,64 @@
+name: owner-approval
+# Required check on develop. A pull request labelled owner-review (now or
+# earlier), or one that changes .github/, .claude/, docs/agents/ or CLAUDE.md,
+# cannot merge
+# (also not by auto-merge) until the product owner adds the label
+# owner-approved. A new push removes the approval, so it always covers the
+# final code. Agents must never add owner-approved.
+#
+# pull_request_target runs this file as it is on develop, so a pull request
+# cannot switch the gate off by editing it. This job must NEVER check out or run
+# code from the pull request.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    branches: [develop]
+
+jobs:
+  owner-approval:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      OWNER: spatialfridon
+    steps:
+      - name: Drop the approval when new code is pushed
+        if: github.event.action == 'synchronize'
+        run: gh api -X DELETE "repos/$REPO/issues/$PR/labels/owner-approved" >/dev/null 2>&1 || true
+      - name: Check owner approval
+        run: |
+          set -euo pipefail
+          events=$(gh api --paginate "repos/$REPO/issues/$PR/events?per_page=100" --jq '.[]' | jq -s '.')
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
+          labels=$(gh api --paginate "repos/$REPO/issues/$PR/labels?per_page=100" --jq '.[].name')
+          need=""
+          # Once owner-review was put on a pull request, removing it does not
+          # switch the gate off.
+          if echo "$events" | jq -e 'any(.[]; .event == "labeled" and .label.name == "owner-review")' >/dev/null \
+             || grep -qx owner-review <<<"$labels"; then
+            need="label owner-review"
+          fi
+          # Pipeline and agent instruction files always need the owner.
+          if grep -qE '^(\.github/|\.claude/|docs/agents/|CLAUDE\.md$)' <<<"$files"; then
+            need="${need:+$need, }changes to pipeline or agent files"
+          fi
+          if [ -z "$need" ]; then
+            echo "No owner approval needed."
+            exit 0
+          fi
+          echo "Owner approval needed: $need."
+          if ! grep -qx owner-approved <<<"$labels"; then
+            echo "Waiting for $OWNER to add the label owner-approved."
+            exit 1
+          fi
+          who=$(echo "$events" | jq -r '[.[] | select(.event == "labeled" and .label.name == "owner-approved")] | last | .actor.login')
+          if [ "$who" != "$OWNER" ]; then
+            echo "owner-approved was added by $who, not by $OWNER."
+            exit 1
+          fi
+          echo "Approved by $OWNER."
