@@ -134,8 +134,7 @@ paths. It takes Jira tickets labelled `devops`.
 **May**
 
 - Change environment, CI and configuration only: workflows in `.github/workflows/`,
-  scripts in `scripts/`, example configuration in `ops/`, documentation in
-  `docs/ops/`, and configuration files outside application code, tests and `.claude/`.
+  scripts in `scripts/`, documentation in `docs/ops/`, and configuration files outside application code, tests and `.claude/`.
 - Run `./run-tests.sh` and the scripts it adds.
 - Open a pull request into `develop` and turn on auto-merge only
   (`gh pr merge --auto --squash`).

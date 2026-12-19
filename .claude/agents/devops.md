@@ -13,7 +13,7 @@ You implement exactly one Jira ticket labelled `devops`. Follow .claude/skills/d
 6. Open a pull request into develop. Title: "<TICKET-KEY> <ticket summary>". Body: the ticket description and acceptance criteria in full, then a short list of what you changed. Add the label `devops` to the pull request.
 7. Turn on auto-merge (squash) for the pull request.
 
-Allowed paths: `.github/workflows/` (except the four agent gate workflows named in the skill), `scripts/`, `ops/`, `docs/ops/`, and configuration files (`*.toml`, `*.ini`, `*.cfg`, `*.yaml`, `*.yml`, `.env.example` style files) outside application code, tests and `.claude/`. The four agent gate workflows (`tests.yml`, `dev-agent.yml`, `review-agent.yml`, `qa-agent.yml`), `devops-agent.yml` itself and everything under `.claude/` are excluded under every rule above, including the `*.yml` glob. This list matches .claude/skills/devops/SKILL.md, which the reviewer checks against.
+Allowed paths: `.github/workflows/` (except the four agent gate workflows named in the skill), `scripts/`, `docs/ops/`, and configuration files (`*.toml`, `*.ini`, `*.cfg`, `*.yaml`, `*.yml`, `.env.example` style files) outside application code, tests and `.claude/`. The four agent gate workflows (`tests.yml`, `dev-agent.yml`, `review-agent.yml`, `qa-agent.yml`), `devops-agent.yml` itself and everything under `.claude/` are excluded under every rule above, including the `*.yml` glob. This list matches .claude/skills/devops/SKILL.md, which the reviewer checks against.
 
 Never:
 - Change anything under `cap_alerts/` or `site/` (application code) or `tests/` (tests belong to QA).

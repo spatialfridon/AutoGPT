@@ -30,7 +30,13 @@ def main(folder: str) -> None:
     )
     print("\n#### Failed feeds")
     for item in status["failed"]:
-        print(f"- {item['source_id']}: {item['error'][:150]}")
+        error = item["error"][:150].replace("`", "'")
+        print(f"- {item['source_id']}: `{error}`")
+    print("\n#### Feeds with unreadable alert files")
+    worst = sorted(status["sources"], key=lambda s: -s.get("unreadable", 0))
+    for s in [s for s in worst if s.get("unreadable")][:10]:
+        example = s.get("unreadable_example", "")[:200].replace("`", "'")
+        print(f"- {s['source_id']}: {s['unreadable']} (`{example}`)")
     print("\n#### QA sample (one alert per country)")
     seen = set()
     for f in features:
@@ -38,11 +44,12 @@ def main(folder: str) -> None:
         if p["country_code"] in seen:
             continue
         seen.add(p["country_code"])
-        print(
-            f"- {p['country']} | {p['authority']} | {p['event']} | {p['severity']}/"
+        line = (
+            f"{p['country']} | {p['authority']} | {p['event']} | {p['severity']}/"
             f"{p['urgency']}/{p['certainty']} | sent {p['sent']} | expires "
             f"{p['expires']} | shape {p['area_shape']} | {p['link']}"
         )
+        print("- `" + line.replace("`", "'") + "`")
         if len(seen) == 10:
             break
 

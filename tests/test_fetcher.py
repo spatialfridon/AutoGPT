@@ -231,9 +231,10 @@ def test_unknown_severity_is_kept():
     assert feature(cap_xml(severity="Unknown"))["properties"]["severity"] == "Unknown"
 
 
-def test_schema_invalid_alert_is_a_cap_error():
-    with pytest.raises(cap.CAPError):
-        cap.parse_cap(cap_xml(severity="Bad"))
+def test_schema_invalid_alert_is_still_read():
+    f = feature(cap_xml(severity="Bad"))
+    assert f["properties"]["severity"] == "Unknown"
+    assert f["properties"]["schema_valid"] is False
 
 
 def test_garbage_is_a_cap_error():
@@ -366,3 +367,59 @@ def test_country_points_cover_iso_codes():
     for code in ("US", "DE", "BH", "MG", "TC", "CN"):
         assert code in points
         assert -180 <= points[code]["lon"] <= 180
+
+
+def test_decode_xml_follows_the_declaration():
+    raw = '<?xml version="1.0" encoding="ISO-8859-1"?><a>Météo</a>'.encode("latin-1")
+    assert fetch.decode_xml(raw) == "<a>Météo</a>"
+    assert fetch.decode_xml("<a>Météo</a>".encode()) == "<a>Météo</a>"
+    assert fetch.decode_xml(b"\xef\xbb\xbf<?xml version='1.0'?><a/>") == "<a/>"
+
+
+def test_feed_links_that_are_not_web_urls_are_not_fetched(tmp_path):
+    pages = {
+        "https://feeds.test/bh.xml": rss(
+            [
+                ("file", "file:///etc/passwd", rfc822(1)),
+                ("ok", "https://feeds.test/1.xml", rfc822(1)),
+            ]
+        ),
+        "https://feeds.test/1.xml": cap_xml(),
+        "https://feeds.test/down.xml": rss([]),
+    }
+    status, geo, web = run(tmp_path, pages)
+    assert "file:///etc/passwd" not in web.calls
+    assert len(geo["features"]) == 1
+    assert status["alerts_unreadable"] == 1
+
+
+def test_cancel_message_removes_the_alert_it_cancels(tmp_path):
+    items = [
+        ("a", "https://feeds.test/a.xml", rfc822(3)),
+        ("c", "https://feeds.test/c.xml", rfc822(1)),
+    ]
+    pages = {
+        "https://feeds.test/bh.xml": rss(items),
+        "https://feeds.test/a.xml": cap_xml(ident="first", sent_hours_ago=3),
+        "https://feeds.test/c.xml": cap_xml(
+            ident="cancel",
+            msg_type="Cancel",
+            references=f"Some_Office,_City,first,{ts(3)}",
+        ),
+        "https://feeds.test/down.xml": rss([]),
+    }
+    _, geo, _ = run(tmp_path, pages)
+    assert geo["features"] == []
+
+
+def test_schema_invalid_but_readable_alert_is_kept_and_marked():
+    xml = cap_xml(references="Office_With,_Comma,x,not-a-date")
+    f = feature(xml)
+    assert f is not None
+    assert f["properties"]["schema_valid"] is False
+    assert feature(cap_xml())["properties"]["schema_valid"] is True
+
+
+def test_referenced_ids_take_identifier_from_the_end():
+    refs = "a@b.org,id1,2026-12-19T00:00:00+00:00 Office,_City,id2,2026-12-19T00:00:00+00:00"
+    assert fetch.referenced_ids(refs) == {"id1", "id2"}

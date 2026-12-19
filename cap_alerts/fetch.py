@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import json
 import logging
+import re
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -18,12 +19,13 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
+from urllib.parse import urlparse
 
 import feedparser
 import requests
 
 from . import DEFAULT_SOURCE_LIST, USER_AGENT
-from .cap import CAPError, alert_to_feature, iso, parse_cap, parse_time
+from .cap import alert_to_feature, iso, parse_cap, parse_time
 from .sources import Source, official_sources, parse_source_list
 
 log = logging.getLogger("cap_alerts")
@@ -52,12 +54,32 @@ def http_getter() -> Getter:
     def get(url: str, accept: str, timeout: int) -> str:
         resp = session.get(url, headers={"Accept": accept}, timeout=timeout)
         resp.raise_for_status()
-        resp.encoding = resp.encoding or "utf-8"
-        if resp.apparent_encoding and resp.encoding.lower() == "iso-8859-1":
-            resp.encoding = "utf-8"
-        return resp.text
+        return decode_xml(resp.content)
 
     return get
+
+
+XML_DECL = re.compile(rb"^\s*<\?xml[^>]*?encoding=[\"']([A-Za-z0-9._-]+)[\"'][^>]*\?>")
+
+
+def decode_xml(raw: bytes) -> str:
+    """Decode by the XML declaration (UTF-8 if none) and drop the declaration.
+
+    The declaration is removed so the parsers do not decode the text twice.
+    """
+    if raw.startswith(b"\xef\xbb\xbf"):
+        raw = raw[3:]
+    match = XML_DECL.match(raw)
+    encoding = match.group(1).decode() if match else "utf-8"
+    try:
+        text = raw.decode(encoding, errors="replace")
+    except LookupError:
+        text = raw.decode("utf-8", errors="replace")
+    return re.sub(r"^\s*<\?xml[^>]*\?>", "", text, count=1)
+
+
+def is_web_url(url: str) -> bool:
+    return urlparse(url).scheme in ("http", "https") and bool(urlparse(url).netloc)
 
 
 @dataclass
@@ -68,6 +90,8 @@ class FeedResult:
     items: int = 0
     skipped_old: int = 0
     bad_alerts: int = 0
+    bad_example: str = ""
+    replaced: set = field(default_factory=set)
     error: str | None = None
 
 
@@ -123,8 +147,10 @@ def process_feed(
                 result.skipped_old += 1
                 continue
             link = _entry_link(entry)
-            if link:
+            if link and is_web_url(link):
                 documents.append((link, None))
+            elif link:
+                result.bad_alerts += 1
 
     def load(item):
         link, body = item
@@ -132,7 +158,7 @@ def process_feed(
             if body is None:
                 body = get(link, ACCEPT_CAP, ALERT_TIMEOUT)
             return link, parse_cap(body)
-        except (CAPError, Exception) as exc:
+        except Exception as exc:  # network, HTTP status or CAPError
             return link, exc
 
     with ThreadPoolExecutor(max_workers=8) as pool:
@@ -140,8 +166,14 @@ def process_feed(
     for link, alerts in loaded:
         if isinstance(alerts, Exception):
             result.bad_alerts += 1
+            if not result.bad_example:
+                result.bad_example = f"{link}: {alerts.__class__.__name__}: {alerts}"[
+                    :300
+                ]
             continue
         for alert in alerts:
+            if str(alert.get("cap_message_type", "")).strip() in ("Update", "Cancel"):
+                result.replaced |= referenced_ids(str(alert.get("cap_references", "")))
             feature = alert_to_feature(alert, source, link, country_points)
             if feature is not None:
                 result.features.append(feature)
@@ -158,14 +190,14 @@ def is_current(feature: dict, now: datetime) -> bool:
     return expires is None or expires > now
 
 
-def _referenced_ids(features: list[dict]) -> set[str]:
-    """Identifiers replaced by a later Update or Cancel ('sender,id,sent ...')."""
+def referenced_ids(references: str) -> set[str]:
+    """Identifiers in a CAP <references> value ('sender,identifier,sent ...')."""
     ids = set()
-    for f in features:
-        for ref in f["properties"].get("references", "").split():
-            parts = ref.split(",")
-            if len(parts) >= 2:
-                ids.add(parts[1])
+    for ref in references.split():
+        # A sender may itself contain commas, so take the identifier from the end.
+        parts = ref.split(",")
+        if len(parts) >= 3:
+            ids.add(parts[-2])
     return ids
 
 
@@ -176,9 +208,14 @@ def _dedupe_key(feature: dict) -> str:
     return raw
 
 
-def select_features(features: list[dict], now: datetime) -> list[dict]:
+def select_features(
+    features: list[dict], now: datetime, replaced: set[str] | None = None
+) -> list[dict]:
     """Current alerts only, without superseded or duplicate-language copies."""
-    replaced = _referenced_ids(features)
+    replaced = set(replaced or ())
+    for f in features:
+        if f["properties"].get("msg_type") in ("Update", "Cancel"):
+            replaced |= referenced_ids(f["properties"].get("references", ""))
     best: dict[str, dict] = {}
     for f in features:
         p = f["properties"]
@@ -229,7 +266,8 @@ def build(
             pool.map(lambda j: process_feed(j[0], j[1], get, now, country_points), jobs)
         )
 
-    features = select_features([f for r in results for f in r.features], now)
+    replaced = set().union(*(r.replaced for r in results)) if results else set()
+    features = select_features([f for r in results for f in r.features], now, replaced)
     countries = sorted({f["properties"]["country_code"] for f in features})
     status = {
         "generated": iso(now),
@@ -241,6 +279,9 @@ def build(
         "alerts": len(features),
         "countries": len(countries),
         "alerts_unreadable": sum(r.bad_alerts for r in results),
+        "alerts_schema_invalid": sum(
+            1 for f in features if not f["properties"].get("schema_valid", True)
+        ),
         "duration_seconds": round(time.monotonic() - started, 1),
         "failed": [
             {
@@ -262,6 +303,8 @@ def build(
                 "url": r.url,
                 "register_url": r.source.register_url,
                 "ok": r.error is None,
+                "unreadable": r.bad_alerts,
+                "unreadable_example": r.bad_example,
                 "alerts": sum(
                     1
                     for f in features

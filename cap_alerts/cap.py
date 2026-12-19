@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 
 from capparselib.parsers import CAPParser
 from dateutil import parser as dateparser
+from lxml import objectify
 
 from .sources import Source
 
@@ -117,14 +118,38 @@ def _pick_info(infos: list[dict], preferred: str = "en") -> dict:
     return infos[0]
 
 
+class LenientCAPParser(CAPParser):
+    """capparselib, but alerts that break the strict XSD are still read.
+
+    Many official feeds publish small schema errors (for example a sender with
+    a comma in <references>). capparselib validates against the XSD first; when
+    that fails we read the same document without the schema and let
+    capparselib map the fields as usual. ``schema_valid`` records which path
+    was used.
+    """
+
+    schema_valid = True
+
+    def get_objectified_xml(self):
+        try:
+            return super().get_objectified_xml()
+        except Exception:
+            self.schema_valid = False
+            parser = objectify.makeparser(recover=True, remove_blank_text=True)
+            return objectify.fromstring(self.xml, parser)
+
+
 def parse_cap(xml: str) -> list[dict]:
     """Parse a CAP document with capparselib. Raises CAPError if unusable."""
     try:
-        alerts = CAPParser(xml, recover=True).as_dict()
+        parser = LenientCAPParser(xml, recover=True)
+        alerts = parser.as_dict()
     except Exception as exc:  # capparselib raises bare Exception
         raise CAPError(str(exc) or exc.__class__.__name__) from exc
-    if not alerts:
+    if not alerts or not any(a.get("cap_info") or a.get("cap_id") for a in alerts):
         raise CAPError("no CAP alert in document")
+    for alert in alerts:
+        alert["_schema_valid"] = parser.schema_valid
     return alerts
 
 
@@ -184,6 +209,7 @@ def alert_to_feature(
         "instruction": _text(info.get("cap_instruction"))[:1000],
         "language": _text(info.get("cap_language")),
         "msg_type": _text(alert.get("cap_message_type")),
+        "schema_valid": bool(alert.get("_schema_valid", True)),
         "references": _text(alert.get("cap_references")),
         "authority": source.authority,
         "source_id": source.source_id,

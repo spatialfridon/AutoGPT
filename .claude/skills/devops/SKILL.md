@@ -10,7 +10,6 @@ Scope: environment, CI and configuration only. No feature code.
 ## Allowed
 - New or changed workflows in `.github/workflows/`, except `tests.yml`, `review-agent.yml`, `qa-agent.yml` and `dev-agent.yml` (the agent gates; changing them needs the product owner).
 - Scripts in `scripts/` (bash, `set -euo pipefail`, executable, a usage line at the top).
-- Example configuration in `ops/` (placeholders only, never real values).
 - Documentation in `docs/ops/`: what it is, when to run it, how to read the result.
 - Configuration files (`*.toml`, `*.ini`, `*.cfg`, `*.yaml`, `*.yml`, `.env.example` style files) outside application code, tests and `.claude/`.
 

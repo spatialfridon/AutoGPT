@@ -63,7 +63,7 @@ def test_no_qa_ticket_workflow_added():
 def test_role_files_define_allowed_and_forbidden_paths(path):
     text = (ROOT / path).read_text()
     assert text.startswith("---\nname: devops")
-    for allowed in (".github/workflows/", "scripts/", "ops/", "docs/ops/"):
+    for allowed in (".github/workflows/", "scripts/", "docs/ops/"):
         assert allowed in text
     assert "cap_alerts/" in text
     assert "site/" in text
