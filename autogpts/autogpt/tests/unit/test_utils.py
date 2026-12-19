@@ -109,8 +109,12 @@ def test_get_latest_bulletin_no_file():
     if os.path.exists("data/CURRENT_BULLETIN.md"):
         os.remove("data/CURRENT_BULLETIN.md")
 
-    bulletin, is_new = get_latest_bulletin()
+    # The upstream bulletin URL is gone, so the web call is mocked: the test
+    # needs no network.
+    with patch("autogpt.app.utils.get_bulletin_from_web", return_value="Test bulletin"):
+        bulletin, is_new = get_latest_bulletin()
     assert is_new
+    assert "Test bulletin" in bulletin
 
 
 def test_get_latest_bulletin_with_file():

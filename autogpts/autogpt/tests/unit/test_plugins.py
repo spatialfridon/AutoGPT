@@ -1,4 +1,5 @@
 import os
+from unittest.mock import MagicMock, patch
 
 import yaml
 
@@ -20,8 +21,28 @@ def test_scan_plugins_openai(config: Config):
         name=PLUGIN_TEST_OPENAI, enabled=True
     )
 
-    # Test that the function returns the correct number of plugins
-    result = scan_plugins(config, debug=True)
+    # The test plugin's website no longer answers, so the manifest download and
+    # the client generation are mocked: the test needs no network.
+    manifest = {
+        "schema_version": "v1",
+        "name_for_model": "weathergpt",
+        "description_for_model": "Weather plugin used in tests",
+        "api": {"type": "openapi", "url": f"{PLUGIN_TEST_OPENAI}openapi.json"},
+    }
+    manifests = {
+        PLUGIN_TEST_OPENAI: {"manifest": manifest, "openapi_spec": {}},
+    }
+    with patch(
+        "autogpt.plugins.fetch_openai_plugins_manifest_and_spec",
+        return_value=manifests,
+    ), patch(
+        "autogpt.plugins.initialize_openai_plugins",
+        side_effect=lambda specs, *_args, **_kwargs: {
+            url: {**spec, "client": MagicMock()} for url, spec in specs.items()
+        },
+    ):
+        # Test that the function returns the correct number of plugins
+        result = scan_plugins(config, debug=True)
     assert len(result) == 1
 
 
