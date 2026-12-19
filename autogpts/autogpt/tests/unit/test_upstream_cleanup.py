@@ -44,7 +44,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def test_deleted_list_has_16_paths():
+def test_deleted_list_has_17_paths():
     assert len(set(DELETED)) == 17
 
 
