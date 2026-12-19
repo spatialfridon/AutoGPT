@@ -78,3 +78,13 @@ def test_readme_describes_cap_alert_map():
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "CAP" in text
     assert "AutoGPT 0.4.7" not in text
+
+
+def test_workflow_steps_have_no_empty_with_blocks():
+    import yaml
+
+    for wf in (ROOT / ".github/workflows").glob("*.yml"):
+        data = yaml.safe_load(wf.read_text())
+        for job in data["jobs"].values():
+            for step in job.get("steps", []):
+                assert step.get("with", {}) is not None, f"{wf.name}: empty with:"
