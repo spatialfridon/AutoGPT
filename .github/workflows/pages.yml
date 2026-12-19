@@ -33,15 +33,8 @@ jobs:
         run: pip install -r requirements.txt
       - name: Fetch alerts and build the page
         run: scripts/build-site.sh _site
-      - name: Summary
-        run: |
-          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import json
-          s = json.load(open("_site/data/status.json"))
-          print(f"### {s['alerts']} alerts in {s['countries']} countries")
-          print(f"Feeds: {s['feeds_ok']} ok, {s['feeds_failed']} failed, "
-                f"{s['alerts_unreadable']} unreadable alert files, {s['duration_seconds']} s")
-          PY
+      - name: Data report
+        run: python scripts/data-report.py _site/data | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
