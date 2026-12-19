@@ -27,6 +27,7 @@ PIPELINE_WORKFLOWS = [
     "devops-agent",
     "owner-approval",
     "jira-sync",
+    "pages",
 ]
 
 pytestmark = pytest.mark.skipif(not GITHUB.is_dir(), reason=".github not available")
