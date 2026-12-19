@@ -298,7 +298,66 @@ def test_only_last_24_hours_and_unexpired(tmp_path):
     assert [f["properties"]["id"] for f in geo["features"]] == ["fresh"]
 
 
-def test_superseded_and_duplicate_language_alerts_are_dropped(tmp_path):
+def two_language_sources():
+    data = json.loads(json.dumps(SOURCE_LIST))
+    ar = json.loads(json.dumps(data["sources"][0]))
+    ar["source"]["sourceId"] = "bh-meteo-ar"
+    ar["source"]["capAlertFeed"] = "https://feeds.test/bh-ar.xml"
+    data["sources"].insert(0, ar)
+    return data
+
+
+def test_same_alert_in_two_language_feeds_is_shown_once_in_english(tmp_path):
+    (tmp_path / "sources.json").write_text(json.dumps(two_language_sources()))
+    pages = {
+        "https://feeds.test/bh-ar.xml": rss(
+            [("a", "https://feeds.test/ar.xml", rfc822(1))]
+        ),
+        "https://feeds.test/bh.xml": rss(
+            [("e", "https://feeds.test/en.xml", rfc822(1))]
+        ),
+        "https://feeds.test/ar.xml": cap_xml(ident="ar-1", languages=("ar",)),
+        "https://feeds.test/en.xml": cap_xml(ident="en-1", languages=("en",)),
+        "https://feeds.test/down.xml": rss([]),
+    }
+    fetch.build(
+        tmp_path / "d", str(tmp_path / "sources.json"), get=FakeWeb(pages), now=NOW
+    )
+    geo = json.loads((tmp_path / "d" / "alerts.geojson").read_text())
+    assert [f["properties"]["id"] for f in geo["features"]] == ["en-1"]
+
+
+def test_different_alerts_from_one_feed_with_same_time_and_no_shape_are_kept(tmp_path):
+    items = [
+        ("a", "https://feeds.test/a.xml", rfc822(1)),
+        ("b", "https://feeds.test/b.xml", rfc822(1)),
+    ]
+    pages = {
+        "https://feeds.test/bh.xml": rss(items),
+        "https://feeds.test/a.xml": cap_xml(ident="a", polygon=None, event="Wind"),
+        "https://feeds.test/b.xml": cap_xml(ident="b", polygon=None, event="Snow"),
+        "https://feeds.test/down.xml": rss([]),
+    }
+    _, geo, _ = run(tmp_path, pages)
+    assert sorted(f["properties"]["id"] for f in geo["features"]) == ["a", "b"]
+
+
+def test_same_message_listed_twice_is_shown_once(tmp_path):
+    items = [
+        ("a", "https://feeds.test/a.xml", rfc822(1)),
+        ("a again", "https://feeds.test/a2.xml", rfc822(1)),
+    ]
+    pages = {
+        "https://feeds.test/bh.xml": rss(items),
+        "https://feeds.test/a.xml": cap_xml(ident="a"),
+        "https://feeds.test/a2.xml": cap_xml(ident="a"),
+        "https://feeds.test/down.xml": rss([]),
+    }
+    _, geo, _ = run(tmp_path, pages)
+    assert len(geo["features"]) == 1
+
+
+def test_superseded_alerts_are_dropped(tmp_path):
     items = [
         ("a", "https://feeds.test/a.xml", rfc822(3)),
         ("b", "https://feeds.test/b.xml", rfc822(1)),
@@ -316,8 +375,9 @@ def test_superseded_and_duplicate_language_alerts_are_dropped(tmp_path):
         "https://feeds.test/c.xml": cap_xml(ident="update-en", msg_type="Update"),
     }
     _, geo, _ = run(tmp_path, pages)
-    ids = [f["properties"]["id"] for f in geo["features"]]
-    assert ids == ["update-en"]
+    ids = sorted(f["properties"]["id"] for f in geo["features"])
+    # "first" is replaced; both updates are separate messages of one feed.
+    assert ids == ["update", "update-en"]
 
 
 def test_unreadable_alert_is_counted_not_fatal(tmp_path):

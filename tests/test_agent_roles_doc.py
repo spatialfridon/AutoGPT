@@ -1,6 +1,7 @@
 """QA tests for AGPT-8: docs/agents/ROLES.md and the files that refer to it."""
 
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -105,6 +106,54 @@ def test_ac4_reviewer_checklist_numbering_is_continuous():
     lines = REVIEWER_MD.read_text(encoding="utf-8").splitlines()
     numbers = [int(m.group(1)) for line in lines if (m := re.match(r"(\d+)\. ", line))]
     assert numbers == list(range(1, len(numbers) + 1))
+
+
+# AC 5 ------------------------------------------------------------------------
+def _current_branch():
+    """Branch under test: the PR head in GitHub Actions, else the local branch."""
+    import os
+
+    branch = os.environ.get("GITHUB_HEAD_REF", "")
+    if branch:
+        return branch
+    r = subprocess.run(
+        ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+    )
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def test_ac5_only_docs_and_agent_files_changed():
+    # AC 5 is a scope rule for the AGPT-8 pull request only. Later pull requests
+    # (developer, DevOps, pipeline) change other files on purpose.
+    if not _current_branch().startswith("AGPT-8"):
+        pytest.skip("scope check applies only to the AGPT-8 branch")
+    base = None
+    for ref in ("origin/develop", "develop"):
+        r = subprocess.run(
+            ["git", "merge-base", ref, "HEAD"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+        )
+        if r.returncode == 0:
+            base = r.stdout.strip()
+            break
+    if base is None:
+        pytest.skip("develop is not available to diff against")
+    diff = subprocess.run(
+        ["git", "diff", "--name-only", f"{base}..HEAD"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    allowed = ("docs/", ".claude/", "CLAUDE.md", "tests/test_")
+    bad = [f for f in diff if not f.startswith(allowed)]
+    assert not bad, f"non-documentation files changed: {bad}"
+    assert not any(f.startswith(("cap_alerts/", "site/")) for f in diff)
 
 
 # Edge cases ------------------------------------------------------------------

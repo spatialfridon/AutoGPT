@@ -19,7 +19,9 @@ The `pages` workflow job `build-site`:
 2. runs `scripts/build-site.sh _site`, which copies the page and fetches all
    official feeds into `_site/data/alerts.geojson` and `_site/data/status.json`
    (a failing feed never stops the build; it is listed in `status.json`);
-3. writes the alert, country and feed counts to the run summary;
+3. runs `scripts/data-report.py _site/data`, which writes the alert, country
+   and feed counts, failed feeds, feeds with unreadable alert files and a
+   10-alert QA sample to the run summary;
 4. uploads `_site` as the Pages artifact.
 
 ## Staging (pull requests)

@@ -201,36 +201,69 @@ def referenced_ids(references: str) -> set[str]:
     return ids
 
 
-def _dedupe_key(feature: dict) -> str:
+def _authority_group(source_id: str) -> str:
+    """'bh-meteo-en' and 'bh-meteo-ar' are one authority in two languages."""
+    return source_id.rsplit("-", 1)[0] if source_id.count("-") >= 2 else source_id
+
+
+def _translation_key(feature: dict) -> str:
+    """Fields that are the same in every language version of one alert."""
     p = feature["properties"]
     geom = json.dumps(feature["geometry"]["coordinates"])[:4000]
-    raw = f"{p['country_code']}|{p['sent']}|{hashlib.sha1(geom.encode()).hexdigest()}"
-    return raw
+    parts = [
+        _authority_group(p["source_id"]),
+        p["sent"],
+        hashlib.sha1(geom.encode()).hexdigest(),
+        p["severity"],
+        p["urgency"],
+        p["certainty"],
+        str(p.get("onset")),
+        str(p.get("expires")),
+    ]
+    return "|".join(parts)
+
+
+def _is_english(feature: dict) -> bool:
+    return feature["properties"]["language"].lower().startswith("en")
 
 
 def select_features(
     features: list[dict], now: datetime, replaced: set[str] | None = None
 ) -> list[dict]:
-    """Current alerts only, without superseded or duplicate-language copies."""
+    """Current alerts only, without superseded or duplicate-language copies.
+
+    Copies are merged only across different feeds of the same authority (one
+    feed per language). Alerts from one feed are never merged with each other,
+    except when the same CAP message was read twice.
+    """
     replaced = set(replaced or ())
     for f in features:
         if f["properties"].get("msg_type") in ("Update", "Cancel"):
             replaced |= referenced_ids(f["properties"].get("references", ""))
-    best: dict[str, dict] = {}
+    seen: set[tuple[str, str]] = set()
+    groups: dict[str, dict[str, list[dict]]] = {}
     for f in features:
         p = f["properties"]
         if p["id"] in replaced or not is_current(f, now):
             continue
-        key = _dedupe_key(f)
-        keep = best.get(key)
-        if keep is None or (
-            not keep["properties"]["language"].lower().startswith("en")
-            and p["language"].lower().startswith("en")
-        ):
-            best[key] = f
+        if (p["source_id"], p["id"]) in seen:
+            continue
+        seen.add((p["source_id"], p["id"]))
+        groups.setdefault(_translation_key(f), {}).setdefault(
+            p["source_id"], []
+        ).append(f)
+    kept: list[dict] = []
+    for by_source in groups.values():
+        if len(by_source) == 1:
+            kept.extend(next(iter(by_source.values())))
+            continue
+        # Same alert from several language feeds: keep one feed's copies,
+        # English first, then the first feed in source-list order.
+        chosen = sorted(by_source.values(), key=lambda fs: (not _is_english(fs[0]),))[0]
+        kept.extend(chosen)
     order = {s: i for i, s in enumerate(("Extreme", "Severe", "Moderate", "Minor"))}
     return sorted(
-        best.values(),
+        kept,
         key=lambda f: (
             order.get(f["properties"]["severity"], 9),
             f["properties"]["sent"],
