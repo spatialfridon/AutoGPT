@@ -7,7 +7,12 @@ on:
 
 jobs:
   implement:
-    if: github.event_name == 'repository_dispatch'
+    # Tickets for other roles are handled by devops-agent.yml (label devops) or
+    # the QA ticket workflow (label qa-check, added with AGPT-5).
+    if: >-
+      github.event_name == 'repository_dispatch' &&
+      !contains(github.event.client_payload.labels, 'devops') &&
+      !contains(github.event.client_payload.labels, 'qa-check')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -45,7 +50,12 @@ jobs:
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(./run-tests.sh:*),Bash(poetry:*),Bash(gh pr create:*),Bash(gh pr merge:*)"
 
   fix:
-    if: github.event_name == 'pull_request' && github.event.label.name == 'needs-fix'
+    # DevOps pull requests are not fixed by the developer agent (it may change
+    # application code); they go back to the DevOps agent or the product owner.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.label.name == 'needs-fix' &&
+      !contains(github.event.pull_request.labels.*.name, 'devops')
     runs-on: ubuntu-latest
     permissions:
       contents: write
