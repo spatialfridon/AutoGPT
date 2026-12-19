@@ -40,11 +40,11 @@ jobs:
           # Once owner-review was put on a pull request, removing it does not
           # switch the gate off.
           if echo "$events" | jq -e 'any(.[]; .event == "labeled" and .label.name == "owner-review")' >/dev/null \
-             || echo "$labels" | grep -qx owner-review; then
+             || grep -qx owner-review <<<"$labels"; then
             need="label owner-review"
           fi
           # Pipeline and agent instruction files always need the owner.
-          if echo "$files" | grep -qE '^(\.github/|\.claude/|docs/agents/|CLAUDE\.md$)'; then
+          if grep -qE '^(\.github/|\.claude/|docs/agents/|CLAUDE\.md$)' <<<"$files"; then
             need="${need:+$need, }changes to pipeline or agent files"
           fi
           if [ -z "$need" ]; then
@@ -52,7 +52,7 @@ jobs:
             exit 0
           fi
           echo "Owner approval needed: $need."
-          if ! echo "$labels" | grep -qx owner-approved; then
+          if ! grep -qx owner-approved <<<"$labels"; then
             echo "Waiting for $OWNER to add the label owner-approved."
             exit 1
           fi
