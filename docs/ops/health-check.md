@@ -19,7 +19,7 @@ From the repository root:
 
 ```bash
 # First run only
-cd autogpts/autogpt && poetry install --without benchmark && cd ../..
+cd autogpts/autogpt && poetry install && cd ../..
 
 # Optional: load the smoke-test placeholder settings
 set -a; . ops/smoke.env.example; set +a
@@ -53,7 +53,7 @@ stderr, above the summary.
 |---|---|---|
 | `python3.10` | `python3` reports version 3.10 | Install Python 3.10 or set `PYTHON` to a 3.10 interpreter. |
 | `poetry` | `poetry --version` | Install Poetry (`pipx install poetry`) and make sure it is on `PATH`. |
-| `autogpt-import` | `poetry run python -c 'import autogpt'` in `autogpts/autogpt` | Dependencies are missing: run `poetry install --without benchmark` in `autogpts/autogpt`. |
+| `autogpt-import` | `poetry run python -c 'import autogpt'` in `autogpts/autogpt` | Dependencies are missing: run `poetry install` in `autogpts/autogpt`. |
 | `unit-test` | `pytest tests/unit/test_url_validation.py` in `autogpts/autogpt` | The test environment is broken, or the code it tests changed. Read the pytest output above the summary. |
 
 The unit test file was picked because it runs in about a second, has no network

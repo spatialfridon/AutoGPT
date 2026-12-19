@@ -3,7 +3,7 @@
 # Checks the agent environment: Python 3.10, Poetry, `import autogpt`, and one
 # fast offline unit test file. Prints one summary line; exits 0 if all pass,
 # 1 if any check fails. Details of a failed check go to stderr.
-# First run only: cd autogpts/autogpt && poetry install --without benchmark
+# First run only: cd autogpts/autogpt && poetry install
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

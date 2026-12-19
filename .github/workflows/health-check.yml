@@ -17,6 +17,6 @@ jobs:
         run: pipx install poetry
       - name: Install dependencies
         working-directory: autogpts/autogpt
-        run: poetry install --without benchmark
+        run: poetry install
       - name: Run health check
         run: ./scripts/health-check.sh
