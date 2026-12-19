@@ -1,3 +1,5 @@
+import re
+
 import yaml
 from colorama import Fore
 
@@ -26,3 +28,17 @@ def is_blank(text: str) -> bool:
     if not isinstance(text, str):
         raise TypeError(f"is_blank() expects a str, got {type(text).__name__}")
     return not text.strip()
+
+
+def word_count(text: str) -> int:
+    """Return the number of words in `text`.
+
+    A word is a run of letters, digits or underscores. Hyphens between word
+    characters join them into one word, so "well-known" counts as one word.
+
+    Raises:
+        TypeError: If `text` is not a str (for example None).
+    """
+    if not isinstance(text, str):
+        raise TypeError(f"word_count() expects a str, got {type(text).__name__}")
+    return len(re.findall(r"\w+(?:-\w+)*", text))
