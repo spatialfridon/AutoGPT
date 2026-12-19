@@ -188,7 +188,7 @@
   function initialState() {
     return {
       current: '0',        // the number shown, as a string
-      value: null,         // exact numeric value of `current` when it came from a calculation
+      value: null,         // unrounded value of `current` when it came from a calculation
       previous: null,      // left operand (number) once an operator is chosen
       operator: null,      // pending operator: + - * /
       lastOperator: null,  // for repeating "=" presses
@@ -212,7 +212,8 @@
     return r === 0 ? 0 : r; // normalise -0
   }
 
-  // Exact arithmetic; rounding happens only when a value is shown.
+  // Full double precision internally; rounding happens only when a value is shown.
+  // Returns NaN for division by zero and +/-Infinity on overflow.
   function compute(a, op, b) {
     switch (op) {
       case '+': return a + b;
@@ -257,7 +258,7 @@
     return state.value !== null ? state.value : parseFloat(state.current);
   }
 
-  // The user is typing a fresh number: drop any exact value carried over.
+  // The user is typing a fresh number: drop any unrounded value carried over.
   function typing() { state.value = null; }
 
   function digitCount(s) { return s.replace(/[^0-9]/g, '').length; }
@@ -442,6 +443,7 @@
     } else {
       r = v / 100;
     }
+    if (!isFinite(r)) { fail(r); return; }
     setResult(r);
     if (state.justEvaluated) state.expression = '';
     state.justEvaluated = false;
