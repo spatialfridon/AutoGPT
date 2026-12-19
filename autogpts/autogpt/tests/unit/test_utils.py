@@ -10,7 +10,7 @@ from autogpt.app.utils import (
     get_latest_bulletin,
 )
 from autogpt.json_utils.utilities import extract_dict_from_response
-from autogpt.utils import validate_yaml_file
+from autogpt.utils import is_blank, validate_yaml_file
 from tests.utils import skip_in_ci
 
 
@@ -193,3 +193,26 @@ def test_extract_json_from_response_wrapped_in_code_block(valid_json_response: d
     assert (
         extract_dict_from_response(emulated_response_from_openai) == valid_json_response
     )
+
+
+def test_is_blank_empty_string():
+    assert is_blank("") is True
+
+
+def test_is_blank_whitespace_only():
+    assert is_blank("   \n\t") is True
+
+
+def test_is_blank_text_with_surrounding_whitespace():
+    assert is_blank(" a ") is False
+
+
+def test_is_blank_none_raises_type_error():
+    with pytest.raises(TypeError):
+        is_blank(None)
+
+
+@pytest.mark.parametrize("value", [0, 1.5, b"  ", ["a"], {}])
+def test_is_blank_non_str_raises_type_error(value):
+    with pytest.raises(TypeError):
+        is_blank(value)
