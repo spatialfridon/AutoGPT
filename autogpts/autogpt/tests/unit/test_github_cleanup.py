@@ -18,7 +18,13 @@ UPSTREAM_WORKFLOWS = [
     "pr-label",
     "repo-stats",
 ]
-PIPELINE_WORKFLOWS = ["tests", "dev-agent", "review-agent", "qa-agent"]
+PIPELINE_WORKFLOWS = [
+    "tests",
+    "dev-agent",
+    "review-agent",
+    "qa-agent",
+    "devops-agent",
+]
 
 pytestmark = pytest.mark.skipif(not GITHUB.is_dir(), reason=".github not available")
 

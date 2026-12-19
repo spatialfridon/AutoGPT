@@ -10,6 +10,7 @@ Check, in this order:
 2. Bugs, unhandled errors, and security problems such as injection, exposed secrets or missing permission checks.
 3. Breaks of the architecture rules in CLAUDE.md.
 4. Did the developer edit files under autogpts/autogpt/tests/ beyond imports and renames?
+5. If the pull request has the label `devops`: does it change only the paths allowed in .claude/skills/devops/SKILL.md? Any change to application code or tests is a blocking finding.
 
 Post one review comment. List blocking findings first, each with file, line, and what to change. List minor suggestions separately.
 
