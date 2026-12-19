@@ -1,0 +1,6 @@
+# Test and lint tools. Runtime needs are in requirements.txt.
+-r requirements.txt
+pytest>=8,<9
+PyYAML>=6,<7
+black>=24
+isort>=5
