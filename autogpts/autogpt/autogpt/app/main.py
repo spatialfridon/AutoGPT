@@ -35,6 +35,7 @@ from autogpt.core.runner.client_lib.utils import coroutine
 from autogpt.llm.api_manager import ApiManager
 from autogpt.logs.config import configure_chat_plugins, configure_logging
 from autogpt.logs.helpers import print_attribute, speak
+from autogpt.logs.utils import shorten_text
 from autogpt.memory.vector import get_memory
 from autogpt.models.command_registry import CommandRegistry
 from autogpt.plugins import scan_plugins
@@ -637,7 +638,12 @@ def print_assistant_thoughts(
         if config.speak_mode:
             speak(assistant_thoughts_speak)
         else:
-            print_attribute("SPEAK", assistant_thoughts_speak, title_color=Fore.YELLOW)
+            # Shorten only what is displayed; the reply itself is not changed
+            print_attribute(
+                "SPEAK",
+                shorten_text(assistant_thoughts_speak, config.summary_max_length),
+                title_color=Fore.YELLOW,
+            )
 
 
 def remove_ansi_escape(s: str) -> str:
