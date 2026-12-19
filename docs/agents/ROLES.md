@@ -49,7 +49,7 @@ Instruction file: `.claude/agents/developer.md`. Workflow:
 
 - Merge anything itself.
 - Push to `master` or `develop` directly.
-- Edit files under `autogpts/autogpt/tests/`, except to fix an import or a rename
+- Edit files under `tests/`, except to fix an import or a rename
   its own change caused. Tests belong to the QA agent.
 - Refactor code the ticket does not ask for.
 - Guess when the ticket is unclear or contradicts the code. It says so in the pull
@@ -57,9 +57,9 @@ Instruction file: `.claude/agents/developer.md`. Workflow:
 
 **Files it may change**
 
-- `autogpts/autogpt/` (application code in `autogpts/autogpt/autogpt/`), unless the
+- Application code in `cap_alerts/` and `site/`, unless the
   ticket says otherwise.
-- Under `autogpts/autogpt/tests/`: imports and renames only.
+- Under `tests/`: imports and renames only.
 
 **Labels it sets**
 
@@ -78,7 +78,7 @@ Instruction file: `.claude/agents/reviewer.md`. Workflow:
 - Read the pull request, its diff and the repository.
 - Check, in order: acceptance criteria and scope, bugs and security problems,
   architecture rules in CLAUDE.md, and the developer's changes under
-  `autogpts/autogpt/tests/`, and whether every agent stayed within this document.
+  `tests/`, and whether every agent stayed within this document.
 - Post one review comment: blocking findings first (file, line, what to change),
   minor suggestions separately.
 
@@ -106,7 +106,7 @@ Instruction file: `.claude/agents/qa.md`. Workflow: `.github/workflows/qa-agent.
 - Work from the acceptance criteria in the pull request body, not from the
   developer's explanation.
 - Write at least one pytest test per acceptance criterion, plus obvious edge cases,
-  under `autogpts/autogpt/tests/unit/`. Tests need no network and no real API key.
+  under `tests/`. Tests need no network and no real API key.
 - Run `./run-tests.sh`.
 - Commit its tests with a message that starts with `qa:` and push to the pull
   request branch.
@@ -114,12 +114,12 @@ Instruction file: `.claude/agents/qa.md`. Workflow: `.github/workflows/qa-agent.
 
 **May not**
 
-- Edit application code under `autogpts/autogpt/autogpt/`.
+- Edit application code under `cap_alerts/` or `site/`.
 - Weaken or delete a test to make it pass.
 
 **Files it may change**
 
-- `autogpts/autogpt/tests/unit/`.
+- `tests/`.
 
 **Labels it sets**
 
@@ -142,8 +142,8 @@ paths. It takes Jira tickets labelled `devops`.
 
 **May not**
 
-- Change application code under `autogpts/autogpt/autogpt/` or tests under
-  `autogpts/autogpt/tests/` (tests belong to QA).
+- Change application code under `cap_alerts/` or `site/` or tests under
+  `tests/` (tests belong to QA).
 - Change the gate workflows `tests.yml`, `dev-agent.yml`, `review-agent.yml`,
   `qa-agent.yml`, its own `devops-agent.yml`, or anything under `.claude/`. These
   need the product owner.

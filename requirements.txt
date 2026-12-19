@@ -1,0 +1,1 @@
+# Runtime dependencies of the CAP alert fetcher (cap_alerts/).

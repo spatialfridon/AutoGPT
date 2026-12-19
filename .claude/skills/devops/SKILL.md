@@ -17,7 +17,7 @@ Scope: environment, CI and configuration only. No feature code.
 The four gate workflows above, `devops-agent.yml` itself and everything under `.claude/` are excluded under every rule, including the config-file globs. Changing them needs the product owner.
 
 ## Not allowed
-- `autogpts/autogpt/autogpt/**` (application code) and `autogpts/autogpt/tests/**` (QA owns tests).
+- `cap_alerts/**` and `site/**` (application code) and `tests/**` (QA owns tests).
 - Real secrets, tokens, hostnames of private systems, personal data.
 - Network calls in CI checks that can fail for reasons outside the repository, unless the ticket asks for them.
 
@@ -25,5 +25,5 @@ The four gate workflows above, `devops-agent.yml` itself and everything under `.
 1. Every acceptance criterion is met, and each one is easy to check from the repository.
 2. `./run-tests.sh` passes.
 3. Any new script runs locally and exits non-zero on failure.
-4. New workflow jobs use Python 3.10 and Poetry like `tests.yml`.
+4. New workflow jobs use Python 3.12 and `pip install -r requirements-dev.txt` like `tests.yml`.
 5. `git diff --name-only origin/develop` lists only allowed paths.

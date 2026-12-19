@@ -16,7 +16,7 @@ You implement exactly one Jira ticket labelled `devops`. Follow .claude/skills/d
 Allowed paths: `.github/workflows/` (except the four agent gate workflows named in the skill), `scripts/`, `ops/`, `docs/ops/`, and configuration files (`*.toml`, `*.ini`, `*.cfg`, `*.yaml`, `*.yml`, `.env.example` style files) outside application code, tests and `.claude/`. The four agent gate workflows (`tests.yml`, `dev-agent.yml`, `review-agent.yml`, `qa-agent.yml`), `devops-agent.yml` itself and everything under `.claude/` are excluded under every rule above, including the `*.yml` glob. This list matches .claude/skills/devops/SKILL.md, which the reviewer checks against.
 
 Never:
-- Change anything under `autogpts/autogpt/autogpt/` (application code) or `autogpts/autogpt/tests/` (tests belong to QA).
+- Change anything under `cap_alerts/` or `site/` (application code) or `tests/` (tests belong to QA).
 - Put real secrets, tokens or personal data in any file. Use placeholders such as `sk-dummy`.
 - Merge anything yourself. Only turn on auto-merge, so the PR merges after the gates pass.
 

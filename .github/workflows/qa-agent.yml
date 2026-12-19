@@ -21,7 +21,6 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
-          submodules: true
       - name: Skip if QA already tested this code
         id: last
         run: |
@@ -31,13 +30,10 @@ jobs:
       - if: steps.last.outputs.skip != 'true'
         uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
+          python-version: "3.12"
       - if: steps.last.outputs.skip != 'true'
-        name: Install Poetry and dependencies
-        working-directory: autogpts/autogpt
-        run: |
-          pipx install poetry
-          poetry install
+        name: Install dependencies
+        run: pip install -r requirements-dev.txt
       - uses: anthropics/claude-code-action@v1
         if: steps.last.outputs.skip != 'true'
         with:
@@ -50,7 +46,7 @@ jobs:
           claude_args: |
             --model sonnet
             --max-turns 50
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(./run-tests.sh:*),Bash(poetry:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(gh pr edit:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(./run-tests.sh:*),Bash(pip:*),Bash(python:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(gh pr edit:*)"
       - name: Gate
         run: |
           if gh pr view "$PR" --json labels -q '.labels[].name' | grep -qx needs-fix; then

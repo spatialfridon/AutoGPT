@@ -1,29 +1,33 @@
-# AutoGPT (agent pipeline)
+# CAP alert map
 
-This repository holds one product, the AutoGPT 0.4.7 agent in
-`autogpts/autogpt`, and the agent pipeline that develops it from Jira tickets
-in project AGPT.
+A simple public web map of every official CAP (Common Alerting Protocol) alert
+issued worldwide in the last 24 hours. It is a static site: a scheduled GitHub
+workflow fetches the official CAP feeds, writes one GeoJSON file and publishes
+the page with GitHub Pages. There is no server, no database and no API key.
+
+This map is not an official warning service. Always follow the issuing
+authority's own channels.
+
+> Work in progress: the fetcher, the map and publishing are being built in
+> Sprint 1 (Jira epic "CAP alert map").
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `autogpts/autogpt/` | The agent (package `autogpt`) and its tests |
+| `cap_alerts/` | Alert fetcher (Python) |
+| `site/` | The static map page |
+| `tests/` | All tests, including the checks of the agent pipeline |
 | `run-tests.sh` | The test command used by people, agents and CI |
 | `.github/workflows/` | CI (`tests`) and the agent workflows (developer, reviewer, QA, DevOps, Jira sync, owner approval) |
-| `.claude/` | Agent definitions and skills |
-| `docs/` | Pipeline documents, such as `docs/agents/ROLES.md` |
-| `CLAUDE.md` | Rules every agent follows |
+| `.claude/`, `CLAUDE.md`, `docs/agents/` | Agent definitions, skills and rules |
 
 ## Run the tests
 
 ```sh
-cd autogpts/autogpt && poetry install   # first run only, Python 3.10
-cd ../.. && ./run-tests.sh
+pip install -r requirements-dev.txt   # first run only, Python 3.12
+./run-tests.sh
 ```
-
-The tests need no network and no real OpenAI key; they replay recorded calls
-from the `tests/vcr_cassettes` submodule (`git submodule update --init`).
 
 ## Branches
 
@@ -34,11 +38,11 @@ from the `tests/vcr_cassettes` submodule (`git submodule update --init`).
 
 ## History
 
-The upstream AutoGPT monorepo files (forge, benchmark, arena, frontend, the old
-docs site and workflows) were removed in Sprint 1. They remain available in tag
-`archive/upstream-2023-10`.
+This repository started as a fork of
+[Significant-Gravitas/AutoGPT](https://github.com/Significant-Gravitas/AutoGPT)
+used to build an agent pipeline. The AutoGPT code was removed in the CAP alert
+map sprint; it remains in the git history and in tag `archive/upstream-2023-10`.
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). Derived from
-[Significant-Gravitas/AutoGPT](https://github.com/Significant-Gravitas/AutoGPT).
+MIT, see [LICENSE](LICENSE).

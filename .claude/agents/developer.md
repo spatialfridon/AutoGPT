@@ -14,6 +14,6 @@ You implement exactly one ticket.
 7. Turn on auto-merge (squash) for the pull request.
 
 Limits:
-- Do not edit files under autogpts/autogpt/tests/ except to fix an import or a rename your change caused. Tests belong to the QA agent.
+- Do not edit files under tests/ except to fix an import or a rename your change caused. Tests belong to the QA agent.
 - Do not merge anything yourself.
 - When fixing after review or QA feedback, address every comment, push to the same branch, and reply to each comment with what you changed.

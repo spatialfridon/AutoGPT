@@ -1,16 +1,18 @@
 # Project rules
 
-- Stack: Python 3.10, Poetry, pytest. The agent under development is AutoGPT 0.4.7 (`autogpts/autogpt`, package `autogpt`), a CLI and FastAPI agent that calls OpenAI models. The repository holds only this agent, its tests, the pipeline workflows (`.github/`), the agent files (`.claude/`) and the pipeline documents (`docs/`). Upstream files removed in Sprint 1 are kept in tag `archive/upstream-2023-10`.
-- Run tests with: `./run-tests.sh` from the repository root. First run only: `cd autogpts/autogpt && poetry install`.
-- Architecture: `autogpt/app` is the CLI entry point and sets up config, logging and the agent loop. `autogpt/agents` holds the agent and its prompt/response cycle, which calls `autogpt/llm` for model access and `autogpt/commands` for the actions the agent can take (files, web, code execution). `autogpt/config`, `autogpt/memory`, `autogpt/workspace`, `autogpt/plugins` and `autogpt/logs` are shared services the agent and commands depend on; commands must not import from `autogpt/app`.
+- Product: CAP alert map, a static public web map of every official CAP (Common Alerting Protocol) alert issued worldwide in the last 24 hours. No server, no database, no paid services, no API keys.
+- Stack: Python 3.12 and pytest for the alert fetcher, plain HTML/CSS/JavaScript with an open map library for the page, GitHub Actions and GitHub Pages for building and publishing.
+- Run tests with: `./run-tests.sh` from the repository root. First run only: `pip install -r requirements-dev.txt`.
+- Layout: `cap_alerts/` is the fetcher (reads the CAP source list, fetches and parses feeds, writes `data/alerts.geojson` and `data/status.json`). `site/` is the static map page. `tests/` holds all tests, including the pipeline checks. `data/` is generated at build time and never committed.
 
 ## Rules for all agents
 
 - What each agent and routine may and may not do, the files it may change, the labels it sets, and the Definition of Ready and Done are in [docs/agents/ROLES.md](docs/agents/ROLES.md).
 - Work only on the ticket you were given. Do not refactor unrelated code.
-- Never commit secrets, tokens or personal data. Tests use the placeholder key `sk-dummy`; never put a real API key anywhere.
+- Never commit secrets, tokens or personal data. The product needs no keys; never add one.
 - Never push to master or develop directly. All work goes through a pull request into develop.
-- Application code lives in `autogpts/autogpt/autogpt/`. Tests live in `autogpts/autogpt/tests/`. Unless a ticket says otherwise, work only inside `autogpts/autogpt/`.
-- Code style: black and isort (line length 88), flake8. Run `poetry run black . && poetry run isort .` inside `autogpts/autogpt` on files you change.
-- Tests must not need network access or a real OpenAI key. Mock outside calls.
+- Application code lives in `cap_alerts/` and `site/`. Tests live in `tests/`.
+- Code style: black and isort (line length 88). Run `black . && isort .` on Python files you change.
+- Tests must not need network access. Mock outside calls and use local sample CAP files.
+- Respect the licence and terms of use of every CAP source and library. Every alert shown keeps its issuing authority and a link to the original.
 - If the ticket is unclear or contradicts the code, stop and say so in a pull request comment. Do not guess.
