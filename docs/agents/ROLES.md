@@ -127,11 +127,9 @@ Instruction file: `.claude/agents/qa.md`. Workflow: `.github/workflows/qa-agent.
 
 ## DevOps agent
 
-Decided by the product owner for the DevOps agent story. Its instruction files
-(`.claude/agents/devops.md`, `.claude/skills/devops/SKILL.md`,
-`.github/workflows/devops-agent.yml`) arrive with that story's pull request; once
-merged, the skill file is the reference for allowed paths. It takes Jira tickets
-labelled `devops`.
+Source: `.claude/agents/devops.md`, `.claude/skills/devops/SKILL.md` and
+`.github/workflows/devops-agent.yml`. The skill file is the reference for allowed
+paths. It takes Jira tickets labelled `devops`.
 
 **May**
 
