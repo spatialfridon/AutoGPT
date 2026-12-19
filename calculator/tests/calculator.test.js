@@ -104,7 +104,9 @@ const PAGE = 'file://' + path.resolve(__dirname, '..', 'index.html');
   await clear(); await press(d(5), d(0), act('percent'), act('backspace'));
   await check('backspace on percent result clears', result(), '0');
   await clear(); await press(d(2), op('+'), d(3), act('equals'), act('backspace'));
-  await check('backspace right after = is ignored', result(), '5');
+  await check('backspace right after = clears the result', result(), '0');
+  await press(d(4), act('equals'));
+  await check('repeat = after clearing applies to the new entry', result(), '7');
 
   // Percent
   await clear(); await press(d(5), d(0), act('percent'));

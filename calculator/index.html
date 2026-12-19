@@ -403,11 +403,13 @@
 
   function inputBackspace() {
     if (clearError()) return;
-    if (state.justEvaluated || state.afterOperator) return;
-    if (state.value !== null || state.current.indexOf('e') !== -1) {
+    if (state.afterOperator) return;
+    if (state.justEvaluated || state.value !== null || state.current.indexOf('e') !== -1) {
       // A computed value is not editable digit by digit: clear the entry.
       typing();
       state.current = '0';
+      state.justEvaluated = false;
+      state.expression = '';
       return;
     }
     var s = state.current;
