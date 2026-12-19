@@ -37,7 +37,7 @@ jobs:
         working-directory: autogpts/autogpt
         run: |
           pipx install poetry
-          poetry install --without benchmark
+          poetry install
       - uses: anthropics/claude-code-action@v1
         if: steps.last.outputs.skip != 'true'
         with:

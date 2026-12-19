@@ -6,7 +6,5 @@
 
 data/*
 logs/*
-agbenchmark_config/logs/*
-agbenchmark_config/reports/*
 
 *.png
