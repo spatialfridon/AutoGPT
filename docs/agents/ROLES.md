@@ -128,25 +128,85 @@ Instruction file: `.claude/agents/qa.md`. Workflow: `.github/workflows/qa-agent.
 
 ## DevOps agent
 
-**Not defined yet.** The repository has no instruction file and no workflow for a
-DevOps agent. Its permissions are an open question for the product owner; until
-they are written here, no agent may act as DevOps.
+Source: `.claude/agents/devops.md`, `.claude/skills/devops/SKILL.md` and
+`.github/workflows/devops-agent.yml` (added by the DevOps agent story). It takes
+Jira tickets labelled `devops`. The skill file is the reference for allowed paths.
+
+**May**
+
+- Change environment, CI and configuration only: workflows in `.github/workflows/`,
+  scripts in `scripts/`, example configuration in `ops/`, documentation in
+  `docs/ops/`, and configuration files outside application code, tests and `.claude/`.
+- Run `./run-tests.sh` and the scripts it adds.
+- Open a pull request into `develop` and turn on auto-merge only
+  (`gh pr merge --auto --squash`).
+
+**May not**
+
+- Change application code under `autogpts/autogpt/autogpt/` or tests under
+  `autogpts/autogpt/tests/` (tests belong to QA).
+- Change the gate workflows `tests.yml`, `dev-agent.yml`, `review-agent.yml`,
+  `qa-agent.yml`, its own `devops-agent.yml`, or anything under `.claude/`. These
+  need the product owner.
+- Write real secrets, tokens, private hostnames or personal data. Merge directly.
+
+**Files it may change**
+
+- See "May" above, minus the exclusions in "May not".
+
+**Labels it sets**
+
+- `devops` on its pull request. `blocked` when it needs a decision.
 
 ## Scrum routine
 
-**Not defined yet.** The repository has no file that defines a Scrum routine. The
-closest existing instruction is the skill `.claude/skills/definition-of-ready`,
-which checks Jira tickets, rewrites them, comments with questions and sets the
-Jira label `refined`. Whether that skill is the Scrum routine is an open question
-for the product owner.
+A scheduled Claude routine (not a repository skill). It works in Jira and reads
+GitHub; it never changes code and never merges into `master`.
+
+**May**
+
+- Refine Backlog tickets in the active sprint with the `definition-of-ready` skill.
+- Release at most 2 tickets per run to Ready, keeping at most 2 tickets in Ready,
+  In Progress or In Review. A ticket blocked by an unfinished ticket is not released.
+- Move a ticket whose pull request has `blocked` to Blocked, assign it to the
+  product owner and comment the question.
+- Copy QA results and work summaries into the Jira ticket as comments.
+- When every ticket is Done or Blocked: write the sprint report with the
+  `sprint-report` skill and create the `sprint-approval` ticket.
+
+**May not**
+
+- Change repository files, merge pull requests, or start a sprint without the
+  product owner.
+
+**Files it may change**
+
+- None in the repository.
+
+**Labels it sets**
+
+- Jira: `refined`, `sprint-approval`.
 
 ## Sprint planner
 
-**Not defined yet.** The repository has no file that defines a Sprint planner. The
-closest existing instruction is the skill `.claude/skills/sprint-report`, which
-writes the end-of-sprint report and the next-sprint proposal as one Jira task and
-states facts from Jira and GitHub only. Whether that skill is the Sprint planner is
-an open question for the product owner.
+A Claude routine started by the Jira rule "AGPT 4" when the product owner moves the
+`sprint-approval` ticket to Done.
+
+**May**
+
+- Create the next sprint and its tickets in Backlog from the approved proposal.
+
+**May not**
+
+- Change repository files, release tickets to Ready, or start the sprint.
+
+**Files it may change**
+
+- None in the repository.
+
+**Labels it sets**
+
+- None.
 
 ## Definition of Ready
 
@@ -168,14 +228,30 @@ A ready ticket has the Jira label `refined`.
 
 ## Definition of Done
 
-**Not agreed yet.** The team has not written a Definition of Done. The product
-owner needs to decide it.
+Approved by the product owner on 19 Dec 2026. A ticket is Done only when all of
+these are true:
 
-For reference, the workflows on a pull request into `develop` currently check:
+1. Its pull request into `develop` has the required checks green: `tests`,
+   `review-gate` (the reviewer set `review-passed`) and `qa-gate` (QA tested every
+   acceptance criterion and did not set `needs-fix`).
+2. Every acceptance criterion is met, with the evidence in the pull request.
+3. New or changed behaviour comes with its own tests. Passing the existing tests is
+   not enough.
+4. Documentation is updated in the same pull request when the change affects how
+   something is used or operated.
+5. The pull request only changes files allowed for the agent's role (this document).
+6. No secrets or personal data are in the change.
+7. A pull request labelled `owner-review` does not merge into `develop` (also not by
+   auto-merge) until the product owner approves it. The ticket is not Done before.
+8. The pull request is merged into `develop`, the Jira ticket moved to Done on its
+   own, and the ticket holds a work summary comment: what was done, the pull
+   request link and the QA result.
 
-- `tests`: `./run-tests.sh` passes.
-- `review-gate`: the reviewer agent set `review-passed`.
-- `qa-gate`: the QA agent did not set `needs-fix`.
+## Definition of Release
 
-Whether these checks are required for merging depends on the branch protection
-settings, which are not stored in the repository.
+A release from `develop` to `master` is done only when:
+
+1. The staging checks on `develop` passed for the release commit.
+2. The product owner merged the release pull request into `master`; no agent merges it.
+3. A rollback path is written in the release pull request: the commit to return to
+   and how (a revert pull request of the merge commit into `master`).
