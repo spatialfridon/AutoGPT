@@ -1,0 +1,81 @@
+name: jira-sync
+# Writes a comment on the Jira ticket at every pipeline stage. Agents get no
+# Jira access: this workflow posts to a Jira automation rule (incoming webhook,
+# rule "AGPT 5"), and that rule adds the comment. The ticket key is taken from
+# the start of the pull request title. Without the two secrets it does nothing.
+on:
+  workflow_run:
+    workflows: [review-agent, qa-agent, dev-agent]
+    types: [completed]
+  pull_request:
+    types: [closed]
+    branches: [develop]
+
+jobs:
+  comment:
+    runs-on: ubuntu-latest
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'skipped'
+       && github.event.workflow_run.event == 'pull_request') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.merged)
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      URL: ${{ secrets.JIRA_WEBHOOK_URL }}
+      SECRET: ${{ secrets.JIRA_WEBHOOK_SECRET }}
+      EVENT: ${{ github.event_name }}
+      WORKFLOW: ${{ github.event.workflow_run.name }}
+      RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+      MERGED_PR: ${{ github.event.pull_request.number }}
+      RUN_PR: ${{ github.event.workflow_run.pull_requests[0].number }}
+    steps:
+      - name: Build and send the comment
+        run: |
+          set -euo pipefail
+          if [ -z "$URL" ] || [ -z "$SECRET" ]; then
+            echo "JIRA_WEBHOOK_URL or JIRA_WEBHOOK_SECRET not set: skipping."
+            exit 0
+          fi
+          if [ "$EVENT" = "pull_request" ]; then
+            pr="$MERGED_PR"
+          else
+            pr="$RUN_PR"
+            if [ -z "$pr" ]; then
+              pr=$(gh api -X GET "repos/$REPO/pulls" -f state=all -f head="${REPO%%/*}:$HEAD_BRANCH" --jq '.[0].number // empty')
+            fi
+          fi
+          [ -n "$pr" ] || { echo "No pull request found."; exit 0; }
+          title=$(gh api "repos/$REPO/pulls/$pr" --jq .title)
+          key=$(echo "$title" | grep -oE '^[A-Z][A-Z0-9]+-[0-9]+' || true)
+          [ -n "$key" ] || { echo "No ticket key at the start of the title."; exit 0; }
+          link="https://github.com/$REPO/pull/$pr"
+          labels=$(gh api "repos/$REPO/issues/$pr/labels" --jq '[.[].name] | join(", ")')
+          last_bot=$(gh api "repos/$REPO/issues/$pr/comments?per_page=100" \
+            --jq '[.[] | select(.user.login == "claude[bot]")] | last | (.body // "")[0:1500]')
+          case "$EVENT:$WORKFLOW" in
+            pull_request:*)
+              qa=$(gh api "repos/$REPO/commits/$(gh api repos/$REPO/pulls/$pr --jq .head.sha)/check-runs" \
+                --jq '[.check_runs[] | select(.name == "qa-gate")] | first | .conclusion // "not run"')
+              summary=$(gh api "repos/$REPO/pulls/$pr" --jq '.body // ""' | awk '/^## What changed/{f=1} f&&/^## /&&!/What changed/{exit} f' | cut -c1-300 | head -n 30 || true)
+              text="Work summary: $title merged into develop. Pull request: $link. QA result: $qa. ${summary}" ;;
+            *:review-agent)
+              text="Review finished ($RUN_CONCLUSION). Labels now: $labels. Pull request: $link. Review: ${last_bot}" ;;
+            *:qa-agent)
+              text="QA finished ($RUN_CONCLUSION). Labels now: $labels. Pull request: $link. QA report: ${last_bot}" ;;
+            *:dev-agent)
+              text="Developer fix round finished ($RUN_CONCLUSION). Labels now: $labels. Pull request: $link. Run: $RUN_URL" ;;
+            *)
+              text="$WORKFLOW finished ($RUN_CONCLUSION). Labels now: $labels. Pull request: $link." ;;
+          esac
+          jq -n --arg key "$key" --arg text "$text" '{issues: [$key], data: {text: $text}}' |
+            curl -sS --fail -X POST "$URL" \
+              -H "Content-Type: application/json" \
+              -H "X-Automation-Webhook-Token: $SECRET" \
+              --data @-
