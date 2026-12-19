@@ -5,8 +5,12 @@ name: owner-approval
 # (also not by auto-merge) until the product owner adds the label
 # owner-approved. A new push removes the approval, so it always covers the
 # final code. Agents must never add owner-approved.
+#
+# pull_request_target runs this file as it is on develop, so a pull request
+# cannot switch the gate off by editing it. This job must NEVER check out or run
+# code from the pull request.
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, synchronize, reopened, labeled, unlabeled]
     branches: [develop]
 
@@ -30,8 +34,8 @@ jobs:
         run: |
           set -euo pipefail
           events=$(gh api --paginate "repos/$REPO/issues/$PR/events?per_page=100" --jq '.[]' | jq -s '.')
-          files=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[].filename')
-          labels=$(gh api "repos/$REPO/issues/$PR/labels" --jq '.[].name')
+          files=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
+          labels=$(gh api --paginate "repos/$REPO/issues/$PR/labels?per_page=100" --jq '.[].name')
           need=""
           # Once owner-review was put on a pull request, removing it does not
           # switch the gate off.

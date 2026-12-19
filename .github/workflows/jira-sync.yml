@@ -48,7 +48,7 @@ jobs:
           else
             pr="$RUN_PR"
             if [ -z "$pr" ]; then
-              pr=$(gh api "repos/$REPO/pulls?state=all&head=${REPO%%/*}:$HEAD_BRANCH" --jq '.[0].number // empty')
+              pr=$(gh api -X GET "repos/$REPO/pulls" -f state=all -f head="${REPO%%/*}:$HEAD_BRANCH" --jq '.[0].number // empty')
             fi
           fi
           [ -n "$pr" ] || { echo "No pull request found."; exit 0; }
@@ -71,6 +71,8 @@ jobs:
               text="QA finished ($RUN_CONCLUSION). Labels now: $labels. Pull request: $link. QA report: ${last_bot}" ;;
             *:dev-agent)
               text="Developer fix round finished ($RUN_CONCLUSION). Labels now: $labels. Pull request: $link. Run: $RUN_URL" ;;
+            *)
+              text="$WORKFLOW finished ($RUN_CONCLUSION). Labels now: $labels. Pull request: $link." ;;
           esac
           jq -n --arg key "$key" --arg text "$text" '{issues: [$key], data: {text: $text}}' |
             curl -sS --fail -X POST "$URL" \
