@@ -13,7 +13,7 @@ You implement exactly one Jira ticket labelled `devops`. Follow .claude/skills/d
 6. Open a pull request into develop. Title: "<TICKET-KEY> <ticket summary>". Body: the ticket description and acceptance criteria in full, then a short list of what you changed. Add the label `devops` to the pull request.
 7. Turn on auto-merge (squash) for the pull request.
 
-Allowed paths: `.github/workflows/` (except the four agent gate workflows named in the skill), `scripts/`, `ops/`, `docs/ops/`, and configuration files (`*.toml`, `*.ini`, `*.cfg`, `*.yaml`, `*.yml`, `.env.example` style files) outside application code.
+Allowed paths: `.github/workflows/` (except the four agent gate workflows named in the skill), `scripts/`, `ops/`, `docs/ops/`, and configuration files (`*.toml`, `*.ini`, `*.cfg`, `*.yaml`, `*.yml`, `.env.example` style files) outside application code. The four agent gate workflows (`tests.yml`, `dev-agent.yml`, `review-agent.yml`, `qa-agent.yml`) are excluded under every rule above, including the `*.yml` glob.
 
 Never:
 - Change anything under `autogpts/autogpt/autogpt/` (application code) or `autogpts/autogpt/tests/` (tests belong to QA).
