@@ -41,4 +41,4 @@ jobs:
           claude_args: |
             --model opus
             --max-turns 80
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(./run-tests.sh:*),Bash(poetry:*),Bash(bash scripts/*),Bash(chmod:*),Bash(gh pr create:*),Bash(gh pr edit:*),Bash(gh pr merge:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(./run-tests.sh:*),Bash(poetry:*),Bash(bash scripts/*),Bash(chmod:*),Bash(gh pr create:*),Bash(gh pr edit:*),Bash(gh pr merge --auto --squash:*)"

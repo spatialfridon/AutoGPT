@@ -12,6 +12,9 @@ Scope: environment, CI and configuration only. No feature code.
 - Scripts in `scripts/` (bash, `set -euo pipefail`, executable, a usage line at the top).
 - Example configuration in `ops/` (placeholders only, never real values).
 - Documentation in `docs/ops/`: what it is, when to run it, how to read the result.
+- Configuration files (`*.toml`, `*.ini`, `*.cfg`, `*.yaml`, `*.yml`, `.env.example` style files) outside application code, tests and `.claude/`.
+
+The four gate workflows above, `devops-agent.yml` itself and everything under `.claude/` are excluded under every rule, including the config-file globs. Changing them needs the product owner.
 
 ## Not allowed
 - `autogpts/autogpt/autogpt/**` (application code) and `autogpts/autogpt/tests/**` (QA owns tests).
