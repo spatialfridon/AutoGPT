@@ -1,8 +1,4 @@
-"""Checks that unused upstream folders and root files are removed (story 2).
-
-The old mkdocs site is checked by its files, because docs/ is reused for
-the pipeline's own documents. benchmark/ is removed in story 3.
-"""
+"""Checks that unused upstream folders and root files are removed (story 2)."""
 from pathlib import Path
 
 import pytest
@@ -12,8 +8,7 @@ DELETED = [
     "arena",
     "frontend",
     "autogpts/forge",
-    "docs/mkdocs.yml",
-    "docs/content",
+    "docs",
     "cli.py",
     "run",
     "setup.sh",
@@ -31,6 +26,7 @@ KEPT = [
     "autogpts/autogpt/autogpt",
     "autogpts/autogpt/tests",
     "autogpts/autogpt/pyproject.toml",
+    "benchmark",
     "run-tests.sh",
     "CLAUDE.md",
     "README.md",
@@ -44,8 +40,8 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def test_deleted_list_has_17_paths():
-    assert len(set(DELETED)) == 17
+def test_deleted_list_has_16_paths():
+    assert len(set(DELETED)) == 16
 
 
 @pytest.mark.parametrize("path", DELETED)
