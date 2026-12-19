@@ -175,6 +175,7 @@
 
   var MAX_DIGITS = 16;
   var ERROR_TEXT = 'Cannot divide by zero';
+  var OVERFLOW_TEXT = 'Overflow';
   var OP_SYMBOLS = { '+': '+', '-': '\u2212', '*': '\u00D7', '/': '\u00F7' };
 
   var exprEl = document.getElementById('expression').firstElementChild;
@@ -195,6 +196,7 @@
       justEvaluated: false,
       afterOperator: false,
       error: false,
+      errorText: '',
       expression: ''
     };
   }
@@ -221,7 +223,13 @@
     return b;
   }
 
-  // Show an exact result: keep it for further chaining, display it rounded.
+  // A result that is not a finite number ends the calculation with a message.
+  function fail(r) {
+    state.error = true;
+    state.errorText = isNaN(r) ? ERROR_TEXT : OVERFLOW_TEXT;
+  }
+
+  // Show a result: keep it for further chaining, display it rounded.
   function setResult(n) {
     state.value = n;
     state.current = formatNumber(n);
@@ -229,7 +237,7 @@
 
   function formatNumber(n) {
     if (typeof n === 'string') return n;
-    if (!isFinite(n)) return ERROR_TEXT;
+    if (!isFinite(n)) return isNaN(n) ? ERROR_TEXT : OVERFLOW_TEXT;
     n = clean(n);
     var abs = Math.abs(n);
     if (abs !== 0 && (abs >= 1e15 || abs < 1e-9)) {
@@ -259,7 +267,7 @@
     exprEl.textContent = state.expression;
 
     if (state.error) {
-      resultEl.textContent = ERROR_TEXT;
+      resultEl.textContent = state.errorText || ERROR_TEXT;
       resultEl.classList.add('error');
     } else {
       resultEl.textContent = state.current;
@@ -345,7 +353,7 @@
     if (state.operator !== null && state.previous !== null) {
       // Chain: evaluate what we have so far
       var r = compute(state.previous, state.operator, currentValue());
-      if (isNaN(r)) { state.error = true; return; }
+      if (!isFinite(r)) { fail(r); return; }
       state.previous = r;
       setResult(r);
     } else {
@@ -379,7 +387,7 @@
 
     var r = compute(a, op, b);
     state.expression = formatNumber(a) + ' ' + OP_SYMBOLS[op] + ' ' + formatNumber(b) + ' =';
-    if (isNaN(r)) { state.error = true; return; }
+    if (!isFinite(r)) { fail(r); return; }
 
     setResult(r);
     state.lastOperator = op;
@@ -393,7 +401,12 @@
   function inputBackspace() {
     if (clearError()) return;
     if (state.justEvaluated || state.afterOperator) return;
-    typing();
+    if (state.value !== null || state.current.indexOf('e') !== -1) {
+      // A computed value is not editable digit by digit: clear the entry.
+      typing();
+      state.current = '0';
+      return;
+    }
     var s = state.current;
     s = s.length > 1 ? s.slice(0, -1) : '0';
     if (s === '-' || s === '-0') s = '0';
