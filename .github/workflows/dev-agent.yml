@@ -50,7 +50,12 @@ jobs:
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(./run-tests.sh:*),Bash(poetry:*),Bash(gh pr create:*),Bash(gh pr merge:*)"
 
   fix:
-    if: github.event_name == 'pull_request' && github.event.label.name == 'needs-fix'
+    # DevOps pull requests are not fixed by the developer agent (it may change
+    # application code); they go back to the DevOps agent or the product owner.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.label.name == 'needs-fix' &&
+      !contains(github.event.pull_request.labels.*.name, 'devops')
     runs-on: ubuntu-latest
     permissions:
       contents: write
