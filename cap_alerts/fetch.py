@@ -1,0 +1,402 @@
+"""Fetch all official CAP feeds and write data/alerts.geojson and data/status.json.
+
+Usage: python -m cap_alerts.fetch [--out data] [--sources URL_OR_FILE]
+
+A feed that fails is recorded in status.json and never stops the others.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import logging
+import re
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Callable
+from urllib.parse import urljoin, urlparse
+
+import feedparser
+import requests
+
+from . import DEFAULT_SOURCE_LIST, USER_AGENT
+from .cap import alert_to_feature, iso, parse_cap, parse_time
+from .sources import Source, official_sources, parse_source_list
+
+log = logging.getLogger("cap_alerts")
+
+WINDOW = timedelta(hours=24)
+FEED_TIMEOUT = 30
+ALERT_TIMEOUT = 20
+MAX_ITEMS_PER_FEED = 600
+ACCEPT_FEED = (
+    "application/atom+xml, application/rss+xml, application/xml;q=0.9, */*;q=0.5"
+)
+ACCEPT_CAP = "application/cap+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5"
+COUNTRY_POINTS = Path(__file__).with_name("country_points.json")
+
+# get(url, accept, timeout) -> text. Replaced by a fake in tests.
+Getter = Callable[[str, str, int], str]
+
+
+def http_getter() -> Getter:
+    session = requests.Session()
+    session.headers["User-Agent"] = USER_AGENT
+    adapter = requests.adapters.HTTPAdapter(pool_connections=32, pool_maxsize=32)
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
+
+    def get(url: str, accept: str, timeout: int) -> str:
+        resp = session.get(url, headers={"Accept": accept}, timeout=timeout)
+        resp.raise_for_status()
+        return decode_xml(resp.content)
+
+    return get
+
+
+XML_DECL = re.compile(rb"^\s*<\?xml[^>]*?encoding=[\"']([A-Za-z0-9._-]+)[\"'][^>]*\?>")
+
+
+def decode_xml(raw: bytes) -> str:
+    """Decode by the XML declaration (UTF-8 if none) and drop the declaration.
+
+    The declaration is removed so the parsers do not decode the text twice.
+    """
+    if raw.startswith(b"\xef\xbb\xbf"):
+        raw = raw[3:]
+    match = XML_DECL.match(raw)
+    encoding = match.group(1).decode() if match else "utf-8"
+    try:
+        text = raw.decode(encoding, errors="replace")
+    except LookupError:
+        text = raw.decode("utf-8", errors="replace")
+    return re.sub(r"^\s*<\?xml[^>]*\?>", "", text, count=1)
+
+
+def is_web_url(url: str) -> bool:
+    return urlparse(url).scheme in ("http", "https") and bool(urlparse(url).netloc)
+
+
+@dataclass
+class FeedResult:
+    source: Source
+    url: str
+    features: list = field(default_factory=list)
+    items: int = 0
+    skipped_old: int = 0
+    bad_alerts: int = 0
+    bad_example: str = ""
+    replaced: set = field(default_factory=set)
+    error: str | None = None
+
+
+def _entry_time(entry) -> datetime | None:
+    for key in ("published_parsed", "updated_parsed"):
+        value = entry.get(key)
+        if value:
+            return datetime(*value[:6], tzinfo=timezone.utc)
+    return None
+
+
+def _entry_link(entry) -> str:
+    for link in entry.get("links", []):
+        if link.get("type") in ("application/cap+xml", "application/xml", "text/xml"):
+            return link.get("href", "")
+    return entry.get("link") or entry.get("id") or ""
+
+
+ROOT_TAG = re.compile(r"<([A-Za-z_][\w.-]*:)?([A-Za-z_][\w.-]*)[\s>/]")
+
+
+def _root_tag(text: str) -> str:
+    """Local name of the first element, skipping declarations and comments."""
+    body = re.sub(r"<\?.*?\?>|<!--.*?-->|<!DOCTYPE[^>]*>", "", text[:20000], flags=re.S)
+    match = ROOT_TAG.search(body)
+    return match.group(2) if match else ""
+
+
+def _looks_like_cap(text: str) -> bool:
+    return _root_tag(text) == "alert"
+
+
+def process_feed(
+    source: Source,
+    url: str,
+    get: Getter,
+    now: datetime,
+    country_points: dict,
+) -> FeedResult:
+    result = FeedResult(source=source, url=url)
+    try:
+        text = get(url, ACCEPT_FEED, FEED_TIMEOUT)
+    except Exception as exc:  # network, HTTP status, TLS ...
+        result.error = f"{exc.__class__.__name__}: {exc}"[:300]
+        return result
+
+    # Some sources publish a single CAP message instead of a feed.
+    if _looks_like_cap(text):
+        documents = [(url, text)]
+    else:
+        parsed = feedparser.parse(text)
+        if parsed.bozo and not parsed.entries:
+            result.error = f"not a feed: {parsed.get('bozo_exception', 'unknown')}"[
+                :300
+            ]
+            return result
+        documents = []
+        for entry in parsed.entries[:MAX_ITEMS_PER_FEED]:
+            result.items += 1
+            when = _entry_time(entry)
+            if when is not None and when < now - WINDOW - timedelta(hours=1):
+                result.skipped_old += 1
+                continue
+            link = _entry_link(entry)
+            if link and not is_web_url(link):
+                link = urljoin(url, link)  # relative links are common
+            if is_web_url(link):
+                documents.append((link, None))
+            else:
+                result.bad_alerts += 1
+                if not result.bad_example:
+                    result.bad_example = f"item without a web link: {link!r}"[:300]
+
+    def load(item):
+        link, body = item
+        try:
+            if body is None:
+                body = get(link, ACCEPT_CAP, ALERT_TIMEOUT)
+            return link, parse_cap(body)
+        except Exception as exc:  # network, HTTP status or CAPError
+            return link, exc
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        loaded = list(pool.map(load, documents))
+    for link, alerts in loaded:
+        if isinstance(alerts, Exception):
+            result.bad_alerts += 1
+            if not result.bad_example:
+                result.bad_example = f"{link}: {alerts.__class__.__name__}: {alerts}"[
+                    :300
+                ]
+            continue
+        for alert in alerts:
+            if str(alert.get("cap_message_type", "")).strip() in ("Update", "Cancel"):
+                result.replaced |= referenced_ids(str(alert.get("cap_references", "")))
+            feature = alert_to_feature(alert, source, link, country_points)
+            if feature is not None:
+                result.features.append(feature)
+    return result
+
+
+def is_current(feature: dict, now: datetime) -> bool:
+    """Issued in the last 24 hours and not expired."""
+    p = feature["properties"]
+    sent = parse_time(p.get("sent"))
+    if sent is None or sent < now - WINDOW or sent > now + timedelta(hours=1):
+        return False
+    expires = parse_time(p.get("expires"))
+    return expires is None or expires > now
+
+
+def referenced_ids(references: str) -> set[str]:
+    """Identifiers in a CAP <references> value ('sender,identifier,sent ...')."""
+    ids = set()
+    for ref in references.split():
+        # A sender may itself contain commas, so take the identifier from the end.
+        parts = ref.split(",")
+        if len(parts) >= 3:
+            ids.add(parts[-2])
+    return ids
+
+
+def _authority_group(source_id: str) -> str:
+    """'bh-meteo-en' and 'bh-meteo-ar' are one authority in two languages."""
+    return source_id.rsplit("-", 1)[0] if source_id.count("-") >= 2 else source_id
+
+
+def _translation_key(feature: dict) -> str:
+    """Fields that are the same in every language version of one alert."""
+    p = feature["properties"]
+    geom = json.dumps(feature["geometry"]["coordinates"])[:4000]
+    parts = [
+        _authority_group(p["source_id"]),
+        p["sent"],
+        hashlib.sha1(geom.encode()).hexdigest(),
+        p["severity"],
+        p["urgency"],
+        p["certainty"],
+        str(p.get("onset")),
+        str(p.get("expires")),
+    ]
+    return "|".join(parts)
+
+
+def _is_english(feature: dict) -> bool:
+    return feature["properties"]["language"].lower().startswith("en")
+
+
+def select_features(
+    features: list[dict], now: datetime, replaced: set[str] | None = None
+) -> list[dict]:
+    """Current alerts only, without superseded or duplicate-language copies.
+
+    Copies are merged only across different feeds of the same authority (one
+    feed per language). Alerts from one feed are never merged with each other,
+    except when the same CAP message was read twice.
+    """
+    replaced = set(replaced or ())
+    for f in features:
+        if f["properties"].get("msg_type") in ("Update", "Cancel"):
+            replaced |= referenced_ids(f["properties"].get("references", ""))
+    seen: set[tuple[str, str]] = set()
+    groups: dict[str, dict[str, list[dict]]] = {}
+    for f in features:
+        p = f["properties"]
+        if p["id"] in replaced or not is_current(f, now):
+            continue
+        if (p["source_id"], p["id"]) in seen:
+            continue
+        seen.add((p["source_id"], p["id"]))
+        groups.setdefault(_translation_key(f), {}).setdefault(
+            p["source_id"], []
+        ).append(f)
+    kept: list[dict] = []
+    for by_source in groups.values():
+        if len(by_source) == 1:
+            kept.extend(next(iter(by_source.values())))
+            continue
+        # Same alert from several language feeds: keep one feed's copies,
+        # English first, then the first feed in source-list order.
+        chosen = sorted(by_source.values(), key=lambda fs: (not _is_english(fs[0]),))[0]
+        kept.extend(chosen)
+    order = {s: i for i, s in enumerate(("Extreme", "Severe", "Moderate", "Minor"))}
+    return sorted(
+        kept,
+        key=lambda f: (
+            order.get(f["properties"]["severity"], 9),
+            f["properties"]["sent"],
+        ),
+    )
+
+
+def load_source_list(location: str, get: Getter) -> str:
+    if location.startswith(("http://", "https://")):
+        return get(location, "application/json", FEED_TIMEOUT)
+    return Path(location).read_text(encoding="utf-8")
+
+
+def build(
+    out_dir: Path,
+    source_location: str = DEFAULT_SOURCE_LIST,
+    get: Getter | None = None,
+    now: datetime | None = None,
+    workers: int = 12,
+) -> dict:
+    """Run the whole fetch and write both files. Returns the status dict."""
+    get = get or http_getter()
+    now = now or datetime.now(timezone.utc)
+    started = time.monotonic()
+    country_points = json.loads(COUNTRY_POINTS.read_text(encoding="utf-8"))
+    sources = official_sources(
+        parse_source_list(load_source_list(source_location, get))
+    )
+    jobs = [(s, url) for s in sources for url in s.feed_urls]
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        results = list(
+            pool.map(lambda j: process_feed(j[0], j[1], get, now, country_points), jobs)
+        )
+
+    replaced = set().union(*(r.replaced for r in results)) if results else set()
+    features = select_features([f for r in results for f in r.features], now, replaced)
+    countries = sorted({f["properties"]["country_code"] for f in features})
+    status = {
+        "generated": iso(now),
+        "window_hours": int(WINDOW.total_seconds() // 3600),
+        "source_list": source_location,
+        "feeds_total": len(results),
+        "feeds_ok": sum(r.error is None for r in results),
+        "feeds_failed": sum(r.error is not None for r in results),
+        "alerts": len(features),
+        "countries": len(countries),
+        "alerts_unreadable": sum(r.bad_alerts for r in results),
+        "alerts_schema_invalid": sum(
+            1 for f in features if not f["properties"].get("schema_valid", True)
+        ),
+        "duration_seconds": round(time.monotonic() - started, 1),
+        "failed": [
+            {
+                "source_id": r.source.source_id,
+                "authority": r.source.authority,
+                "country": r.source.country,
+                "url": r.url,
+                "error": r.error,
+            }
+            for r in results
+            if r.error is not None
+        ],
+        "sources": [
+            {
+                "source_id": r.source.source_id,
+                "authority": r.source.authority,
+                "country": r.source.country,
+                "country_code": r.source.country_code,
+                "url": r.url,
+                "register_url": r.source.register_url,
+                "ok": r.error is None,
+                "unreadable": r.bad_alerts,
+                "unreadable_example": r.bad_example,
+                "alerts": sum(
+                    1
+                    for f in features
+                    if f["properties"]["source_id"] == r.source.source_id
+                ),
+            }
+            for r in results
+        ],
+    }
+    geojson = {
+        "type": "FeatureCollection",
+        "generated": status["generated"],
+        "features": features,
+    }
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "alerts.geojson").write_text(
+        json.dumps(geojson, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
+    )
+    (out_dir / "status.json").write_text(
+        json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
+    return status
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--out", default="data", help="output folder (default: data)")
+    parser.add_argument(
+        "--sources", default=DEFAULT_SOURCE_LIST, help="source list URL or file"
+    )
+    parser.add_argument("--workers", type=int, default=12)
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    status = build(Path(args.out), args.sources, workers=args.workers)
+    log.info(
+        "%s alerts from %s countries; feeds ok %s, failed %s; %ss",
+        status["alerts"],
+        status["countries"],
+        status["feeds_ok"],
+        status["feeds_failed"],
+        status["duration_seconds"],
+    )
+    # Exit 0 even when feeds fail: failures are data, listed in status.json.
+    # Only a missing source list is fatal (handled by the exception above).
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>CAP alert map: official alerts worldwide, last 24 hours</title>
+  <meta name="description" content="Map of every official CAP (Common Alerting Protocol) alert issued worldwide in the last 24 hours. Not an official warning service.">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <div class="title">
+      <h1>CAP alert map</h1>
+      <p id="summary" class="summary" aria-live="polite">Loading alerts…</p>
+    </div>
+    <button id="toggle-filters" class="toggle" type="button" aria-expanded="false" aria-controls="filters">Filters</button>
+    <form id="filters" class="filters" aria-label="Filter alerts">
+      <label>Severity
+        <select id="f-severity">
+          <option value="">All severities</option>
+        </select>
+      </label>
+      <label>Hazard type
+        <select id="f-event">
+          <option value="">All hazard types</option>
+        </select>
+      </label>
+      <label>Country
+        <select id="f-country">
+          <option value="">All countries</option>
+        </select>
+      </label>
+      <button id="f-reset" type="button" class="reset">Reset</button>
+    </form>
+  </header>
+
+  <main id="map" aria-label="Map of current CAP alerts"></main>
+
+  <aside class="legend" aria-label="Severity colours">
+    <span><i class="sw sev-Extreme"></i>Extreme</span>
+    <span><i class="sw sev-Severe"></i>Severe</span>
+    <span><i class="sw sev-Moderate"></i>Moderate</span>
+    <span><i class="sw sev-Minor"></i>Minor</span>
+    <span><i class="sw sev-Unknown"></i>Unknown</span>
+    <span><i class="sw dot"></i>Alerts without area shape (count per country)</span>
+  </aside>
+
+  <footer class="notice">
+    <strong>Not an official warning service.</strong>
+    <span class="long">This map copies alerts from official CAP feeds and may be late, incomplete or wrong.</span>
+    Always follow your national alerting authority.
+    Data: <a href="https://www.alert-hub.org/" rel="noopener">Alert-Hub.org</a> list of
+    <a href="https://alertingauthority.wmo.int/" rel="noopener">WMO-registered alerting authorities</a><span class="long">;
+    each alert links to its original</span>.
+    <button id="show-sources" type="button" class="linklike">All sources and feed status</button>
+  </footer>
+
+  <dialog id="sources-dialog" aria-labelledby="sources-title">
+    <form method="dialog" class="dialog-head">
+      <h2 id="sources-title">Sources</h2>
+      <button type="submit" aria-label="Close">×</button>
+    </form>
+    <p id="sources-intro"></p>
+    <ul id="sources-list" class="sources"></ul>
+  </dialog>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

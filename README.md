@@ -1,44 +1,106 @@
-# AutoGPT (agent pipeline)
+# CAP alert map
 
-This repository holds one product, the AutoGPT 0.4.7 agent in
-`autogpts/autogpt`, and the agent pipeline that develops it from Jira tickets
-in project AGPT.
+A simple public web map of every official CAP (Common Alerting Protocol) alert
+issued worldwide in the last 24 hours.
+
+**Map: https://spatialfridon.github.io/AutoGPT/**
+
+It is a static site. Every 30 minutes a GitHub workflow reads the list of
+official CAP feeds, fetches them, keeps the alerts sent in the last 24 hours
+that have not expired, writes one GeoJSON file and publishes the page with
+GitHub Pages. There is no server, no database and no API key.
+
+> **This map is not an official warning service.** It copies alerts from
+> official feeds and can be late, incomplete or wrong. Always follow your
+> national alerting authority.
+
+## Where the data comes from
+
+- **Which feeds:** the public-domain source list of
+  [Alert-Hub.org](https://www.alert-hub.org/)
+  (`https://alert-hub-sources.s3.amazonaws.com/json`). It lists the CAP feeds
+  of alerting authorities registered with the
+  [WMO Register of Alerting Authorities](https://alertingauthority.wmo.int/).
+  Only entries marked official and operating are used (about 226 feeds from
+  about 150 countries).
+- **The alerts:** each authority's own CAP feed, or Alert-Hub.org's public
+  mirror of it. Every alert on the map names its issuing authority and links to
+  the original CAP message.
+- **How we chose this:** see [docs/research/cap-landscape.md](docs/research/cap-landscape.md).
+
+## What is on the map
+
+- Each alert is drawn as its area (CAP polygon or circle), coloured by
+  severity: Extreme, Severe, Moderate, Minor, Unknown.
+- Alerts that name their area only by code or text are counted on one marker
+  per country, at the country's centre.
+- Filters: severity, hazard type (the CAP `event`) and country.
+- Clicking an alert shows its headline, hazard, severity, urgency, certainty,
+  issue and expiry time, area, issuing authority and links to the original.
+- The header shows the number of alerts, the number of countries and the time
+  of the last update. "All sources and feed status" lists every feed and
+  whether it worked at the last update (`data/status.json`).
+
+## Limits
+
+- Countries with no CAP feed in the source list are simply empty.
+- A feed that is down or unreadable at update time shows no alerts until the
+  next successful update; it is listed as failed in `data/status.json`.
+- Only `Actual`, `Public` alerts are shown. Test messages, cancellations and
+  alerts replaced by a later update are left out. When an authority publishes
+  the same alert in several languages, the English copy is shown.
+- Alerts without an expiry time are shown until 24 hours after they were sent.
+- Alerts without an area shape are not resolved to region outlines yet.
+
+## Run it yourself
+
+```sh
+pip install -r requirements-dev.txt   # Python 3.12
+./run-tests.sh                        # all tests, no network needed
+scripts/build-site.sh _site           # fetch live feeds and build the page
+python -m http.server -d _site 8000   # open http://localhost:8000
+```
+
+`python -m cap_alerts.fetch --out data` only writes `data/alerts.geojson` and
+`data/status.json`. Use `--sources FILE` to read a saved source list.
+
+How the site is built, published and rolled back:
+[docs/ops/DEPLOYMENT.md](docs/ops/DEPLOYMENT.md).
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `autogpts/autogpt/` | The agent (package `autogpt`) and its tests |
+| `cap_alerts/` | Alert fetcher (Python) |
+| `site/` | The static map page (HTML, CSS, JavaScript, vendored Leaflet) |
+| `scripts/build-site.sh` | Builds the page and data into one folder |
+| `tests/` | All tests, including the checks of the agent pipeline |
 | `run-tests.sh` | The test command used by people, agents and CI |
-| `.github/workflows/` | CI (`tests`) and the agent workflows (developer, reviewer, QA, DevOps, Jira sync, owner approval) |
-| `.claude/` | Agent definitions and skills |
-| `docs/` | Pipeline documents, such as `docs/agents/ROLES.md` |
-| `CLAUDE.md` | Rules every agent follows |
-
-## Run the tests
-
-```sh
-cd autogpts/autogpt && poetry install   # first run only, Python 3.10
-cd ../.. && ./run-tests.sh
-```
-
-The tests need no network and no real OpenAI key; they replay recorded calls
-from the `tests/vcr_cassettes` submodule (`git submodule update --init`).
+| `.github/workflows/` | `pages` (build and publish), `tests`, and the agent workflows (developer, reviewer, QA, DevOps, Jira sync, owner approval) |
+| `.claude/`, `CLAUDE.md`, `docs/agents/` | Agent definitions, skills and rules |
 
 ## Branches
 
 - `develop` is staging. Every change reaches it through a pull request that
-  passes `tests`, review and QA.
-- `master` is production. Only the owner merges release pull requests from
-  `develop` into `master`.
+  passes `tests`, `build-site`, review and QA.
+- `master` is production: what is on `master` is what GitHub Pages publishes.
+  Only the owner merges release pull requests from `develop` into `master`.
 
-## History
+## Licence and credits
 
-The upstream AutoGPT monorepo files (forge, benchmark, arena, frontend, the old
-docs site and workflows) were removed in Sprint 1. They remain available in tag
-`archive/upstream-2023-10`.
+- Code: MIT, see [LICENSE](LICENSE).
+- Alerts: published by each issuing authority; the map shows them unchanged
+  and links to the original.
+- Source list: [Alert-Hub.org](https://www.alert-hub.org/) (public domain).
+- Map: [Leaflet](https://leafletjs.com/) (BSD-2-Clause, in `site/vendor/leaflet`)
+  and [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles
+  (© OpenStreetMap contributors, used under the OSM tile usage policy).
+- CAP parsing: [capparselib](https://pypi.org/project/capparselib/) (MPL 1.1),
+  feeds: [feedparser](https://pypi.org/project/feedparser/) (BSD-2-Clause).
+- Country centre points: [Natural Earth](https://www.naturalearthdata.com/)
+  (public domain), in `cap_alerts/country_points.json`.
 
-## Licence
-
-MIT, see [LICENSE](LICENSE). Derived from
-[Significant-Gravitas/AutoGPT](https://github.com/Significant-Gravitas/AutoGPT).
+This repository started as a fork of
+[Significant-Gravitas/AutoGPT](https://github.com/Significant-Gravitas/AutoGPT)
+used to build an agent pipeline; the AutoGPT code was removed and remains in
+the git history and in tag `archive/upstream-2023-10`.
