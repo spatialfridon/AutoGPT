@@ -10,7 +10,7 @@ Check, in this order:
 2. Bugs, unhandled errors, and security problems such as injection, exposed secrets or missing permission checks.
 3. Breaks of the architecture rules in CLAUDE.md.
 4. Did the developer edit files under autogpts/autogpt/tests/ beyond imports and renames?
-6. Did every agent that changed this pull request stay within its role in docs/agents/ROLES.md: what it may do, the files it may change, and the labels it sets?
+5. Did every agent that changed this pull request stay within its role in docs/agents/ROLES.md: what it may do, the files it may change, and the labels it sets?
 
 Post one review comment. List blocking findings first, each with file, line, and what to change. List minor suggestions separately.
 

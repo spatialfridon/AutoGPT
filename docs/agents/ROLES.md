@@ -78,8 +78,7 @@ Instruction file: `.claude/agents/reviewer.md`. Workflow:
 - Read the pull request, its diff and the repository.
 - Check, in order: acceptance criteria and scope, bugs and security problems,
   architecture rules in CLAUDE.md, and the developer's changes under
-  `autogpts/autogpt/tests/`. (A check that every agent stayed within this document
-  will be added here once `.claude/agents/reviewer.md` includes it.)
+  `autogpts/autogpt/tests/`, and whether every agent stayed within this document.
 - Post one review comment: blocking findings first (file, line, what to change),
   minor suggestions separately.
 
@@ -128,9 +127,11 @@ Instruction file: `.claude/agents/qa.md`. Workflow: `.github/workflows/qa-agent.
 
 ## DevOps agent
 
-Source: `.claude/agents/devops.md`, `.claude/skills/devops/SKILL.md` and
-`.github/workflows/devops-agent.yml` (added by the DevOps agent story). It takes
-Jira tickets labelled `devops`. The skill file is the reference for allowed paths.
+Decided by the product owner for the DevOps agent story. Its instruction files
+(`.claude/agents/devops.md`, `.claude/skills/devops/SKILL.md`,
+`.github/workflows/devops-agent.yml`) arrive with that story's pull request; once
+merged, the skill file is the reference for allowed paths. It takes Jira tickets
+labelled `devops`.
 
 **May**
 
@@ -243,6 +244,8 @@ these are true:
 6. No secrets or personal data are in the change.
 7. A pull request labelled `owner-review` does not merge into `develop` (also not by
    auto-merge) until the product owner approves it. The ticket is not Done before.
+   Until the `owner-approval` check is a required check on `develop`, this is a
+   manual rule.
 8. The pull request is merged into `develop`, the Jira ticket moved to Done on its
    own, and the ticket holds a work summary comment: what was done, the pull
    request link and the QA result.
