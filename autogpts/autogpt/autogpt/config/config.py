@@ -39,6 +39,8 @@ class Config(SystemSettings, arbitrary_types_allowed=True):
     plain_output: bool = False
     noninteractive_mode: bool = False
     chat_messages_enabled: bool = True
+    # Maximum length of the agent summary shown to the user (the full text is kept)
+    summary_max_length: int = 500
     # TTS configuration
     speak_mode: bool = False
     text_to_speech_provider: str = "gtts"
@@ -157,6 +159,13 @@ class Config(SystemSettings, arbitrary_types_allowed=True):
                 f"Model {smart_llm} does not support OpenAI Functions. "
                 "Please disable OPENAI_FUNCTIONS or choose a suitable model."
             )
+        return v
+
+    @validator("summary_max_length")
+    def validate_summary_max_length(cls, v: int):
+        assert (
+            v >= 3
+        ), f"SUMMARY_MAX_LENGTH must be at least 3 (room for '...'), got {v}"
         return v
 
     def get_openai_credentials(self, model: str) -> dict[str, str]:
@@ -317,6 +326,8 @@ class ConfigBuilder(Configurable[Config]):
             config_dict["redis_port"] = int(os.getenv("REDIS_PORT"))
         with contextlib.suppress(TypeError):
             config_dict["temperature"] = float(os.getenv("TEMPERATURE"))
+        with contextlib.suppress(TypeError):
+            config_dict["summary_max_length"] = int(os.getenv("SUMMARY_MAX_LENGTH"))
 
         if config_dict["use_azure"]:
             azure_config = cls.load_azure_config(

@@ -1,0 +1,22 @@
+name: health-check
+on:
+  pull_request:
+    branches: [develop]
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install Poetry
+        run: pipx install poetry
+      - name: Install dependencies
+        working-directory: autogpts/autogpt
+        run: poetry install
+      - name: Run health check
+        run: ./scripts/health-check.sh
