@@ -108,7 +108,27 @@ def test_ac4_reviewer_checklist_numbering_is_continuous():
 
 
 # AC 5 ------------------------------------------------------------------------
+def _current_branch():
+    """Branch under test: the PR head in GitHub Actions, else the local branch."""
+    import os
+
+    branch = os.environ.get("GITHUB_HEAD_REF", "")
+    if branch:
+        return branch
+    r = subprocess.run(
+        ["git", "rev-parse", "--abbrev-ref", "HEAD"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+    )
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
 def test_ac5_only_docs_and_agent_files_changed():
+    # AC 5 is a scope rule for the AGPT-8 pull request only. Later pull requests
+    # (developer, DevOps, pipeline) change other files on purpose.
+    if not _current_branch().startswith("AGPT-8"):
+        pytest.skip("scope check applies only to the AGPT-8 branch")
     base = None
     for ref in ("origin/develop", "develop"):
         r = subprocess.run(
