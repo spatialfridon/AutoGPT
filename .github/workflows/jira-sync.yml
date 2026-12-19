@@ -34,6 +34,7 @@ jobs:
       RUN_URL: ${{ github.event.workflow_run.html_url }}
       HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
       MERGED_PR: ${{ github.event.pull_request.number }}
+      RUN_PR: ${{ github.event.workflow_run.pull_requests[0].number }}
     steps:
       - name: Build and send the comment
         run: |
@@ -45,7 +46,10 @@ jobs:
           if [ "$EVENT" = "pull_request" ]; then
             pr="$MERGED_PR"
           else
-            pr=$(gh api "repos/$REPO/pulls?state=all&head=${REPO%%/*}:$HEAD_BRANCH" --jq '.[0].number // empty')
+            pr="$RUN_PR"
+            if [ -z "$pr" ]; then
+              pr=$(gh api "repos/$REPO/pulls?state=all&head=${REPO%%/*}:$HEAD_BRANCH" --jq '.[0].number // empty')
+            fi
           fi
           [ -n "$pr" ] || { echo "No pull request found."; exit 0; }
           title=$(gh api "repos/$REPO/pulls/$pr" --jq .title)
@@ -54,12 +58,12 @@ jobs:
           link="https://github.com/$REPO/pull/$pr"
           labels=$(gh api "repos/$REPO/issues/$pr/labels" --jq '[.[].name] | join(", ")')
           last_bot=$(gh api "repos/$REPO/issues/$pr/comments?per_page=100" \
-            --jq '[.[] | select(.user.type == "Bot")] | last | .body // ""' | head -c 1500)
+            --jq '[.[] | select(.user.login == "claude[bot]")] | last | (.body // "")[0:1500]')
           case "$EVENT:$WORKFLOW" in
             pull_request:*)
               qa=$(gh api "repos/$REPO/commits/$(gh api repos/$REPO/pulls/$pr --jq .head.sha)/check-runs" \
                 --jq '[.check_runs[] | select(.name == "qa-gate")] | first | .conclusion // "not run"')
-              summary=$(gh api "repos/$REPO/pulls/$pr" --jq '.body // ""' | sed -n '/^## What changed/,/^## /p' | head -c 1500)
+              summary=$(gh api "repos/$REPO/pulls/$pr" --jq '.body // ""' | awk '/^## What changed/{f=1} f&&/^## /&&!/What changed/{exit} f' | cut -c1-300 | head -n 30 || true)
               text="Work summary: $title merged into develop. Pull request: $link. QA result: $qa. ${summary}" ;;
             *:review-agent)
               text="Review finished ($RUN_CONCLUSION). Labels now: $labels. Pull request: $link. Review: ${last_bot}" ;;
