@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculator</title>
+<meta name="claude:search" content="A simple grayscale calculator web app. Type or tap digits and operators to add, subtract, multiply and divide, with percent, sign toggle, backspace and clear. A large right-aligned display shows the result and a smaller line above it shows the expression so far. Works with the keyboard on desktop and with touch on mobile.">
+<style>
+  :root {
+    --bg: #e8e8e8;
+    --panel: #161616;
+    --display-text: #ffffff;
+    --expr-text: #8a8a8a;
+    --key-digit: #333333;
+    --key-digit-hover: #404040;
+    --key-fn: #262626;
+    --key-fn-hover: #333333;
+    --key-fn-text: #cfcfcf;
+    --key-op: #4d4d4d;
+    --key-op-hover: #5a5a5a;
+    --key-op-active: #6a6a6a;
+    --key-eq: #e6e6e6;
+    --key-eq-hover: #f5f5f5;
+    --key-eq-text: #111111;
+    --focus: #bdbdbd;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background: var(--bg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #111;
+    padding: 16px;
+  }
+
+  .calculator {
+    width: 100%;
+    max-width: 360px;
+    background: var(--panel);
+    border-radius: 24px;
+    padding: 20px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .display {
+    text-align: right;
+    padding: 12px 8px 20px;
+    overflow: hidden;
+  }
+
+  .expression {
+    min-height: 1.4em;
+    font-size: 1rem;
+    color: var(--expr-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    direction: rtl;
+  }
+
+  .expression span { direction: ltr; unicode-bidi: embed; }
+
+  .result {
+    margin-top: 6px;
+    font-size: 3.25rem;
+    font-weight: 300;
+    color: var(--display-text);
+    white-space: nowrap;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    /* Fixed row height in rem so shrinking the font (fitResult) or showing
+       an error message never changes the display height. */
+    --result-row: 3.75rem;
+    height: var(--result-row);
+    line-height: var(--result-row);
+  }
+
+  .result.error {
+    font-size: 1.5rem;
+    font-weight: 400;
+  }
+
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  button {
+    appearance: none;
+    border: none;
+    border-radius: 16px;
+    min-height: 56px;
+    height: 64px;
+    font-size: 1.5rem;
+    font-weight: 400;
+    font-family: inherit;
+    color: var(--display-text);
+    background: var(--key-digit);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color 0.12s ease, transform 0.06s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:hover { background: var(--key-digit-hover); }
+  button:active { transform: scale(0.97); }
+
+  button:focus { outline: none; }
+  button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  button.fn { background: var(--key-fn); color: var(--key-fn-text); font-size: 1.25rem; }
+  button.fn:hover { background: var(--key-fn-hover); }
+
+  button.op { background: var(--key-op); }
+  button.op:hover { background: var(--key-op-hover); }
+  button.op.active { background: var(--key-op-active); color: #ffffff; }
+
+  button.eq { background: var(--key-eq); color: var(--key-eq-text); }
+  button.eq:hover { background: var(--key-eq-hover); }
+
+  @media (max-width: 400px) {
+    .calculator { padding: 16px; border-radius: 20px; }
+    .result { font-size: 2.75rem; --result-row: 3.2rem; }
+    button { height: 60px; font-size: 1.35rem; }
+  }
+</style>
+</head>
+<body>
+  <main class="calculator" aria-label="Calculator">
+    <div class="display">
+      <div class="expression" id="expression" aria-live="polite"><span></span></div>
+      <div class="result" id="result" role="status" aria-live="polite">0</div>
+    </div>
+    <div class="keys" id="keys">
+      <button type="button" class="fn" data-action="clear" aria-label="Clear">C</button>
+      <button type="button" class="fn" data-action="backspace" aria-label="Backspace">&#9003;</button>
+      <button type="button" class="fn" data-action="percent" aria-label="Percent">%</button>
+      <button type="button" class="op" data-action="operator" data-op="/" aria-label="Divide">&divide;</button>
+
+      <button type="button" data-action="digit" data-digit="7">7</button>
+      <button type="button" data-action="digit" data-digit="8">8</button>
+      <button type="button" data-action="digit" data-digit="9">9</button>
+      <button type="button" class="op" data-action="operator" data-op="*" aria-label="Multiply">&times;</button>
+
+      <button type="button" data-action="digit" data-digit="4">4</button>
+      <button type="button" data-action="digit" data-digit="5">5</button>
+      <button type="button" data-action="digit" data-digit="6">6</button>
+      <button type="button" class="op" data-action="operator" data-op="-" aria-label="Subtract">&minus;</button>
+
+      <button type="button" data-action="digit" data-digit="1">1</button>
+      <button type="button" data-action="digit" data-digit="2">2</button>
+      <button type="button" data-action="digit" data-digit="3">3</button>
+      <button type="button" class="op" data-action="operator" data-op="+" aria-label="Add">+</button>
+
+      <button type="button" class="fn" data-action="negate" aria-label="Toggle sign">+/&minus;</button>
+      <button type="button" data-action="digit" data-digit="0">0</button>
+      <button type="button" data-action="decimal" aria-label="Decimal point">.</button>
+      <button type="button" class="eq" data-action="equals" aria-label="Equals">=</button>
+    </div>
+  </main>
+
+<script>
+(function () {
+  'use strict';
+
+  var MAX_DIGITS = 16;
+  var ERROR_TEXT = 'Cannot divide by zero';
+  var OVERFLOW_TEXT = 'Overflow';
+  var OP_SYMBOLS = { '+': '+', '-': '\u2212', '*': '\u00D7', '/': '\u00F7' };
+
+  var exprEl = document.getElementById('expression').firstElementChild;
+  var resultEl = document.getElementById('result');
+  var keysEl = document.getElementById('keys');
+
+  // ---- State -------------------------------------------------------------
+  var state;
+
+  function initialState() {
+    return {
+      current: '0',        // the number shown, as a string
+      value: null,         // unrounded value of `current` when it came from a calculation
+      previous: null,      // left operand (number) once an operator is chosen
+      operator: null,      // pending operator: + - * /
+      lastOperator: null,  // for repeating "=" presses
+      lastOperand: null,
+      justEvaluated: false,
+      afterOperator: false,
+      error: false,
+      errorText: '',
+      expression: ''
+    };
+  }
+
+  function reset() { state = initialState(); }
+
+  // ---- Number helpers ----------------------------------------------------
+  // Round to 12 significant digits to swallow binary floating point noise,
+  // so 0.1 + 0.2 becomes 0.3 instead of 0.30000000000000004.
+  function clean(n) {
+    if (!isFinite(n)) return n;
+    var r = parseFloat(n.toPrecision(12));
+    return r === 0 ? 0 : r; // normalise -0
+  }
+
+  // Full double precision internally; rounding happens only when a value is shown.
+  // Returns NaN for division by zero and +/-Infinity on overflow.
+  function compute(a, op, b) {
+    switch (op) {
+      case '+': return a + b;
+      case '-': return a - b;
+      case '*': return a * b;
+      case '/': return b === 0 ? NaN : a / b;
+    }
+    return b;
+  }
+
+  // A result that is not a finite number ends the calculation with a message.
+  function fail(r) {
+    state.error = true;
+    state.errorText = isNaN(r) ? ERROR_TEXT : OVERFLOW_TEXT;
+  }
+
+  // Show a result: keep it for further chaining, display it rounded.
+  function setResult(n) {
+    state.value = n;
+    state.current = formatNumber(n);
+  }
+
+  function formatNumber(n) {
+    if (typeof n === 'string') return n;
+    if (!isFinite(n)) return isNaN(n) ? ERROR_TEXT : OVERFLOW_TEXT;
+    n = clean(n);
+    var abs = Math.abs(n);
+    if (abs !== 0 && (abs >= 1e15 || abs < 1e-9)) {
+      return trimExponent(n.toExponential(8));
+    }
+    var s = String(n);
+    if (s.indexOf('e') !== -1) return trimExponent(n.toExponential(8));
+    return s;
+  }
+
+  function trimExponent(s) {
+    // "1.23400000e+21" -> "1.234e+21"
+    return s.replace(/(\.\d*?)0+e/, '$1e').replace(/\.e/, 'e');
+  }
+
+  function currentValue() {
+    return state.value !== null ? state.value : parseFloat(state.current);
+  }
+
+  // The user is typing a fresh number: drop any unrounded value carried over.
+  function typing() { state.value = null; }
+
+  function digitCount(s) { return s.replace(/[^0-9]/g, '').length; }
+
+  // ---- Rendering ---------------------------------------------------------
+  function render() {
+    exprEl.textContent = state.expression;
+
+    if (state.error) {
+      resultEl.textContent = state.errorText || ERROR_TEXT;
+      resultEl.classList.add('error');
+    } else {
+      resultEl.textContent = state.current;
+      resultEl.classList.remove('error');
+    }
+    fitResult();
+
+    var ops = keysEl.querySelectorAll('button.op');
+    for (var i = 0; i < ops.length; i++) {
+      var isActive = !state.error && state.afterOperator && ops[i].getAttribute('data-op') === state.operator;
+      ops[i].classList.toggle('active', isActive);
+    }
+
+    if (window.claude && window.claude.hot && window.claude.hot.snapshot) {
+      window.claude.hot.snapshot(function () { return state; });
+    }
+  }
+
+  // Shrink the result font until it fits the display width.
+  function fitResult() {
+    var base = state.error ? 1.5 : (window.innerWidth <= 400 ? 2.75 : 3.25);
+    var size = base;
+    resultEl.style.fontSize = size + 'rem';
+    var width = resultEl.clientWidth;
+    while (size > 1 && resultEl.scrollWidth > width) {
+      size -= 0.125;
+      resultEl.style.fontSize = size + 'rem';
+    }
+  }
+
+  // ---- Actions -----------------------------------------------------------
+  function clearError() {
+    if (state.error) { reset(); return true; }
+    return false;
+  }
+
+  function inputDigit(d) {
+    clearError();
+    if (state.justEvaluated) {
+      reset();
+    }
+    typing();
+    if (state.afterOperator) {
+      state.current = d;
+      state.afterOperator = false;
+      return;
+    }
+    if (digitCount(state.current) >= MAX_DIGITS) return;
+    if (state.current === '0') state.current = d;
+    else if (state.current === '-0') state.current = '-' + d;
+    else state.current += d;
+  }
+
+  function inputDecimal() {
+    clearError();
+    if (state.justEvaluated) reset();
+    typing();
+    if (state.afterOperator) {
+      state.current = '0.';
+      state.afterOperator = false;
+      return;
+    }
+    if (state.current.indexOf('.') === -1) state.current += '.';
+  }
+
+  function inputOperator(op) {
+    clearError();
+    if (state.justEvaluated) {
+      // Continue from the result: "5 = + 2 ="
+      state.previous = currentValue();
+      state.operator = op;
+      state.afterOperator = true;
+      state.justEvaluated = false;
+      state.expression = formatNumber(state.previous) + ' ' + OP_SYMBOLS[op];
+      return;
+    }
+    if (state.afterOperator) {
+      // Replace the operator: "5 + * 3" means "5 * 3"
+      state.operator = op;
+      state.expression = formatNumber(state.previous) + ' ' + OP_SYMBOLS[op];
+      return;
+    }
+    if (state.operator !== null && state.previous !== null) {
+      // Chain: evaluate what we have so far
+      var r = compute(state.previous, state.operator, currentValue());
+      if (!isFinite(r)) { fail(r); return; }
+      state.previous = r;
+      setResult(r);
+    } else {
+      state.previous = currentValue();
+    }
+    state.operator = op;
+    state.afterOperator = true;
+    state.expression = formatNumber(state.previous) + ' ' + OP_SYMBOLS[op];
+  }
+
+  function inputEquals() {
+    clearError();
+    var a, op, b;
+
+    if (state.operator !== null && state.previous !== null && !state.justEvaluated) {
+      a = state.previous;
+      op = state.operator;
+      b = state.afterOperator ? state.previous : currentValue();
+    } else if (state.lastOperator !== null) {
+      // Repeat the last operation: "2 + 3 = = =" -> 5, 8, 11
+      a = currentValue();
+      op = state.lastOperator;
+      b = state.lastOperand;
+    } else {
+      // Nothing to do: just tidy the display
+      setResult(currentValue());
+      state.expression = state.current + ' =';
+      state.justEvaluated = true;
+      return;
+    }
+
+    var r = compute(a, op, b);
+    state.expression = formatNumber(a) + ' ' + OP_SYMBOLS[op] + ' ' + formatNumber(b) + ' =';
+    if (!isFinite(r)) { fail(r); return; }
+
+    setResult(r);
+    state.lastOperator = op;
+    state.lastOperand = b;
+    state.previous = null;
+    state.operator = null;
+    state.afterOperator = false;
+    state.justEvaluated = true;
+  }
+
+  function inputBackspace() {
+    if (clearError()) return;
+    if (state.afterOperator) return;
+    if (state.justEvaluated || state.value !== null || state.current.indexOf('e') !== -1) {
+      // A computed value is not editable digit by digit: clear the entry.
+      typing();
+      state.current = '0';
+      state.justEvaluated = false;
+      state.expression = '';
+      return;
+    }
+    var s = state.current;
+    s = s.length > 1 ? s.slice(0, -1) : '0';
+    if (s === '-' || s === '-0') s = '0';
+    state.current = s;
+  }
+
+  function inputNegate() {
+    if (clearError()) return;
+    if (state.afterOperator) {
+      typing();
+      state.current = '-0';
+      state.afterOperator = false;
+      return;
+    }
+    if (state.current === '0') return;
+    if (state.value !== null) {
+      setResult(-state.value);
+      if (state.justEvaluated) state.expression = '';
+      state.justEvaluated = false;
+      return;
+    }
+    state.current = state.current.charAt(0) === '-' ? state.current.slice(1) : '-' + state.current;
+  }
+
+  function inputPercent() {
+    if (clearError()) return;
+    if (state.afterOperator) return;
+    var v = currentValue();
+    var r;
+    if (state.operator !== null && state.previous !== null && (state.operator === '+' || state.operator === '-')) {
+      // 200 + 10 % -> 200 + 20
+      r = state.previous * v / 100;
+    } else {
+      r = v / 100;
+    }
+    if (!isFinite(r)) { fail(r); return; }
+    setResult(r);
+    if (state.justEvaluated) state.expression = '';
+    state.justEvaluated = false;
+  }
+
+  function inputClear() { reset(); }
+
+  function handle(action, value) {
+    switch (action) {
+      case 'digit': inputDigit(value); break;
+      case 'decimal': inputDecimal(); break;
+      case 'operator': inputOperator(value); break;
+      case 'equals': inputEquals(); break;
+      case 'clear': inputClear(); break;
+      case 'backspace': inputBackspace(); break;
+      case 'negate': inputNegate(); break;
+      case 'percent': inputPercent(); break;
+      default: return;
+    }
+    render();
+  }
+
+  // ---- Mouse / touch -----------------------------------------------------
+  keysEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    var action = btn.getAttribute('data-action');
+    var value = btn.getAttribute('data-digit') || btn.getAttribute('data-op');
+    handle(action, value);
+    btn.blur();
+  });
+
+  // ---- Keyboard ----------------------------------------------------------
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = e.key;
+    var handled = true;
+
+    if (k >= '0' && k <= '9') handle('digit', k);
+    else if (k === '.' || k === ',') handle('decimal');
+    else if (k === '+' || k === '-' || k === '/') handle('operator', k);
+    else if (k === '*' || k === 'x' || k === 'X') handle('operator', '*');
+    else if (k === 'Enter' || k === '=') handle('equals');
+    else if (k === 'Backspace') handle('backspace');
+    else if (k === 'Escape' || k === 'Delete' || k === 'c' || k === 'C') handle('clear');
+    else if (k === '%') handle('percent');
+    else if (k === 'F9' || k === '_') handle('negate');
+    else handled = false;
+
+    if (handled) e.preventDefault();
+  });
+
+  window.addEventListener('resize', fitResult);
+
+  // ---- Boot --------------------------------------------------------------
+  function start(saved) {
+    reset();
+    if (saved && typeof saved.current === 'string') {
+      var base = initialState();
+      for (var key in base) if (key in saved) base[key] = saved[key];
+      state = base;
+    }
+    render();
+  }
+
+  if (window.claude && window.claude.hot && window.claude.hot.ready) {
+    window.claude.hot.ready(start);
+  } else {
+    start(null);
+  }
+})();
+</script>
+</body>
+</html>
