@@ -74,19 +74,21 @@
     margin-top: 6px;
     font-size: 3.25rem;
     font-weight: 300;
-    line-height: 1.15;
     color: var(--display-text);
     white-space: nowrap;
     overflow: hidden;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
-    min-height: 1.15em;
+    /* Fixed row height in rem so shrinking the font (fitResult) or showing
+       an error message never changes the display height. */
+    --result-row: 3.75rem;
+    height: var(--result-row);
+    line-height: var(--result-row);
   }
 
   .result.error {
     font-size: 1.5rem;
     font-weight: 400;
-    line-height: 2.5;
   }
 
   .keys {
@@ -130,7 +132,7 @@
 
   @media (max-width: 400px) {
     .calculator { padding: 16px; border-radius: 20px; }
-    .result { font-size: 2.75rem; }
+    .result { font-size: 2.75rem; --result-row: 3.2rem; }
     button { height: 60px; font-size: 1.35rem; }
   }
 </style>
