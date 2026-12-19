@@ -448,7 +448,7 @@ def test_feed_links_that_are_not_web_urls_are_not_fetched(tmp_path):
         "https://feeds.test/down.xml": rss([]),
     }
     status, geo, web = run(tmp_path, pages)
-    assert "file:///etc/passwd" not in web.calls
+    assert not any(c.startswith("file:") for c in web.calls)
     assert len(geo["features"]) == 1
     assert status["alerts_unreadable"] == 1
 
@@ -483,3 +483,23 @@ def test_schema_invalid_but_readable_alert_is_kept_and_marked():
 def test_referenced_ids_take_identifier_from_the_end():
     refs = "a@b.org,id1,2026-12-19T00:00:00+00:00 Office,_City,id2,2026-12-19T00:00:00+00:00"
     assert fetch.referenced_ids(refs) == {"id1", "id2"}
+
+
+def test_relative_item_links_are_resolved_against_the_feed(tmp_path):
+    pages = {
+        "https://feeds.test/bh.xml": rss([("r", "alerts/1.xml", rfc822(1))]),
+        "https://feeds.test/alerts/1.xml": cap_xml(),
+        "https://feeds.test/down.xml": rss([]),
+    }
+    _, geo, _ = run(tmp_path, pages)
+    assert geo["features"][0]["properties"]["link"] == "https://feeds.test/alerts/1.xml"
+
+
+def test_atom_feed_with_stylesheet_is_not_mistaken_for_an_alert():
+    atom = (
+        '<?xml version="1.0"?><?xml-stylesheet href="x.xsl"?><!-- a long comment -->'
+        '<feed xmlns="http://www.w3.org/2005/Atom" xmlns:cap="urn:oasis:names:tc:'
+        'emergency:cap:1.2"><entry><cap:alert/></entry></feed>'
+    )
+    assert fetch._looks_like_cap(atom) is False
+    assert fetch._looks_like_cap(cap_xml()) is True

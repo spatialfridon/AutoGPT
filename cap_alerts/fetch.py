@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import feedparser
 import requests
@@ -110,9 +110,18 @@ def _entry_link(entry) -> str:
     return entry.get("link") or entry.get("id") or ""
 
 
+ROOT_TAG = re.compile(r"<([A-Za-z_][\w.-]*:)?([A-Za-z_][\w.-]*)[\s>/]")
+
+
+def _root_tag(text: str) -> str:
+    """Local name of the first element, skipping declarations and comments."""
+    body = re.sub(r"<\?.*?\?>|<!--.*?-->|<!DOCTYPE[^>]*>", "", text[:20000], flags=re.S)
+    match = ROOT_TAG.search(body)
+    return match.group(2) if match else ""
+
+
 def _looks_like_cap(text: str) -> bool:
-    head = text[:2000]
-    return "<alert" in head or ":alert" in head
+    return _root_tag(text) == "alert"
 
 
 def process_feed(
@@ -130,7 +139,7 @@ def process_feed(
         return result
 
     # Some sources publish a single CAP message instead of a feed.
-    if _looks_like_cap(text) and "<feed" not in text[:500] and "<rss" not in text[:500]:
+    if _looks_like_cap(text):
         documents = [(url, text)]
     else:
         parsed = feedparser.parse(text)
@@ -147,10 +156,14 @@ def process_feed(
                 result.skipped_old += 1
                 continue
             link = _entry_link(entry)
-            if link and is_web_url(link):
+            if link and not is_web_url(link):
+                link = urljoin(url, link)  # relative links are common
+            if is_web_url(link):
                 documents.append((link, None))
-            elif link:
+            else:
                 result.bad_alerts += 1
+                if not result.bad_example:
+                    result.bad_example = f"item without a web link: {link!r}"[:300]
 
     def load(item):
         link, body = item
