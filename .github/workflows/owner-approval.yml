@@ -1,0 +1,44 @@
+name: owner-approval
+# Required check on develop. A pull request labelled owner-review cannot merge
+# (also not by auto-merge) until the product owner adds the label
+# owner-approved. A new push removes the approval, so it always covers the
+# final code. Agents must never add owner-approved.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    branches: [develop]
+
+jobs:
+  owner-approval:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      OWNER: spatialfridon
+    steps:
+      - name: Drop the approval when new code is pushed
+        if: github.event.action == 'synchronize'
+        run: gh api -X DELETE "repos/$REPO/issues/$PR/labels/owner-approved" >/dev/null 2>&1 || true
+      - name: Check owner approval
+        run: |
+          labels=$(gh api "repos/$REPO/issues/$PR/labels" --jq '.[].name')
+          if ! echo "$labels" | grep -qx owner-review; then
+            echo "No owner-review label: nothing to approve."
+            exit 0
+          fi
+          if ! echo "$labels" | grep -qx owner-approved; then
+            echo "Waiting for $OWNER to add the label owner-approved."
+            exit 1
+          fi
+          who=$(gh api "repos/$REPO/issues/$PR/events?per_page=100" \
+            --jq '[.[] | select(.event == "labeled" and .label.name == "owner-approved")] | last | .actor.login')
+          if [ "$who" != "$OWNER" ]; then
+            echo "owner-approved was added by $who, not by $OWNER."
+            exit 1
+          fi
+          echo "Approved by $OWNER."
