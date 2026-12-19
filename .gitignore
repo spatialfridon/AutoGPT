@@ -158,8 +158,6 @@ openai/
 # news
 CURRENT_BULLETIN.md
 
-# AgBenchmark
-
 # Nodejs
 package-lock.json
 package.json
