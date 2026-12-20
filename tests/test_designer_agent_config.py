@@ -57,16 +57,19 @@ def test_workflow_spec_job_runs_only_for_design_tickets():
 
 
 def test_workflow_review_job_runs_after_code_review_on_ui_prs():
-    job = _workflow("designer-agent.yml")["jobs"]["design-review"]
-    assert "github.event.label.name == 'review-passed'" in job["if"]
-    assert "'ui'" in job["if"]
-    steps = "\n".join(str(s) for s in job["steps"])
+    jobs = _workflow("designer-agent.yml")["jobs"]
+    shots, review = jobs["design-shots"], jobs["design-review"]
+    assert "github.event.label.name == 'review-passed'" in shots["if"]
+    assert "'ui'" in shots["if"]
+    assert review["needs"] == "design-shots"
+    steps = "\n".join(str(s) for s in shots["steps"])
     assert "scripts/build-site.sh _site" in steps
     assert "playwright install --with-deps chromium" in steps
     assert "scripts/design-screenshots.py site _site" in steps
-    assert "design-screenshots" in steps
-    assert job["steps"][-1]["name"] == "Gate"
-    assert "design-passed" in job["steps"][-1]["run"]
+    review_steps = "\n".join(str(s) for s in review["steps"])
+    assert "design-screenshots" in review_steps
+    assert review["steps"][-1]["name"] == "Gate"
+    assert "design-passed" in review["steps"][-1]["run"]
 
 
 def test_design_verdict_is_reset_on_new_code_but_not_on_qa_commit():
@@ -101,22 +104,29 @@ def test_screenshot_script_exists():
     assert "manifest.json" in text
 
 
-def test_design_review_keeps_the_write_token_away_from_pr_code():
-    job = _workflow("designer-agent.yml")["jobs"]["design-review"]
-    assert "GH_TOKEN" not in job.get("env", {})
-    checkout = job["steps"][0]
+PR_CODE = ("pip install", "build-site.sh", "design-screenshots.py")
+
+
+def test_pr_code_runs_only_in_a_read_only_job():
+    jobs = _workflow("designer-agent.yml")["jobs"]
+    shots = jobs["design-shots"]
+    # No write permission and no OIDC token where the PR's own code runs.
+    assert set(shots["permissions"].values()) == {"read"}
+    assert "id-token" not in shots["permissions"]
+    checkout = next(s for s in shots["steps"] if "checkout" in s.get("uses", ""))
     assert checkout["with"]["persist-credentials"] is False
-    for step in job["steps"]:
-        runs_pr_code = any(
-            word in str(step.get("run", ""))
-            for word in ("pip install", "build-site.sh", "design-screenshots.py")
-        )
-        if runs_pr_code:
+    for step in shots["steps"]:
+        if any(word in str(step.get("run", "")) for word in PR_CODE):
             assert "GH_TOKEN" not in step.get("env", {}), step.get("name")
-    named = {s.get("name"): s for s in job["steps"]}
-    for name in (
-        "Skip if this code already passed design review",
-        "Publish screenshots for the pull request comment",
-        "Gate",
-    ):
-        assert "GH_TOKEN" in named[name]["env"]
+
+
+def test_job_with_write_token_never_runs_pr_code():
+    review = _workflow("designer-agent.yml")["jobs"]["design-review"]
+    checkout = review["steps"][0]
+    assert "base.sha" in checkout["with"]["ref"]
+    assert checkout["with"]["persist-credentials"] is False
+    for step in review["steps"]:
+        run = str(step.get("run", ""))
+        assert not any(word in run for word in PR_CODE), step.get("name")
+    names = next(s for s in review["steps"] if s.get("name", "").startswith("Check"))
+    assert "[a-z0-9-]+" in names["run"]
