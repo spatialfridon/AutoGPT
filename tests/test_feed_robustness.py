@@ -140,3 +140,82 @@ def test_broken_atom_feed_keeps_its_entry_links():
     )
     entries = feedparser.parse(fetch.salvage_items(broken)).entries
     assert [e.link for e in entries] == ["https://feeds.test/e1.xml"]
+
+
+@pytest.mark.parametrize(
+    "exc",
+    [
+        requests.exceptions.InvalidURL("bad url"),
+        requests.exceptions.MissingSchema("no scheme"),
+        requests.exceptions.TooManyRedirects("loop"),
+    ],
+)
+def test_malformed_requests_are_not_retried(exc):
+    flaky = Flaky(1, exc)
+    get = fetch.retrying(flaky, retries=2, backoff=0, sleep=lambda s: None)
+    with pytest.raises(type(exc)):
+        get("https://feeds.test/a", "*/*", 5)
+    assert flaky.calls == 1
+
+
+class FakeResponse:
+    def __init__(self, body: bytes, declared: str = ""):
+        self.body = body
+        self.headers = {"Content-Length": declared} if declared else {}
+
+    def iter_content(self, chunk_size=1):
+        for i in range(0, len(self.body), chunk_size):
+            yield self.body[i : i + chunk_size]
+
+
+def test_download_within_the_cap_is_read():
+    assert fetch.read_capped(FakeResponse(b"<a/>"), limit=10) == b"<a/>"
+
+
+@pytest.mark.parametrize(
+    "resp", [FakeResponse(b"x" * 5, declared="500"), FakeResponse(b"x" * 50)]
+)
+def test_download_over_the_cap_is_refused(resp):
+    with pytest.raises(fetch.TooLarge):
+        fetch.read_capped(resp, limit=10)
+
+
+def test_oversized_download_is_not_retried():
+    flaky = Flaky(1, fetch.TooLarge("too big"))
+    get = fetch.retrying(flaky, retries=2, backoff=0, sleep=lambda s: None)
+    with pytest.raises(fetch.TooLarge):
+        get("https://feeds.test/a", "*/*", 5)
+    assert flaky.calls == 1
+
+
+def test_embedded_alert_uses_its_entry_link_when_there_is_one(tmp_path):
+    feed = (SAMPLES / "embedded_cap_atom.xml").read_text()
+    feed = feed.replace(
+        "<id>204998/2026</id>\n    <updated>",
+        '<id>204998/2026</id>\n    <link href="https://feeds.test/alert/204998"/>'
+        "\n    <updated>",
+        1,
+    )
+    pages = {"https://feeds.test/bh.xml": feed, "https://feeds.test/down.xml": rss([])}
+    _, geo, web = run(tmp_path, pages)
+    link = geo["features"][0]["properties"]["link"]
+    assert link == "https://feeds.test/alert/204998"
+    assert link not in web.calls
+
+
+def test_status_shows_items_and_alerts_read_per_feed(tmp_path):
+    pages = {
+        "https://feeds.test/bh.xml": rss(
+            [
+                ("new", "https://feeds.test/1.xml", rfc822(1)),
+                ("old", "https://feeds.test/old.xml", rfc822(40)),
+            ]
+        ),
+        "https://feeds.test/1.xml": cap_xml(),
+        "https://feeds.test/down.xml": rss([]),
+    }
+    status, _, _ = run(tmp_path, pages)
+    bh = next(s for s in status["sources"] if s["source_id"] == "bh-meteo-en")
+    assert bh["items"] == 2
+    assert bh["items_older_than_window"] == 1
+    assert bh["alerts_read"] == 1
