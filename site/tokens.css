@@ -45,6 +45,7 @@
   --sev-unknown: #8d97a6;
 
   /* Map */
+  --map-water: #262a31;             /* ocean and lakes: a little lighter than land, so islands stand out */
   --map-fill-opacity: 0.28;
   --map-fill-opacity-selected: 0.5;
   --map-line-extreme: 3;
@@ -129,6 +130,7 @@
   --icon-lg: 32px;
   --header-height: 60px;
   --panel-width: 320px;
+  --filter-pop-width: 300px;        /* one filter's dropdown under its button */
   --detail-width: 380px;
   --sheet-max-height: 72dvh;
 

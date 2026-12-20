@@ -47,9 +47,10 @@ trust line are small and quiet so they do not compete with the alerts.
 
 - Brand card: top-left. Filter bar: under it. Search: top centre, 26 rem wide.
   Actions: top-right ("Get alerts for my city", "About and sources").
-- Map controls bottom-right: zoom in, zoom out, then locate me and legend.
-- Legend bottom-left, open by default; the layers button and its own close
-  button hide and show it. Always reachable.
+- Map controls bottom-right: zoom in, zoom out, then locate me and places in view.
+- Legend bottom-left, open by default. Its head is one button ("Legend" with a
+  chevron) that minimizes it to that head bar and opens it again. It never
+  disappears completely; the choice is kept for the visit.
 - Trust line bottom centre, one line, small.
 - Detail panel and "Coming soon" panel: right side, under the top bar,
   400 px (`--detail-width`). Filters panel: left, under the filter bar
@@ -73,14 +74,18 @@ trust line are small and quiet so they do not compete with the alerts.
 +------------------------------+
 ```
 
-- No zoom buttons (pinch). Legend collapsed by default, opened from the layers
-  button.
+- No zoom buttons (pinch). Legend minimized by default to its head bar;
+  one tap opens it.
 - Filters, alert details and "Coming soon" slide up from the bottom as sheets,
   at most 58 % of the screen high, with a grab handle. The map stays visible
   above them, and the selected alert area is moved into that visible part.
 - Map attribution moves above the bottom buttons so it is never covered.
 
 ## Basemap
+
+Water is recoloured to `--map-water` (#262a31) after the style loads: a
+little lighter than land, so coasts and small islands stand out on the dark
+map, while alert colours stay the brightest things on it.
 
 **Choice: OpenFreeMap, style "dark"** (`https://tiles.openfreemap.org/styles/dark`),
 drawn with MapLibre GL JS (BSD-3-Clause, vendored in `site/vendor/maplibre/`).
@@ -217,14 +222,28 @@ never covers it. Max zoom 6.
 
 ## Filters
 
-Compact bar on desktop: "Severity: All", "Hazard: All", "Country: All". Each
-opens the Filters panel at its own field. Phone: one "Filters" button with a
-badge for the number of active filters.
+Order everywhere: Country, Hazard, Severity (where, then what, then how bad).
 
-Panel: severity chips (several can be on; none on means all), hazard type and
-country as selects with counts, the line "Showing 120 of 1,284 alerts in 9
-countries", and two buttons: "Clear filters" and "Show 120 alerts". Choosing a
-country zooms to it. Filters apply at once; the panel stays open on desktop.
+Desktop: a compact bar, "Country: All", "Hazard: All", "Severity: All". Each
+button opens its own dropdown directly under it, `--filter-pop-width` wide,
+with only that filter:
+
+| Button | Dropdown |
+|---|---|
+| Country | Country select with counts (type a letter to jump) |
+| Hazard | Hazard type select with counts |
+| Severity | Severity chips with counts (several can be on; none on means all) |
+
+A choice applies at once and the button shows it ("Country: Italy",
+"Severity: Severe, Extreme"); an active button is accent-tinted. The dropdown
+foot has "Clear" (clears only this filter) and "Show N alerts" (closes it).
+One dropdown is open at a time; clicking the same button again, Escape or a
+click on the map closes it. The legend hides while a dropdown is open, as it
+did for the panel. Choosing a country zooms to it.
+
+Phone: one "Filters" button with a badge for the number of active filters. It
+opens one sheet with the three sections in the same order, the line "Showing
+120 of 1,284 alerts in 9 countries", and "Clear filters" and "Show 120 alerts".
 
 ## Search for a place
 
