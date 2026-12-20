@@ -25,6 +25,7 @@ PIPELINE_WORKFLOWS = [
     "review-agent",
     "qa-agent",
     "devops-agent",
+    "designer-agent",
     "owner-approval",
     "jira-sync",
     "pages",
