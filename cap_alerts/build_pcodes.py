@@ -84,19 +84,24 @@ def match(regions: list[dict], pcodes: dict, data_date: str) -> dict:
         for level in ("1", "2"):
             table = pcodes.get((c3, level), {})
             row = next((table[n] for n in names if table.get(n)), None)
-            if row:
-                legacy = (row.get("Legacy P-Code") or "").strip()
-                by_region[r["id"]] = {
-                    # The short form (e.g. AF01) that most HDX datasets still
-                    # use; the new dotted form (AFG.001) when there is none.
-                    "pcode": legacy if LEGACY.match(legacy) else row["P-Code"].strip(),
-                    "pcode_v2": row["P-Code"].strip(),
-                    "admin_level": int(level),
-                    "name": row["Name"].strip(),
-                    "valid_from": (row.get("Valid from date") or "").strip(),
-                }
-                hits[cc] += 1
-                break
+            if not row:
+                if any(n in table for n in names):
+                    # The name is shared by two places at this level: skip
+                    # the region rather than guess, and do not try admin-2.
+                    break
+                continue
+            legacy = (row.get("Legacy P-Code") or "").strip()
+            by_region[r["id"]] = {
+                # The short form (e.g. AF01) that most HDX datasets still
+                # use; the new dotted form (AFG.001) when there is none.
+                "pcode": legacy if LEGACY.match(legacy) else row["P-Code"].strip(),
+                "pcode_v2": row["P-Code"].strip(),
+                "admin_level": int(level),
+                "name": row["Name"].strip(),
+                "valid_from": (row.get("Valid from date") or "").strip(),
+            }
+            hits[cc] += 1
+            break
     countries = {
         cc: {
             "boundary_set": (

@@ -625,7 +625,7 @@ def build(
     for a in area_features:
         props = a["properties"]
         props["pcodes"] = [
-            pcode_of[r]["pcode"] for r in props["region_ids"] if r in pcode_of
+            pcode_of[r]["pcode"] for r in props.get("region_ids", []) if r in pcode_of
         ]
     regions = {"generated": status["generated"]}
     regions.update(summaries(features, default_index(), pcodes))

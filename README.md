@@ -116,9 +116,7 @@ How the site is built, published and rolled back:
 - Country centre points and region borders:
   [Natural Earth](https://www.naturalearthdata.com/) (public domain), in
   `cap_alerts/country_points.json`, `cap_alerts/admin1_index.json` and
-  `site/boundaries/` (made by `python -m cap_alerts.build_boundaries`). HDX
-  COD-AB P-codes per region are in `cap_alerts/admin1_pcodes.json` (made by
-  `python -m cap_alerts.build_pcodes`).
+  `site/boundaries/` (made by `python -m cap_alerts.build_boundaries`).
 
 This repository started as a fork of
 [Significant-Gravitas/AutoGPT](https://github.com/Significant-Gravitas/AutoGPT)

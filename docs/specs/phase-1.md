@@ -43,18 +43,12 @@ Jira: AGPT-45
   match, or no match.
 - Report the share of alerts matched, per country.
 
-Built (Sprint 3): match values are `outline`, `code`, `name`, `none` (the
-names AGPT-42 shipped; `outline` means authority outline). The map keeps the
-Natural Earth shapes; HDX COD-AB P-codes are attached per region
-(`cap_alerts/admin1_pcodes.json`). `boundary_set_by_country` says `cod-ab`
-when at least half of a country's regions carry a P-code.
-
 **Machine check:**
 
 ```sh
 jq -e 'all(.features[]; .properties.alert_id and .properties.area_name
   and (.properties.geocodes | type == "array")
-  and (.properties.match | IN("outline","code","name","none")))' \
+  and (.properties.match | IN("authority_outline","code","name","none")))' \
   _site/data/areas.geojson \
 && jq -e '(.match_share_by_country | length > 0)
   and all(.boundary_set_by_country[]; IN("cod-ab","natural-earth"))' \
