@@ -19,7 +19,7 @@ phase still apply: [00-rules.md](00-rules.md). This plan feeds Phase 4
   - newly displaced people in the last 180 days (IDMC, preliminary);
   - total population, shown only as context, never as "vulnerable".
 
-## What arrived (measured 2026-12-20, about 22:00 UTC)
+## What arrived (one-night snapshot, measured 2026-12-20, about 22:00 UTC)
 
 | Data | Records | Join to regions | Note |
 | --- | --- | --- | --- |

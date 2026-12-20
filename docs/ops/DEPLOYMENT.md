@@ -40,7 +40,7 @@ a sprint may change the page, for example by drawing alerts from their areas.
 ## Weekly people data
 
 The `people-data` workflow runs every Monday at 04:23 UTC (and by hand:
-Actions → people-data → Run workflow). It runs only from `master`.
+Actions → people-data → Run workflow). Scheduled runs use the default branch (`master`).
 
 1. `python -m cap_alerts.people --out people`: population, people in need and
    IPC food security per admin-1 region from HDX HAPI. Needs the repository
