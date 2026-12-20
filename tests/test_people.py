@@ -284,3 +284,56 @@ def test_build_without_people_data_says_so(tmp_path):
 
     status, _, _ = run(tmp_path, {})
     assert status["people"]["ok"] is False
+
+
+def _session_returning(status, json_error=False):
+    class Resp:
+        status_code = status
+
+        def json(self):
+            if json_error:
+                raise ValueError("Expecting value: SECRET")
+            return dict(data=[])
+
+    class Sess:
+        headers = {}
+
+        def get(self, url, params, timeout):
+            return Resp()
+
+    return Sess
+
+
+def test_non_json_reply_is_a_clean_source_error(monkeypatch):
+    monkeypatch.setattr(people.requests, "Session", _session_returning(200, True))
+    with pytest.raises(people.SourceError) as err:
+        people.http_json()("https://hapi.humdata.org/x", {"app_identifier": "SECRET"})
+    assert "not JSON" in str(err.value)
+    assert "SECRET" not in str(err.value)
+
+
+def test_non_200_reply_is_a_source_error(monkeypatch):
+    monkeypatch.setattr(people.requests, "Session", _session_returning(500))
+    with pytest.raises(people.SourceError, match="HTTP 500"):
+        people.http_json()("https://hapi.humdata.org/x", {})
+
+
+@pytest.mark.parametrize("content", ["{not json", "[1, 2]", "null", ""])
+def test_status_block_with_unreadable_summary(tmp_path, content):
+    (tmp_path / "summary.json").write_text(content, encoding="utf-8")
+    block = people.status_block(tmp_path)
+    assert block["ok"] is False
+    assert block["error"] == "people summary is unreadable"
+
+
+def test_status_block_with_non_utf8_summary(tmp_path):
+    (tmp_path / "summary.json").write_bytes(b"\xff\xfe\x00bad")
+    assert people.status_block(tmp_path)["ok"] is False
+
+
+def test_main_exits_1_on_non_json_reply(monkeypatch, tmp_path, caplog):
+    monkeypatch.setenv("HAPI_APP_IDENTIFIER", "SECRET")
+    monkeypatch.setattr(people.requests, "Session", _session_returning(200, True))
+    monkeypatch.setattr(people.time, "sleep", lambda s: None)
+    assert people.main(["--out", str(tmp_path / "p")]) == 1
+    assert "SECRET" not in caplog.text
