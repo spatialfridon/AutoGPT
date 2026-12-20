@@ -337,6 +337,14 @@ def process_feed(
             parsed = feedparser.parse(repair_xml(text))
         if not parsed.entries and ITEM_BLOCK.search(text):
             parsed = feedparser.parse(salvage_items(text))
+        if not parsed.entries and _root_tag(text).lower() == "html":
+            # Some servers answer cloud machines with a web page (a block or
+            # error page) instead of the feed. That is a failure, not an
+            # empty feed.
+            title = re.search(r"<title[^>]*>(.*?)</title>", text, re.S | re.I)
+            name = " ".join(title.group(1).split())[:120] if title else "no title"
+            result.error = f"web page instead of a feed: {name}"
+            return result
         if parsed.bozo and not parsed.entries:
             result.error = f"not a feed: {parsed.get('bozo_exception', 'unknown')}"[
                 :300
