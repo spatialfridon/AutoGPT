@@ -50,6 +50,11 @@ DAYS = 180
 PAUSE = 5.0  # seconds between downloads: HDX answers 429 to faster clients
 RETRY_WAITS = (60, 180)  # seconds before each new try after a 429, 202 or 5xx
 TIMEOUT = 90
+# Total time for the country downloads. The weekly job has 50 minutes for the
+# people step and this one; one more download can still take up to about 9
+# minutes (3 tries of TIMEOUT plus RETRY_WAITS), so 25 minutes leaves room.
+BUDGET = 25 * 60
+MAX_FAILS_IN_ROW = 5  # a blocked IP should not spend the whole budget
 OPEN_LICENCES = {"cc-by", "cc-by-igo", "cc-by-sa", "cc0", "odc-by", "other-pd-nr"}
 CAUSES = {
     "disaster": "disaster",
@@ -182,9 +187,15 @@ def place(
     pcode_of = pcodes.get("regions", {})
     for f in features:
         lon, lat = f["geometry"]["coordinates"]
-        cc = (iso2_of or {}).get(f["properties"]["iso3"]) if iso2_of else None
-        region = locator.locate(lon, lat, cc)
         props = f["properties"]
+        cc = iso2_of.get(props["iso3"]) if iso2_of else None
+        if iso2_of and cc is None:
+            log.warning(
+                "IDMC: no ISO2 code for %r (record %s), searching every country",
+                props["iso3"],
+                props["id"],
+            )
+        region = locator.locate(lon, lat, cc)
         props["region_id"] = region["id"] if region else None
         props["country_code"] = region["cc"] if region else None
         props["pcode"] = pcode_of.get(region["id"], {}).get("pcode") if region else None
@@ -207,25 +218,45 @@ def build_idmc(
     locator: RegionLocator | None = None,
     pcodes: dict | None = None,
     sleep=time.sleep,
+    clock=time.monotonic,
+    budget: float = BUDGET,
 ) -> dict:
-    """Fetch, join and write the IDMC events file. Returns its summary."""
+    """Fetch, join and write the IDMC events file. Returns its summary.
+
+    Downloads stop when the time budget is spent or after MAX_FAILS_IN_ROW
+    failures in a row; the file is then written with what was fetched."""
     get = get or http_text()
     now = now or datetime.now(timezone.utc)
+    deadline = clock() + budget
     datasets = find_datasets(get)
     sleep(PAUSE)
     features: list[dict] = []
     failed: list[str] = []
     skipped: list[str] = []
+    not_fetched: list[str] = []
+    stopped = ""
+    fails_in_row = 0
     seen: set[str] = set()
+    requests_made = 1
     for ds in datasets:
         if ds["licence_id"] not in OPEN_LICENCES:
             skipped.append(ds["dataset"])
             continue
+        if not stopped and clock() >= deadline:
+            stopped = f"time budget of {budget / 60:g} minutes spent"
+        elif not stopped and fails_in_row >= MAX_FAILS_IN_ROW:
+            stopped = f"{fails_in_row} downloads failed in a row"
+        if stopped:
+            not_fetched.append(ds["dataset"])
+            continue
         log.info("IDMC: %s", ds["dataset"])
+        requests_made += 1
         try:
             rows = parse_csv(get(ds["url"], {}), now.date(), ds)
+            fails_in_row = 0
         except SourceError as exc:
             failed.append(f"{ds['dataset']}: {exc}")
+            fails_in_row += 1
             rows = []
         sleep(PAUSE)
         for f in rows:
@@ -242,10 +273,12 @@ def build_idmc(
         "label": LABEL,
         "generated": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "days": DAYS,
-        "requests": 1 + len(datasets) - len(skipped),
+        "requests": requests_made,
         "datasets": len(datasets),
         "datasets_failed": failed,
         "datasets_skipped_for_licence": skipped,
+        "datasets_not_fetched": not_fetched,
+        "stopped_early": stopped,
         "records": len(features),
         "countries": len({f["properties"]["iso3"] for f in features}),
         "joined": joined,
@@ -273,6 +306,10 @@ def build_idmc(
         ),
         encoding="utf-8",
     )
+    if stopped:
+        log.warning(
+            "IDMC: stopped early (%s); %d not fetched", stopped, len(not_fetched)
+        )
     return summary
 
 
