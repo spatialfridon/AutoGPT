@@ -60,6 +60,11 @@
    * Regions are shaded by their most severe alert. Flat fills only: no glow,
    * blur or gradients, because the data is not that precise.
    */
+  --map-fit-gap: 40;                /* px around a fitted area */
+  --map-fit-top: 200;               /* px: header and filter cards */
+  --map-fit-bottom: 160;            /* px: trust line and credits */
+  --map-fit-search: 60;             /* px around a searched place */
+  --map-fit-list: 80;               /* px around a list of alerts */
   --map-zoom-regions: 3.5;          /* below: one fill per country; from here: regions */
   --map-region-fill-opacity: 0.34;
   --map-region-fill-opacity-hover: 0.46;
