@@ -784,6 +784,7 @@
     }
     map.touchZoomRotate.disableRotation();
     map.keyboard.enable();
+    watchAttribution();
 
     map.on("error", function (e) {
       // Only a failed style or source request, not one missing tile.
@@ -1015,16 +1016,18 @@
   function unionBox(boxes) {
     var b = [Infinity, Infinity, -Infinity, -Infinity], s = b.slice();
     boxes.forEach(function (x) {
-      var y = x[2] < 0 ? [x[0] + 360, x[1], x[2] + 360, x[3]] : x;
+      // Shift every box that starts west of 0° (also one across 0°, like the UK).
+      var y = x[0] < 0 ? [x[0] + 360, x[1], x[2] + 360, x[3]] : x;
       b = [Math.min(b[0], x[0]), Math.min(b[1], x[1]), Math.max(b[2], x[2]), Math.max(b[3], x[3])];
       s = [Math.min(s[0], y[0]), Math.min(s[1], y[1]), Math.max(s[2], y[2]), Math.max(s[3], y[3])];
     });
     return s[2] - s[0] < b[2] - b[0] ? s : b;
   }
 
-  // Does box bb touch the visible map? Also checks the copy of bb one world to the west.
+  // Does box bb touch the visible map? Also checks the copies of bb one world to the
+  // west and one world to the east (the map may be panned past 180°).
   function boxInView(bb, v) {
-    return [0, -360].some(function (d) {
+    return [0, -360, 360].some(function (d) {
       return !(bb[2] + d < v.getWest() || bb[0] + d > v.getEast() || bb[3] < v.getSouth() || bb[1] > v.getNorth());
     });
   }
@@ -1048,6 +1051,7 @@
     if (p.hidden) return;
     p.hidden = true;
     if (document.body.dataset.panel === id) delete document.body.dataset.panel;
+    if (id === "filters-panel") delete p.dataset.only;
     document.querySelectorAll('[aria-controls="' + id + '"]').forEach(function (b) {
       if (b.hasAttribute("aria-expanded")) b.setAttribute("aria-expanded", "false");
     });
@@ -1133,6 +1137,16 @@
     }, { timeout: 10000, maximumAge: 600000 });
   }
 
+  // On phone the legend and the map controls sit above the attribution, which wraps
+  // and collapses. Its height goes into --attrib-height (tokens.css) so nothing covers it.
+  function watchAttribution() {
+    var attrib = el("map").querySelector(".maplibregl-ctrl-attrib");
+    if (!attrib || !window.ResizeObserver) return;
+    new ResizeObserver(function () {
+      document.documentElement.style.setProperty("--attrib-height", attrib.offsetHeight + "px");
+    }).observe(attrib);
+  }
+
   // Legend -------------------------------------------------------------------------
   // The legend minimizes to its head bar and opens again; it never disappears.
   function setLegend(open, remember) {
@@ -1173,7 +1187,9 @@
     el("f-reset-text").textContent = single ? "Clear" : "Clear filters";
     openPanel("filters-panel", key === "severity" ?
       (el("f-severity-chips").querySelector(".chip") || el("filters")) : key === "all" ? null : el("f-" + key));
-    // Only the button whose dropdown is open shows as expanded.
+    // Only the button whose dropdown is open shows as expanded. The phone sheet keeps
+    // the state openPanel gave its Filters button.
+    if (key === "all") return;
     document.querySelectorAll(".filter-btn").forEach(function (b) {
       b.setAttribute("aria-expanded", single && b === btn ? "true" : "false");
     });

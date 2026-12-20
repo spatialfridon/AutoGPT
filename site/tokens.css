@@ -170,7 +170,13 @@
 @media (max-width: 767px) {
   :root {
     --logo-height: 22px;
-    --controls-bottom: calc(var(--space-4) + var(--touch-target) + var(--space-3));
+    /* The map attribution sits var(--space-2) above the phone bar; the legend and the
+       map controls sit var(--space-2) above the attribution. --attrib-height is the
+       measured height of the attribution (it wraps and collapses), set by app.js;
+       the fallback is two lines of --text-xs. */
+    --phone-attrib-bottom: calc(var(--phone-bar-height) + var(--space-2));
+    --phone-legend-bottom: calc(var(--phone-attrib-bottom) + var(--attrib-height, var(--space-7)) + var(--space-2));
+    --controls-bottom: var(--phone-legend-bottom);
     --toast-top: 11rem;
     --sheet-max-height: 58dvh;
     --legend-reserve: 0rem;

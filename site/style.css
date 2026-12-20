@@ -27,10 +27,19 @@ a:hover { color: var(--color-accent-hover); }
 .num, .count, time { font-variant-numeric: tabular-nums; }
 [hidden] { display: none !important; }
 
-/* In a single-filter dropdown the panel title already names the field. */
-.panel-left[data-only] .field-label,
-.panel-left[data-only] .filter-group legend,
 .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* In a single-filter dropdown the panel title already names the field, so the
+   field label is kept for screen readers only. */
+.panel-left[data-only] .field-label,
+.panel-left[data-only] .filter-group legend {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -813,7 +822,10 @@ dialog::backdrop { background: var(--color-overlay); }
   .zoom-group { display: none; }
   .legend { left: var(--space-2); padding: var(--space-2) var(--space-3); font-size: var(--text-xs); }
   .legend-pin { display: none !important; }
-  .maplibregl-ctrl-bottom-right { bottom: calc(var(--phone-bar-height) + var(--space-2)); }
+  .legend { bottom: var(--phone-legend-bottom); }
+  /* The attribution must stay readable: nothing may cover it (licence). */
+  .maplibregl-ctrl-bottom-right { bottom: var(--phone-attrib-bottom); }
+  .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { margin: 0 var(--space-2) 0 0; }
   .legend-open-btn { left: var(--space-2); }
   .trust-line { display: none; }
   .trust-phone { display: block !important; }
