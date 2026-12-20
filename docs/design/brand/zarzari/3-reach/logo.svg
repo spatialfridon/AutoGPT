@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 48" role="img" aria-label="Zarzari (Reach concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Reach concept)</title>
+<circle cx="13" cy="24" r="5" fill="#b39cf5"/>
+<path d="M14.5 31.79 A9 9 0 1 0 14.5 16.21 M18 37.86 A16 16 0 1 0 18 10.14" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round"/>
+<path d="M64 9 H82 L64 37 H82" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="99" cy="28" r="9" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 19 V37 M116 28 A9 9 0 0 1 125 19" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 19 H145 L131 37 H145" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="28" r="9" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179 19 V37 M179 28 A9 9 0 0 1 188 19" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="195" cy="11" r="2.5" fill="#e6e9ed"/>
+</svg>

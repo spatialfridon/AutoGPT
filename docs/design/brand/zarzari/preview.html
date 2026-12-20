@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zarzari logo: three concepts</title>
+<meta name="claude:search" content="Preview page for three logo concepts for Zarzari, a map of official public alerts. Each concept shows a symbol alone, the symbol with the wordmark, sizes from 16 to 512 pixels on dark and on white, and a single-colour version. Hand-drawn SVG on a dark theme, with a proposed violet accent token and an originality note.">
+<!-- Zarzari logo concepts. Hand-drawn SVG on a 48-unit grid; no images, no effects, no gradients.
+     Token values are copied from site/tokens.css so this page stands alone. -->
+<style>
+  :root {
+    --color-bg: #0e1116; --color-surface-1: #151a21; --color-surface-2: #1c222b; --color-surface-3: #262d38;
+    --color-border: #313a47; --color-border-strong: #6b7685;
+    --color-text: #e6e9ed; --color-text-muted: #aab3c0;
+    --color-brand: #b39cf5; /* proposed new token, see "Accent" below */
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.5rem; --space-6: 2rem; --space-7: 3rem;
+    --radius-md: 10px; --radius-lg: 14px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); line-height: 1.5; padding: var(--space-6); }
+  h1 { font-size: 1.75rem; margin: 0 0 var(--space-2); }
+  h2 { font-size: 1.375rem; margin: 0 0 var(--space-3); display: flex; align-items: center; gap: var(--space-3); }
+  h3 { font-size: 1.125rem; margin: var(--space-5) 0 var(--space-2); }
+  p { margin: 0 0 var(--space-3); max-width: 44rem; }
+  .sub { color: var(--color-text-muted); }
+  a { color: var(--color-brand); }
+  code { font-size: 0.875rem; background: var(--color-surface-2); padding: 0 0.3em; border-radius: 4px; }
+  .num { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 999px; background: var(--color-brand); color: var(--color-bg); font-size: 1rem; font-weight: 700; }
+  .compare { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); margin: var(--space-5) 0 var(--space-7); }
+  .cmp { background: var(--color-surface-1); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-5); display: flex; flex-direction: column; align-items: center; gap: var(--space-4); }
+  .cmp-small { display: flex; align-items: center; gap: var(--space-4); }
+  .cmp-name { font-weight: 600; text-decoration: none; }
+  .concept { margin-bottom: var(--space-7); padding-top: var(--space-5); border-top: 1px solid var(--color-border); }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
+  .tile { border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); min-height: 14rem; }
+  .tile.dark { background: var(--color-surface-1); }
+  .tile.white, .strip.white { background: #ffffff; color: var(--color-bg); border-color: #ffffff; }
+  .tile.brand { background: var(--color-brand); color: var(--color-bg); border-color: var(--color-brand); }
+  .stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); }
+  .label { font-size: 0.75rem; color: var(--color-text-muted); }
+  .white .label, .brand .label { color: var(--color-bg); }
+  .tab { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md) var(--radius-md) 0 0; background: var(--color-surface-3); font-size: 0.875rem; }
+  .header-demo { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-2); font-size: 0.75rem; color: var(--color-text-muted); }
+  .strip { margin-top: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-4); overflow-x: auto; }
+  .strip.dark { background: var(--color-surface-1); }
+  .sizes { display: flex; align-items: flex-end; gap: var(--space-6); margin-bottom: var(--space-3); }
+  .sizes figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+  .sizes figcaption { font-size: 0.75rem; font-variant-numeric: tabular-nums; opacity: 0.8; }
+  .sizes svg { display: block; }
+  .files { font-size: 0.875rem; color: var(--color-text-muted); max-width: none; margin-top: var(--space-3); }
+  .swatches { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-3) 0; }
+  .sw { display: flex; align-items: center; gap: var(--space-2); font-size: 0.875rem; }
+  .sw i { width: 1.5rem; height: 1.5rem; border-radius: 6px; border: 1px solid var(--color-border-strong); display: inline-block; }
+  table { border-collapse: collapse; font-size: 0.875rem; margin: var(--space-3) 0; font-variant-numeric: tabular-nums; }
+  td, th { border-bottom: 1px solid var(--color-border); padding: var(--space-2) var(--space-3); text-align: left; }
+  ul { max-width: 44rem; padding-left: 1.25rem; }
+  li { margin-bottom: var(--space-2); }
+  @media (max-width: 900px) { .compare, .row { grid-template-columns: 1fr; } body { padding: var(--space-4); } }
+</style>
+</head>
+<body>
+<h1>Zarzari logo: three concepts</h1>
+<p class="sub">Each mark is one simple geometric shape drawn in code on a 48-unit grid, works in one colour, and reads at 16 px.
+Structure is neutral (<code>--color-text</code>); the single point where the alert is carries the accent. Nothing here is applied to the site yet.</p>
+
+<div class="compare"><div class="cmp"><div class="cmp-sym"><svg width="96" height="96" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Strike concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Strike concept)</title>
+<circle cx="24" cy="24" r="16" fill="none" stroke="#e6e9ed" stroke-width="5"/>
+<circle cx="30.13" cy="29.14" r="6" fill="#b39cf5"/>
+</svg>
+</div><div class="cmp-small"><svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Strike concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Strike concept)</title>
+<rect width="48" height="48" rx="11" fill="#151a21"/>
+<g transform="translate(4 4) scale(0.8333)">
+<circle cx="24" cy="24" r="16" fill="none" stroke="#e6e9ed" stroke-width="6.5"/>
+<circle cx="29.17" cy="28.34" r="6.5" fill="#b39cf5"/>
+</g>
+</svg>
+<svg width="32" height="32" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Strike concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Strike concept)</title>
+<circle cx="24" cy="24" r="16" fill="none" stroke="#e6e9ed" stroke-width="6.5"/>
+<circle cx="29.17" cy="28.34" r="6.5" fill="#b39cf5"/>
+</svg>
+</div><div class="cmp-logo"><svg height="28" style="width:118px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 48" role="img" aria-label="Zarzari (Strike concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Strike concept)</title>
+<circle cx="24" cy="24" r="16" fill="none" stroke="#e6e9ed" stroke-width="5"/>
+<circle cx="30.13" cy="29.14" r="6" fill="#b39cf5"/>
+<path d="M64 9 H82 L64 37 H82" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="99" cy="28" r="9" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 19 V37 M116 28 A9 9 0 0 1 125 19" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 19 H145 L131 37 H145" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="28" r="9" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179 19 V37 M179 28 A9 9 0 0 1 188 19" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="195" cy="11" r="2.5" fill="#e6e9ed"/>
+</svg>
+</div><a class="cmp-name" href="#1-strike">1. Strike</a></div><div class="cmp"><div class="cmp-sym"><svg width="96" height="96" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Zari concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Zari concept)</title>
+<path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round"/>
+<circle cx="24" cy="36" r="4" fill="#b39cf5"/>
+</svg>
+</div><div class="cmp-small"><svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Zari concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Zari concept)</title>
+<rect width="48" height="48" rx="11" fill="#151a21"/>
+<g transform="translate(4 4) scale(0.8333)">
+<path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="#e6e9ed" stroke-width="5" stroke-linecap="round"/>
+<circle cx="24" cy="36.5" r="4.5" fill="#b39cf5"/>
+</g>
+</svg>
+<svg width="32" height="32" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Zari concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Zari concept)</title>
+<path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="#e6e9ed" stroke-width="5" stroke-linecap="round"/>
+<circle cx="24" cy="36.5" r="4.5" fill="#b39cf5"/>
+</svg>
+</div><div class="cmp-logo"><svg height="28" style="width:118px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 48" role="img" aria-label="Zarzari (Zari concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Zari concept)</title>
+<path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round"/>
+<circle cx="24" cy="36" r="4" fill="#b39cf5"/>
+<path d="M64 9 H82 L64 37 H82" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="99" cy="28" r="9" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 19 V37 M116 28 A9 9 0 0 1 125 19" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 19 H145 L131 37 H145" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="28" r="9" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179 19 V37 M179 28 A9 9 0 0 1 188 19" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="195" cy="11" r="2.5" fill="#e6e9ed"/>
+</svg>
+</div><a class="cmp-name" href="#2-zari">2. Zari</a></div><div class="cmp"><div class="cmp-sym"><svg width="96" height="96" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Reach concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Reach concept)</title>
+<circle cx="13" cy="24" r="5" fill="#b39cf5"/>
+<path d="M14.5 31.79 A9 9 0 1 0 14.5 16.21 M18 37.86 A16 16 0 1 0 18 10.14" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round"/>
+</svg>
+</div><div class="cmp-small"><svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Reach concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Reach concept)</title>
+<rect width="48" height="48" rx="11" fill="#151a21"/>
+<g transform="translate(4 4) scale(0.8333)">
+<circle cx="13" cy="24" r="5" fill="#b39cf5"/>
+<path d="M14.75 31.36 A8.5 8.5 0 1 0 14.75 16.64 M18.25 37.42 A15.5 15.5 0 1 0 18.25 10.58" fill="none" stroke="#e6e9ed" stroke-width="5" stroke-linecap="round"/>
+</g>
+</svg>
+<svg width="32" height="32" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Reach concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Reach concept)</title>
+<circle cx="13" cy="24" r="5" fill="#b39cf5"/>
+<path d="M14.75 31.36 A8.5 8.5 0 1 0 14.75 16.64 M18.25 37.42 A15.5 15.5 0 1 0 18.25 10.58" fill="none" stroke="#e6e9ed" stroke-width="5" stroke-linecap="round"/>
+</svg>
+</div><div class="cmp-logo"><svg height="28" style="width:118px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 48" role="img" aria-label="Zarzari (Reach concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Reach concept)</title>
+<circle cx="13" cy="24" r="5" fill="#b39cf5"/>
+<path d="M14.5 31.79 A9 9 0 1 0 14.5 16.21 M18 37.86 A16 16 0 1 0 18 10.14" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round"/>
+<path d="M64 9 H82 L64 37 H82" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="99" cy="28" r="9" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 19 V37 M116 28 A9 9 0 0 1 125 19" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 19 H145 L131 37 H145" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="28" r="9" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179 19 V37 M179 28 A9 9 0 0 1 188 19" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="195" cy="11" r="2.5" fill="#e6e9ed"/>
+</svg>
+</div><a class="cmp-name" href="#3-reach">3. Reach</a></div></div>
+
+<h3>Accent: proposed token <code>--color-brand: #b39cf5</code> (violet)</h3>
+<p>The brief rules out the current teal accent, any blue and every severity colour. In the existing palette that leaves no suitable token:
+the status colours (good, warning, critical) carry meaning and the severity scale is reserved for alerts on the map. The one hue the palette does not use is violet,
+between the excluded blue and the Extreme magenta. It is calm on dark surfaces, has no alarm or authority meaning, and no national weather service or emergency emblem uses it.</p>
+<div class="swatches">
+  <span class="sw"><i style="background:#b39cf5"></i>proposed accent #b39cf5, hue 256°</span>
+  <span class="sw"><i style="background:#3ccfbf"></i>current accent #3ccfbf, hue 173°, not used</span>
+  <span class="sw"><i style="background:#e05aa8"></i>severity Extreme, hue 325°, 69° away</span>
+  <span class="sw"><i style="background:#f5a524"></i>severity Moderate, hue 37°</span>
+</div>
+<table>
+  <tr><th>#b39cf5 on</th><th>bg #0e1116</th><th>surface-1</th><th>surface-2</th><th>surface-3</th><th>white</th></tr>
+  <tr><td>contrast</td><td>8.1 : 1</td><td>7.5 : 1</td><td>6.8 : 1</td><td>5.9 : 1</td><td>2.3 : 1</td></tr>
+</table>
+<p class="sub">AA for text (4.5 : 1) on every dark surface, so the same token could later serve links and focus if the owner wants the whole site to follow the logo.
+On white it fails, so on light backgrounds the logo is used in one colour (ink #0e1116), as the brand guide already requires.</p>
+
+
+<section class="concept" id="1-strike">
+  <header class="concept-head">
+    <h2><span class="num">1</span> Strike</h2>
+    <p><b>The idea.</b> The bell seen from below at the instant it rings: the rim is a ring, and the clapper is a solid point touching its inner edge. Nothing else; the whole mark is the moment of the strike.</p>
+    <p><b>Why it fits.</b> An alert is that moment, one authority making one place ring. Seen as a map, it is also a point at the edge of an area, which is where most people meet an alert: the point carries the accent, the ring around it is neutral.</p>
+  </header>
+  <div class="row">
+    <div class="tile dark"><div class="stage"><svg width="160" height="160" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Strike concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Strike concept)</title>
+<circle cx="24" cy="24" r="16" fill="none" stroke="#e6e9ed" stroke-width="5"/>
+<circle cx="30.13" cy="29.14" r="6" fill="#b39cf5"/>
+</svg>
+</div><span class="label">Symbol alone, on the dark background</span></div>
+    <div class="tile dark"><div class="stage"><svg height="56" style="width:237px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 48" role="img" aria-label="Zarzari (Strike concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Strike concept)</title>
+<circle cx="24" cy="24" r="16" fill="none" stroke="#e6e9ed" stroke-width="5"/>
+<circle cx="30.13" cy="29.14" r="6" fill="#b39cf5"/>
+<path d="M64 9 H82 L64 37 H82" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="99" cy="28" r="9" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 19 V37 M116 28 A9 9 0 0 1 125 19" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 19 H145 L131 37 H145" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="28" r="9" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179 19 V37 M179 28 A9 9 0 0 1 188 19" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="195" cy="11" r="2.5" fill="#e6e9ed"/>
+</svg>
+</div><span class="label">Symbol with wordmark</span></div>
+    <div class="tile white"><div class="stage"><svg height="56" style="width:237px;color:#0e1116" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 48" role="img" aria-label="Zarzari (Strike concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Strike concept)</title>
+<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="5"/>
+<circle cx="30.13" cy="29.14" r="6" fill="currentColor"/>
+<path d="M64 9 H82 L64 37 H82" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="99" cy="28" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 19 V37 M116 28 A9 9 0 0 1 125 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 19 H145 L131 37 H145" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="28" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179 19 V37 M179 28 A9 9 0 0 1 188 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="195" cy="11" r="2.5" fill="currentColor"/>
+</svg>
+</div><span class="label">On white: one colour, ink #0e1116</span></div>
+    <div class="tile dark"><div class="stage"><svg height="56" style="width:237px;color:#e6e9ed" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 48" role="img" aria-label="Zarzari (Strike concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Strike concept)</title>
+<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="5"/>
+<circle cx="30.13" cy="29.14" r="6" fill="currentColor"/>
+<path d="M64 9 H82 L64 37 H82" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="99" cy="28" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 19 V37 M116 28 A9 9 0 0 1 125 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 19 H145 L131 37 H145" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="28" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179 19 V37 M179 28 A9 9 0 0 1 188 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="195" cy="11" r="2.5" fill="currentColor"/>
+</svg>
+</div><span class="label">Single colour on dark, #e6e9ed</span></div>
+    <div class="tile brand"><div class="stage"><svg height="56" style="width:237px;color:#0e1116" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 48" role="img" aria-label="Zarzari (Strike concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Strike concept)</title>
+<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="5"/>
+<circle cx="30.13" cy="29.14" r="6" fill="currentColor"/>
+<path d="M64 9 H82 L64 37 H82" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="99" cy="28" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 19 V37 M116 28 A9 9 0 0 1 125 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 19 H145 L131 37 H145" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="28" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179 19 V37 M179 28 A9 9 0 0 1 188 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="195" cy="11" r="2.5" fill="currentColor"/>
+</svg>
+</div><span class="label">Single colour on the accent</span></div>
+    <div class="tile dark"><div class="stage">
+      <span class="tab"><svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Strike concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Strike concept)</title>
+<rect width="48" height="48" rx="11" fill="#151a21"/>
+<g transform="translate(4 4) scale(0.8333)">
+<circle cx="24" cy="24" r="16" fill="none" stroke="#e6e9ed" stroke-width="6.5"/>
+<circle cx="29.17" cy="28.34" r="6.5" fill="#b39cf5"/>
+</g>
+</svg>
+<span>Zarzari: official alerts worldwide…</span></span>
+      <div class="header-demo"><svg height="28" style="width:118px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 48" role="img" aria-label="Zarzari (Strike concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Strike concept)</title>
+<circle cx="24" cy="24" r="16" fill="none" stroke="#e6e9ed" stroke-width="5"/>
+<circle cx="30.13" cy="29.14" r="6" fill="#b39cf5"/>
+<path d="M64 9 H82 L64 37 H82" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="99" cy="28" r="9" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 19 V37 M116 28 A9 9 0 0 1 125 19" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 19 H145 L131 37 H145" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="28" r="9" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179 19 V37 M179 28 A9 9 0 0 1 188 19" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="195" cy="11" r="2.5" fill="#e6e9ed"/>
+</svg>
+<span>20 active alerts · 12 countries</span></div>
+    </div><span class="label">In use: browser tab (favicon at 16 px) and page header (28 px)</span></div>
+  </div>
+  <div class="strip dark"><div class="sizes"><figure><svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Strike concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Strike concept)</title>
+<circle cx="24" cy="24" r="16" fill="none" stroke="#e6e9ed" stroke-width="6.5"/>
+<circle cx="29.17" cy="28.34" r="6.5" fill="#b39cf5"/>
+</svg>
+<figcaption>16</figcaption></figure><figure><svg width="32" height="32" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Strike concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Strike concept)</title>
+<circle cx="24" cy="24" r="16" fill="none" stroke="#e6e9ed" stroke-width="6.5"/>
+<circle cx="29.17" cy="28.34" r="6.5" fill="#b39cf5"/>
+</svg>
+<figcaption>32</figcaption></figure><figure><svg width="180" height="180" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Strike concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Strike concept)</title>
+<circle cx="24" cy="24" r="16" fill="none" stroke="#e6e9ed" stroke-width="5"/>
+<circle cx="30.13" cy="29.14" r="6" fill="#b39cf5"/>
+</svg>
+<figcaption>180</figcaption></figure><figure><svg width="512" height="512" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Strike concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Strike concept)</title>
+<circle cx="24" cy="24" r="16" fill="none" stroke="#e6e9ed" stroke-width="5"/>
+<circle cx="30.13" cy="29.14" r="6" fill="#b39cf5"/>
+</svg>
+<figcaption>512</figcaption></figure></div><span class="label">Symbol at 16, 32, 180 and 512 px on the dark background (16 and 32 use the small-size file)</span></div>
+  <div class="strip white"><div class="sizes"><figure><svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Strike concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Strike concept)</title>
+<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="6.5"/>
+<circle cx="29.17" cy="28.34" r="6.5" fill="currentColor"/>
+</svg>
+<figcaption>16</figcaption></figure><figure><svg width="32" height="32" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Strike concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Strike concept)</title>
+<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="6.5"/>
+<circle cx="29.17" cy="28.34" r="6.5" fill="currentColor"/>
+</svg>
+<figcaption>32</figcaption></figure><figure><svg width="180" height="180" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Strike concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Strike concept)</title>
+<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="5"/>
+<circle cx="30.13" cy="29.14" r="6" fill="currentColor"/>
+</svg>
+<figcaption>180</figcaption></figure><figure><svg width="512" height="512" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Strike concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Strike concept)</title>
+<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="5"/>
+<circle cx="30.13" cy="29.14" r="6" fill="currentColor"/>
+</svg>
+<figcaption>512</figcaption></figure></div><span class="label">The same sizes on white, one colour</span></div>
+  <p class="files">Files: <code>1-strike/symbol.svg</code>, <code>symbol-small.svg</code> (16 to 32 px), <code>symbol-mono.svg</code>, <code>symbol-small-mono.svg</code>, <code>logo.svg</code>, <code>logo-mono.svg</code>, <code>favicon.svg</code></p>
+</section>
+<section class="concept" id="2-zari">
+  <header class="concept-head">
+    <h2><span class="num">2</span> Zari</h2>
+    <p><b>The idea.</b> The bell in profile as one continuous line, open at the rim: shoulders, a slight waist, flared feet. Under it a single point, which is the clapper and, at the same time, a person standing under the bell.</p>
+    <p><b>Why it fits.</b> Zarzari is a map of the people under the alerts, and this mark puts one of them there, sheltered by the bell that warns them. Georgian <i lang="ka">ზარი</i> (zari) means bell, so the name and the mark say the same thing.</p>
+  </header>
+  <div class="row">
+    <div class="tile dark"><div class="stage"><svg width="160" height="160" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Zari concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Zari concept)</title>
+<path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round"/>
+<circle cx="24" cy="36" r="4" fill="#b39cf5"/>
+</svg>
+</div><span class="label">Symbol alone, on the dark background</span></div>
+    <div class="tile dark"><div class="stage"><svg height="56" style="width:237px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 48" role="img" aria-label="Zarzari (Zari concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Zari concept)</title>
+<path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round"/>
+<circle cx="24" cy="36" r="4" fill="#b39cf5"/>
+<path d="M64 9 H82 L64 37 H82" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="99" cy="28" r="9" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 19 V37 M116 28 A9 9 0 0 1 125 19" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 19 H145 L131 37 H145" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="28" r="9" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179 19 V37 M179 28 A9 9 0 0 1 188 19" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="195" cy="11" r="2.5" fill="#e6e9ed"/>
+</svg>
+</div><span class="label">Symbol with wordmark</span></div>
+    <div class="tile white"><div class="stage"><svg height="56" style="width:237px;color:#0e1116" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 48" role="img" aria-label="Zarzari (Zari concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Zari concept)</title>
+<path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+<circle cx="24" cy="36" r="4" fill="currentColor"/>
+<path d="M64 9 H82 L64 37 H82" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="99" cy="28" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 19 V37 M116 28 A9 9 0 0 1 125 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 19 H145 L131 37 H145" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="28" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179 19 V37 M179 28 A9 9 0 0 1 188 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="195" cy="11" r="2.5" fill="currentColor"/>
+</svg>
+</div><span class="label">On white: one colour, ink #0e1116</span></div>
+    <div class="tile dark"><div class="stage"><svg height="56" style="width:237px;color:#e6e9ed" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 48" role="img" aria-label="Zarzari (Zari concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Zari concept)</title>
+<path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+<circle cx="24" cy="36" r="4" fill="currentColor"/>
+<path d="M64 9 H82 L64 37 H82" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="99" cy="28" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 19 V37 M116 28 A9 9 0 0 1 125 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 19 H145 L131 37 H145" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="28" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179 19 V37 M179 28 A9 9 0 0 1 188 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="195" cy="11" r="2.5" fill="currentColor"/>
+</svg>
+</div><span class="label">Single colour on dark, #e6e9ed</span></div>
+    <div class="tile brand"><div class="stage"><svg height="56" style="width:237px;color:#0e1116" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 48" role="img" aria-label="Zarzari (Zari concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Zari concept)</title>
+<path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+<circle cx="24" cy="36" r="4" fill="currentColor"/>
+<path d="M64 9 H82 L64 37 H82" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="99" cy="28" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 19 V37 M116 28 A9 9 0 0 1 125 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 19 H145 L131 37 H145" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="28" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179 19 V37 M179 28 A9 9 0 0 1 188 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="195" cy="11" r="2.5" fill="currentColor"/>
+</svg>
+</div><span class="label">Single colour on the accent</span></div>
+    <div class="tile dark"><div class="stage">
+      <span class="tab"><svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Zari concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Zari concept)</title>
+<rect width="48" height="48" rx="11" fill="#151a21"/>
+<g transform="translate(4 4) scale(0.8333)">
+<path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="#e6e9ed" stroke-width="5" stroke-linecap="round"/>
+<circle cx="24" cy="36.5" r="4.5" fill="#b39cf5"/>
+</g>
+</svg>
+<span>Zarzari: official alerts worldwide…</span></span>
+      <div class="header-demo"><svg height="28" style="width:118px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 48" role="img" aria-label="Zarzari (Zari concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Zari concept)</title>
+<path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round"/>
+<circle cx="24" cy="36" r="4" fill="#b39cf5"/>
+<path d="M64 9 H82 L64 37 H82" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="99" cy="28" r="9" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 19 V37 M116 28 A9 9 0 0 1 125 19" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 19 H145 L131 37 H145" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="28" r="9" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179 19 V37 M179 28 A9 9 0 0 1 188 19" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="195" cy="11" r="2.5" fill="#e6e9ed"/>
+</svg>
+<span>20 active alerts · 12 countries</span></div>
+    </div><span class="label">In use: browser tab (favicon at 16 px) and page header (28 px)</span></div>
+  </div>
+  <div class="strip dark"><div class="sizes"><figure><svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Zari concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Zari concept)</title>
+<path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="#e6e9ed" stroke-width="5" stroke-linecap="round"/>
+<circle cx="24" cy="36.5" r="4.5" fill="#b39cf5"/>
+</svg>
+<figcaption>16</figcaption></figure><figure><svg width="32" height="32" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Zari concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Zari concept)</title>
+<path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="#e6e9ed" stroke-width="5" stroke-linecap="round"/>
+<circle cx="24" cy="36.5" r="4.5" fill="#b39cf5"/>
+</svg>
+<figcaption>32</figcaption></figure><figure><svg width="180" height="180" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Zari concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Zari concept)</title>
+<path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round"/>
+<circle cx="24" cy="36" r="4" fill="#b39cf5"/>
+</svg>
+<figcaption>180</figcaption></figure><figure><svg width="512" height="512" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Zari concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Zari concept)</title>
+<path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round"/>
+<circle cx="24" cy="36" r="4" fill="#b39cf5"/>
+</svg>
+<figcaption>512</figcaption></figure></div><span class="label">Symbol at 16, 32, 180 and 512 px on the dark background (16 and 32 use the small-size file)</span></div>
+  <div class="strip white"><div class="sizes"><figure><svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Zari concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Zari concept)</title>
+<path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+<circle cx="24" cy="36.5" r="4.5" fill="currentColor"/>
+</svg>
+<figcaption>16</figcaption></figure><figure><svg width="32" height="32" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Zari concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Zari concept)</title>
+<path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+<circle cx="24" cy="36.5" r="4.5" fill="currentColor"/>
+</svg>
+<figcaption>32</figcaption></figure><figure><svg width="180" height="180" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Zari concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Zari concept)</title>
+<path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+<circle cx="24" cy="36" r="4" fill="currentColor"/>
+</svg>
+<figcaption>180</figcaption></figure><figure><svg width="512" height="512" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Zari concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Zari concept)</title>
+<path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+<circle cx="24" cy="36" r="4" fill="currentColor"/>
+</svg>
+<figcaption>512</figcaption></figure></div><span class="label">The same sizes on white, one colour</span></div>
+  <p class="files">Files: <code>2-zari/symbol.svg</code>, <code>symbol-small.svg</code> (16 to 32 px), <code>symbol-mono.svg</code>, <code>symbol-small-mono.svg</code>, <code>logo.svg</code>, <code>logo-mono.svg</code>, <code>favicon.svg</code></p>
+</section>
+<section class="concept" id="3-reach">
+  <header class="concept-head">
+    <h2><span class="num">3</span> Reach</h2>
+    <p><b>The idea.</b> Two near-complete rings that grow from one side and open towards their source, with the point in the opening, so the shape travels in one direction only. A signal leaving its source and reaching further each time.</p>
+    <p><b>Why it fits.</b> Alerts travel outward from a place to the people around it, and on the map that reach is exactly what we draw: an area around a point. The source is the accent, the rings it reaches are neutral.</p>
+  </header>
+  <div class="row">
+    <div class="tile dark"><div class="stage"><svg width="160" height="160" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Reach concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Reach concept)</title>
+<circle cx="13" cy="24" r="5" fill="#b39cf5"/>
+<path d="M14.5 31.79 A9 9 0 1 0 14.5 16.21 M18 37.86 A16 16 0 1 0 18 10.14" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round"/>
+</svg>
+</div><span class="label">Symbol alone, on the dark background</span></div>
+    <div class="tile dark"><div class="stage"><svg height="56" style="width:237px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 48" role="img" aria-label="Zarzari (Reach concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Reach concept)</title>
+<circle cx="13" cy="24" r="5" fill="#b39cf5"/>
+<path d="M14.5 31.79 A9 9 0 1 0 14.5 16.21 M18 37.86 A16 16 0 1 0 18 10.14" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round"/>
+<path d="M64 9 H82 L64 37 H82" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="99" cy="28" r="9" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 19 V37 M116 28 A9 9 0 0 1 125 19" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 19 H145 L131 37 H145" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="28" r="9" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179 19 V37 M179 28 A9 9 0 0 1 188 19" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="195" cy="11" r="2.5" fill="#e6e9ed"/>
+</svg>
+</div><span class="label">Symbol with wordmark</span></div>
+    <div class="tile white"><div class="stage"><svg height="56" style="width:237px;color:#0e1116" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 48" role="img" aria-label="Zarzari (Reach concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Reach concept)</title>
+<circle cx="13" cy="24" r="5" fill="currentColor"/>
+<path d="M14.5 31.79 A9 9 0 1 0 14.5 16.21 M18 37.86 A16 16 0 1 0 18 10.14" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+<path d="M64 9 H82 L64 37 H82" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="99" cy="28" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 19 V37 M116 28 A9 9 0 0 1 125 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 19 H145 L131 37 H145" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="28" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179 19 V37 M179 28 A9 9 0 0 1 188 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="195" cy="11" r="2.5" fill="currentColor"/>
+</svg>
+</div><span class="label">On white: one colour, ink #0e1116</span></div>
+    <div class="tile dark"><div class="stage"><svg height="56" style="width:237px;color:#e6e9ed" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 48" role="img" aria-label="Zarzari (Reach concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Reach concept)</title>
+<circle cx="13" cy="24" r="5" fill="currentColor"/>
+<path d="M14.5 31.79 A9 9 0 1 0 14.5 16.21 M18 37.86 A16 16 0 1 0 18 10.14" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+<path d="M64 9 H82 L64 37 H82" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="99" cy="28" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 19 V37 M116 28 A9 9 0 0 1 125 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 19 H145 L131 37 H145" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="28" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179 19 V37 M179 28 A9 9 0 0 1 188 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="195" cy="11" r="2.5" fill="currentColor"/>
+</svg>
+</div><span class="label">Single colour on dark, #e6e9ed</span></div>
+    <div class="tile brand"><div class="stage"><svg height="56" style="width:237px;color:#0e1116" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 48" role="img" aria-label="Zarzari (Reach concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Reach concept)</title>
+<circle cx="13" cy="24" r="5" fill="currentColor"/>
+<path d="M14.5 31.79 A9 9 0 1 0 14.5 16.21 M18 37.86 A16 16 0 1 0 18 10.14" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+<path d="M64 9 H82 L64 37 H82" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="99" cy="28" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 19 V37 M116 28 A9 9 0 0 1 125 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 19 H145 L131 37 H145" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="28" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179 19 V37 M179 28 A9 9 0 0 1 188 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="195" cy="11" r="2.5" fill="currentColor"/>
+</svg>
+</div><span class="label">Single colour on the accent</span></div>
+    <div class="tile dark"><div class="stage">
+      <span class="tab"><svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Reach concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Reach concept)</title>
+<rect width="48" height="48" rx="11" fill="#151a21"/>
+<g transform="translate(4 4) scale(0.8333)">
+<circle cx="13" cy="24" r="5" fill="#b39cf5"/>
+<path d="M14.75 31.36 A8.5 8.5 0 1 0 14.75 16.64 M18.25 37.42 A15.5 15.5 0 1 0 18.25 10.58" fill="none" stroke="#e6e9ed" stroke-width="5" stroke-linecap="round"/>
+</g>
+</svg>
+<span>Zarzari: official alerts worldwide…</span></span>
+      <div class="header-demo"><svg height="28" style="width:118px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 48" role="img" aria-label="Zarzari (Reach concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Reach concept)</title>
+<circle cx="13" cy="24" r="5" fill="#b39cf5"/>
+<path d="M14.5 31.79 A9 9 0 1 0 14.5 16.21 M18 37.86 A16 16 0 1 0 18 10.14" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round"/>
+<path d="M64 9 H82 L64 37 H82" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="99" cy="28" r="9" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 19 V37 M116 28 A9 9 0 0 1 125 19" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 19 H145 L131 37 H145" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="28" r="9" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179 19 V37 M179 28 A9 9 0 0 1 188 19" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 19 V37" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="195" cy="11" r="2.5" fill="#e6e9ed"/>
+</svg>
+<span>20 active alerts · 12 countries</span></div>
+    </div><span class="label">In use: browser tab (favicon at 16 px) and page header (28 px)</span></div>
+  </div>
+  <div class="strip dark"><div class="sizes"><figure><svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Reach concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Reach concept)</title>
+<circle cx="13" cy="24" r="5" fill="#b39cf5"/>
+<path d="M14.75 31.36 A8.5 8.5 0 1 0 14.75 16.64 M18.25 37.42 A15.5 15.5 0 1 0 18.25 10.58" fill="none" stroke="#e6e9ed" stroke-width="5" stroke-linecap="round"/>
+</svg>
+<figcaption>16</figcaption></figure><figure><svg width="32" height="32" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Reach concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Reach concept)</title>
+<circle cx="13" cy="24" r="5" fill="#b39cf5"/>
+<path d="M14.75 31.36 A8.5 8.5 0 1 0 14.75 16.64 M18.25 37.42 A15.5 15.5 0 1 0 18.25 10.58" fill="none" stroke="#e6e9ed" stroke-width="5" stroke-linecap="round"/>
+</svg>
+<figcaption>32</figcaption></figure><figure><svg width="180" height="180" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Reach concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Reach concept)</title>
+<circle cx="13" cy="24" r="5" fill="#b39cf5"/>
+<path d="M14.5 31.79 A9 9 0 1 0 14.5 16.21 M18 37.86 A16 16 0 1 0 18 10.14" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round"/>
+</svg>
+<figcaption>180</figcaption></figure><figure><svg width="512" height="512" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Reach concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Reach concept)</title>
+<circle cx="13" cy="24" r="5" fill="#b39cf5"/>
+<path d="M14.5 31.79 A9 9 0 1 0 14.5 16.21 M18 37.86 A16 16 0 1 0 18 10.14" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round"/>
+</svg>
+<figcaption>512</figcaption></figure></div><span class="label">Symbol at 16, 32, 180 and 512 px on the dark background (16 and 32 use the small-size file)</span></div>
+  <div class="strip white"><div class="sizes"><figure><svg width="16" height="16" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Reach concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Reach concept)</title>
+<circle cx="13" cy="24" r="5" fill="currentColor"/>
+<path d="M14.75 31.36 A8.5 8.5 0 1 0 14.75 16.64 M18.25 37.42 A15.5 15.5 0 1 0 18.25 10.58" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+</svg>
+<figcaption>16</figcaption></figure><figure><svg width="32" height="32" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Reach concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Reach concept)</title>
+<circle cx="13" cy="24" r="5" fill="currentColor"/>
+<path d="M14.75 31.36 A8.5 8.5 0 1 0 14.75 16.64 M18.25 37.42 A15.5 15.5 0 1 0 18.25 10.58" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+</svg>
+<figcaption>32</figcaption></figure><figure><svg width="180" height="180" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Reach concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Reach concept)</title>
+<circle cx="13" cy="24" r="5" fill="currentColor"/>
+<path d="M14.5 31.79 A9 9 0 1 0 14.5 16.21 M18 37.86 A16 16 0 1 0 18 10.14" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+</svg>
+<figcaption>180</figcaption></figure><figure><svg width="512" height="512" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari (Reach concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Reach concept)</title>
+<circle cx="13" cy="24" r="5" fill="currentColor"/>
+<path d="M14.5 31.79 A9 9 0 1 0 14.5 16.21 M18 37.86 A16 16 0 1 0 18 10.14" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+</svg>
+<figcaption>512</figcaption></figure></div><span class="label">The same sizes on white, one colour</span></div>
+  <p class="files">Files: <code>3-reach/symbol.svg</code>, <code>symbol-small.svg</code> (16 to 32 px), <code>symbol-mono.svg</code>, <code>symbol-small-mono.svg</code>, <code>logo.svg</code>, <code>logo-mono.svg</code>, <code>favicon.svg</code></p>
+</section>
+
+<section class="concept" id="originality">
+  <h2>Originality note</h2>
+  <p>Searched on 20 December 2026 for existing logos named Zarzari and for marks close to each concept.</p>
+  <ul>
+    <li><b>The name.</b> No logo or trademark was found under the exact spelling "Zarzari". The name is used by a small handmade jewellery shop on Etsy (Redondo Beach, CA), by a Facebook page for short films and music, by an Indian company (Zarzari Infratect Private Limited, 2022) and, in the spelling Zerzari, by a medieval Kurdish tribe. Near spellings with live US trademarks: ZARZAR (swimwear; modelling services) and ZAZARI (vehicle alarms, jewellery). None is in mapping, weather or alerting, and none has a published mark that any concept here resembles. This is a web search, not a trademark clearance.</li>
+    <li><b>Strike.</b> A ring with a solid point touching its inner edge. Found nothing like it among bell marks; the nearest family is "eclipse" style marks (a disc inside a ring), which centre the disc or set it on the ring, not tangent inside it. Not the Bell System bell (a bell silhouette in a circle) and not a target (no shared centre).</li>
+    <li><b>Zari.</b> Known bell marks are the Bell System bell in a circle (Saul Bass, 1969), Taco Bell's outlined bell, Bell Brand snacks and Blue Bell. Every one is an outline bell with curved, flaring sides and a visible crown. Concept 2 is one open line with no crown, no closed rim and no circle around it; the point stands free in the mouth of the bell. The everyday notification bell icon (Lucide "bell", Material "notifications") is a closed outline with a clapper bump attached at the bottom, which this mark deliberately is not. No letter Z is used anywhere in the symbols: a lone Z is now read as the Russian army marking.</li>
+    <li><b>Reach.</b> Concentric rings with a shared centre belong to Target and to the generic signal, Wi-Fi and RSS icons; rings tangent at one point were found only as geometry references and template libraries, not as a brand mark in this field. Concept 3 has no shared centre and no quarter-arc "signal" shape: its rings are near-complete and open towards the point, not around it.</li>
+    <li>None of the three uses a cross, crescent, crystal, globe, wreath, shield, crest, seal or lightning bolt, and none is red.</li>
+  </ul>
+</section>
+</body>
+</html>

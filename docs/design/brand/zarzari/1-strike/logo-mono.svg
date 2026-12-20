@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 48" role="img" aria-label="Zarzari (Strike concept)">
+<!-- Zarzari logo concept, drawn in code on a 48-unit grid. Not the mark of any warning authority. -->
+<title>Zarzari (Strike concept)</title>
+<circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="5"/>
+<circle cx="30.13" cy="29.14" r="6" fill="currentColor"/>
+<path d="M64 9 H82 L64 37 H82" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="99" cy="28" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M108 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M116 19 V37 M116 28 A9 9 0 0 1 125 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M131 19 H145 L131 37 H145" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="162" cy="28" r="9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M179 19 V37 M179 28 A9 9 0 0 1 188 19" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 19 V37" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="195" cy="11" r="2.5" fill="currentColor"/>
+</svg>
