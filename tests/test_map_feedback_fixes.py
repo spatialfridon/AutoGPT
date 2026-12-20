@@ -148,3 +148,12 @@ def test_water_colour_is_a_token_applied_to_the_basemap():
     assert "--map-water" in SYSTEM
     assert 'token("--map-water")' in js_function("waterColour")
     assert "waterColour();" in JS
+
+
+def test_one_click_on_a_country_at_world_zoom_lists_all_its_alerts():
+    body = js_function("countryPlace")
+    assert "function countryPlace(cc, all)" in body
+    assert "all ||" in body
+    assert "selectPlace(countryPlace(f.properties.cc, true))" in JS
+    assert "countryPlace(keep.key, keep.all)" in JS
+    assert "one click on it opens the whole" in SPEC
