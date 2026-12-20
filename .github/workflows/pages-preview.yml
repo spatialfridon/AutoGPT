@@ -1,0 +1,28 @@
+name: pages-preview
+# After a successful pull request build of the pages workflow, start a pages
+# run on master so the pull request's new preview is published
+# (see docs/ops/DEPLOYMENT.md, "Pull request previews"). This job only starts
+# that run; it never checks out or runs pull request code.
+on:
+  workflow_run:
+    workflows: [pages]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  publish-previews:
+    if: >-
+      github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Start a pages run on master
+        run: gh workflow run pages.yml --ref master -R "$REPO"

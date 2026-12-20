@@ -7,7 +7,7 @@
 | Fetcher | `cap_alerts/` (`python -m cap_alerts.fetch`) |
 | Page | `site/` |
 | Build script | `scripts/build-site.sh` (copies `site/`, runs the fetcher into `data/`) |
-| Workflow | `.github/workflows/pages.yml` |
+| Workflow | `.github/workflows/pages.yml` (and `pages-preview.yml` for previews) |
 | Hosting | GitHub Pages, source "GitHub Actions", environment `github-pages` |
 | Public address | https://spatialfridon.github.io/AutoGPT/ |
 
@@ -39,7 +39,8 @@ built site at
 
 1. The pull request's `build-site` run keeps `_site` as the artifact
    `preview-site` (14 days).
-2. When that run succeeds, `pages` runs again on `master` (`workflow_run`).
+2. When that run succeeds, `pages-preview.yml` (`workflow_run`) starts a
+   `pages` run on `master` (`gh workflow run`).
    That run, like every master publish, builds the live site and then runs
    `scripts/add-previews.sh _site`: for each open pull request it downloads the
    newest successful `preview-site` artifact of its branch into
@@ -67,7 +68,8 @@ keeps in the browser (for example saved layer choices). That is why only pull
 requests from this repository whose author is the owner, a member or a
 collaborator (`author_association`) get a preview; fork pull requests and
 other authors never do. The preview set-up works from `master`'s copy of `pages.yml`, so it
-starts once this change is released to `master`.
+starts once this change is released to `master`: GitHub runs `workflow_run`
+workflows from the default branch only.
 
 ## Publish (production)
 

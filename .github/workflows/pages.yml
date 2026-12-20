@@ -4,7 +4,7 @@ name: pages
 # - pull requests: build only (staging check) and keep the built site as the
 #   "preview-site" artifact
 # - master: build and publish on every push, every 30 minutes, on demand and
-#   after every successful pull request build. Each publish also adds the
+#   after every successful pull request build (started by pages-preview.yml). Each publish also adds the
 #   newest preview of every open pull request under /preview/pr-<number>/
 #   (scripts/add-previews.sh) and links it in a comment on the pull request.
 #   Only same-repository pull requests by the owner, members or collaborators
@@ -18,12 +18,9 @@ on:
     branches: [master]
   schedule:
     - cron: "7,37 * * * *"
+  # Also started on master by pages-preview.yml after every successful pull
+  # request build, so the new preview goes live.
   workflow_dispatch:
-  # Runs from master's copy of this file after a pull request build, so the
-  # new preview goes live. Runs started this way never trigger another one.
-  workflow_run:
-    workflows: [pages]
-    types: [completed]
 
 permissions:
   contents: read
@@ -34,10 +31,6 @@ concurrency:
 
 jobs:
   build-site:
-    if: >-
-      github.event_name != 'workflow_run'
-      || (github.event.workflow_run.event == 'pull_request'
-          && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
