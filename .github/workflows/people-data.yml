@@ -1,7 +1,9 @@
 name: people-data
 # Weekly: builds the per-country people files (population, people in need, IPC
 # food security) from HDX HAPI, joined to our regions by admin-1 P-code
-# (python -m cap_alerts.people), and keeps them as the "people-data" artifact.
+# (python -m cap_alerts.people), and the IDMC displacement events of the last
+# 180 days (python -m cap_alerts.idmc), and keeps them as the "people-data"
+# artifact.
 # The pages build copies the newest successful artifact into data/people/
 # (scripts/get-people-data.sh). No commits, no server.
 # Needs the repository secret HAPI_APP_IDENTIFIER (HAPI app identifier for the
@@ -22,7 +24,7 @@ concurrency:
 jobs:
   people:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -35,6 +37,11 @@ jobs:
         env:
           HAPI_APP_IDENTIFIER: ${{ secrets.HAPI_APP_IDENTIFIER }}
         run: python -m cap_alerts.people --out people
+      - name: Fetch IDMC displacement events from HDX
+        # A failure here must not lose the people files: the step's own error
+        # is logged and the artifact is still uploaded.
+        continue-on-error: true
+        run: python -m cap_alerts.idmc --out people/idmc.json
       - name: Summary
         run: |
           python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"

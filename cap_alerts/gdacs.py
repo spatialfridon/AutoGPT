@@ -140,8 +140,17 @@ class RegionLocator:
                 bbox = (min(xs), min(ys), max(xs), max(ys))
                 self.regions.append((bbox, poly, f["properties"]))
 
-    def locate(self, lon: float, lat: float) -> dict | None:
-        for (x0, y0, x1, y1), poly, props in self.regions:
+    def locate(self, lon: float, lat: float, cc: str | None = None) -> dict | None:
+        """The region holding the point; only that country's regions if cc is given."""
+        if cc is not None:
+            if not hasattr(self, "_by_cc"):
+                self._by_cc: dict[str, list] = {}
+                for entry in self.regions:
+                    self._by_cc.setdefault(entry[2].get("cc"), []).append(entry)
+            candidates = self._by_cc.get(cc, [])
+        else:
+            candidates = self.regions
+        for (x0, y0, x1, y1), poly, props in candidates:
             if x0 <= lon <= x1 and y0 <= lat <= y1 and _in_polygon(lon, lat, poly):
                 return props
         return None
