@@ -445,9 +445,33 @@
   var LONG_TITLE = 60;
   function isLongTitle(place) { return placeTitle(place).length > LONG_TITLE; }
 
+  // Splits an area name at commas that are not inside brackets:
+  // "Antioquia (San Francisco, Cocorná), Caldas" -> ["Antioquia (San Francisco, Cocorná)", "Caldas"].
+  function topLevelParts(text) {
+    var parts = [], depth = 0, cur = "";
+    String(text).split("").forEach(function (ch) {
+      if (ch === "(" || ch === "[") depth++;
+      if ((ch === ")" || ch === "]") && depth > 0) depth--;
+      if (ch === "," && depth === 0) { parts.push(cur.trim()); cur = ""; return; }
+      cur += ch;
+    });
+    parts.push(cur.trim());
+    return parts.filter(function (s) { return s; });
+  }
+
+  // Title that names the place in at most two lines: a long list of areas becomes
+  // "First area and N more, Country". The full name stays in placeTitle().
+  function shortTitle(place) {
+    var full = placeTitle(place);
+    if (full.length <= LONG_TITLE) return full;
+    var parts = topLevelParts(place.name);
+    if (parts.length < 2) return full;
+    return parts[0] + " and " + (parts.length - 1) + " more" + (place.country ? ", " + place.country : "");
+  }
+
   function titleHtml(place) {
-    return '<h2 class="place-title' + (isLongTitle(place) ? " place-title-long" : "") + '">' +
-      esc(placeTitle(place)) + "</h2>";
+    return '<h2 class="place-title' + (isLongTitle(place) ? " place-title-long" : "") + '" title="' +
+      esc(placeTitle(place)) + '">' + esc(shortTitle(place)) + "</h2>";
   }
 
   function whereHtml(text) {
@@ -673,7 +697,7 @@
       '<ul class="alert-list">' + places.map(function (p, i) {
         var top = p.alerts[0].properties;
         return '<li><button class="alert-row" type="button" data-place="' + i + '"><span class="alert-row-top">' + badge(top) +
-          '<span class="hazard">' + esc(placeTitle(p)) + "</span></span>" +
+          '<span class="hazard" title="' + esc(placeTitle(p)) + '">' + esc(shortTitle(p)) + "</span></span>" +
           '<span class="until">' + esc(plural(p.alerts.length, "alert", "alerts")) + "</span></button></li>";
       }).join("") + "</ul>";
     state.inView = places;
