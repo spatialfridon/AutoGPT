@@ -132,7 +132,12 @@ def reliefweb_url(glide_number: str) -> str:
 
 
 def parse(text: str, today: date, iso2_of: dict[str, str]) -> list[dict]:
-    """Records of the last DAYS days, without any reserved or free-text field."""
+    """Records of the last DAYS days, without any reserved or free-text field.
+
+    Raises ValueError if text is not valid JSON (json.JSONDecodeError is a
+    ValueError subclass) or if a reserved field ever ends up in a record. main()
+    catches it and reports the source as failed.
+    """
     data = json.loads(text)
     rows = data.get("glideset", []) if isinstance(data, dict) else []
     since = today - timedelta(days=DAYS)
