@@ -60,22 +60,22 @@
   </header>
 
   <div class="filterbar card" role="group" aria-label="Filters">
-    <button class="filter-btn" type="button" data-filter="severity" aria-expanded="false" aria-controls="filters-panel">
-      Severity: <strong id="fb-severity">All</strong>
+    <button class="filter-btn" type="button" data-filter="country" aria-expanded="false" aria-controls="filters-panel">
+      Country: <strong id="fb-country">All</strong>
       <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-chevron-down"></use></svg>
     </button>
     <button class="filter-btn" type="button" data-filter="event" aria-expanded="false" aria-controls="filters-panel">
       Hazard: <strong id="fb-event">All</strong>
       <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-chevron-down"></use></svg>
     </button>
-    <button class="filter-btn" type="button" data-filter="country" aria-expanded="false" aria-controls="filters-panel">
-      Country: <strong id="fb-country">All</strong>
+    <button class="filter-btn" type="button" data-filter="severity" aria-expanded="false" aria-controls="filters-panel">
+      Severity: <strong id="fb-severity">All</strong>
       <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-chevron-down"></use></svg>
     </button>
   </div>
 
   <div class="phone-bar">
-    <button class="btn btn-secondary" type="button" data-filter="severity" aria-controls="filters-panel" aria-expanded="false">
+    <button class="btn btn-secondary" type="button" data-filter="all" aria-controls="filters-panel" aria-expanded="false">
       <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-sliders-horizontal"></use></svg>
       Filters <span class="badge-count" id="filter-count" hidden>0</span>
     </button>
@@ -101,19 +101,18 @@
       <button class="icon-btn" type="button" id="places-toggle" aria-label="Places with alerts in view" aria-controls="detail-panel">
         <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-map-pin"></use></svg>
       </button>
-      <button class="icon-btn" type="button" id="legend-toggle" aria-label="Legend" aria-pressed="true" aria-controls="legend">
-        <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-layers"></use></svg>
-      </button>
     </div>
   </div>
 
   <section class="legend card" id="legend" aria-labelledby="legend-title">
-    <div class="legend-head">
-      <h2 id="legend-title">Legend</h2>
-      <button class="icon-btn" type="button" id="legend-close" aria-label="Hide legend">
-        <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-x"></use></svg>
+    <h2 class="legend-head" id="legend-title">
+      <button class="legend-toggle" type="button" id="legend-toggle" aria-expanded="true" aria-controls="legend-body">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-layers"></use></svg>
+        <span>Legend</span>
+        <svg class="icon icon-sm chev" aria-hidden="true"><use href="assets/icons/sprite.svg#i-chevron-down"></use></svg>
       </button>
-    </div>
+    </h2>
+    <div class="legend-body" id="legend-body">
     <ul class="legend-list" aria-label="Severity">
       <li><i class="line-sample sev-Extreme"></i><svg class="icon icon-sm sev-text-Extreme" aria-hidden="true"><use href="assets/icons/sprite.svg#i-octagon-alert"></use></svg>Extreme</li>
       <li><i class="line-sample sev-Severe"></i><svg class="icon icon-sm sev-text-Severe" aria-hidden="true"><use href="assets/icons/sprite.svg#i-triangle-alert"></use></svg>Severe</li>
@@ -129,6 +128,7 @@
       <li class="legend-area"><i class="count-chip">3</i><span>Number of alerts, when more than one<small>Colour always shows the most severe alert.</small></span></li>
     </ul>
     <p class="legend-note">Zoomed out, each country shows its most severe alert. Zoom in to see regions.</p>
+    </div>
   </section>
 
   <p class="trust-line">capF shows official alerts from national authorities. It is not an official warning service. <a href="about.html">About and sources</a></p>
@@ -154,24 +154,24 @@
       </button>
     </div>
     <form class="panel-body" id="filters" tabindex="-1">
-      <fieldset class="filter-group" id="f-severity">
-        <legend>Severity</legend>
-        <div class="chip-row" id="f-severity-chips"></div>
-      </fieldset>
-      <div class="filter-group">
-        <label class="field-label" for="f-event">Hazard type</label>
-        <select class="select" id="f-event"><option value="">All hazard types</option></select>
-      </div>
-      <div class="filter-group">
+      <div class="filter-group" data-group="country">
         <label class="field-label" for="f-country">Country</label>
         <select class="select" id="f-country"><option value="">All countries</option></select>
       </div>
+      <div class="filter-group" data-group="event">
+        <label class="field-label" for="f-event">Hazard type</label>
+        <select class="select" id="f-event"><option value="">All hazard types</option></select>
+      </div>
+      <fieldset class="filter-group" id="f-severity" data-group="severity">
+        <legend>Severity</legend>
+        <div class="chip-row" id="f-severity-chips"></div>
+      </fieldset>
       <p class="result-line" id="result-line" aria-live="polite"></p>
     </form>
     <div class="panel-foot">
       <button class="btn btn-secondary" type="button" id="f-reset">
         <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-rotate-ccw"></use></svg>
-        Clear filters
+        <span id="f-reset-text">Clear filters</span>
       </button>
       <button class="btn btn-primary" type="button" id="f-done">Show alerts</button>
     </div>

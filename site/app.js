@@ -124,6 +124,15 @@
     };
   }
 
+  // A little lighter water than the basemap's own, so coasts and small islands stand out.
+  function waterColour() {
+    var water = token("--map-water");
+    if (!water) return;
+    map.getStyle().layers.forEach(function (layer) {
+      if (layer.type === "fill" && /^water/.test(layer.id)) map.setPaintProperty(layer.id, "fill-color", water);
+    });
+  }
+
   function englishLabels() {
     // Place labels in English where OpenStreetMap has an English name, else Latin script.
     var field = ["coalesce", ["get", "name:en"], ["get", "name_en"], ["get", "name:latin"], ["get", "name"]];
@@ -429,13 +438,15 @@
       country: f.properties.country, cc: f.properties.country_code, alerts: [f], how: "outline" };
   }
 
-  function countryPlace(cc) {
+  // A country as a place. By default only the alerts capF could not place on a region
+  // (the striped fill); with all = true every alert in the country (a click at world zoom).
+  function countryPlace(cc, all) {
     var list = state.features.filter(function (f) {
       var p = f.properties;
-      return p.country_code === cc && matches(f) && (p.placement === "none" || !p.placement && !p.area_shape);
+      return p.country_code === cc && matches(f) && (all || p.placement === "none" || !p.placement && !p.area_shape);
     }).sort(bySeverity);
     var name = (state.names || {})[cc] || cc;
-    return { kind: "country", key: cc, name: name, country: "", cc: cc, alerts: list, how: "none" };
+    return { kind: "country", key: cc, name: name, country: "", cc: cc, alerts: list, how: "none", all: !!all };
   }
 
   function placeTitle(place) { return place.country ? place.name + ", " + place.country : place.name; }
@@ -491,6 +502,7 @@
   }
 
   function matchNote(place, f) {
+    if (place.kind === "country" && place.all) return "";
     if (place.kind === "country") {
       return '<p class="match-note">' + icon("map-pin") + "<span>These alerts do not give an area capF can place. They apply somewhere in " +
         esc(place.name) + ": the area each authority names is shown with the alert.</span></p>";
@@ -615,17 +627,13 @@
   }
 
   function placeBounds(place, extra) {
-    var b = [Infinity, Infinity, -Infinity, -Infinity];
-    function add(g) {
-      if (!g) return;
-      var x = bbox(g);
-      b = [Math.min(b[0], x[0]), Math.min(b[1], x[1]), Math.max(b[2], x[2]), Math.max(b[3], x[3])];
-    }
+    var boxes = [];
+    function add(g) { if (g) boxes.push(bbox(g)); }
     if (place.kind === "region") add(state.admin1[place.key].geometry);
     if (place.kind === "outline") state.areas.forEach(function (a) { if (a.id === place.key) add(a.geometry); });
     if (place.kind === "country" && state.admin0[place.key]) add(state.admin0[place.key].geometry);
     (extra || []).forEach(function (rid) { add(state.admin1[rid].geometry); });
-    return b;
+    return unionBox(boxes);
   }
 
   // Keep the place in view beside the panel (desktop) or above the sheet (phone).
@@ -673,7 +681,7 @@
   function placesInView() {
     if (!map) return;
     var b = map.getBounds();
-    var inView = function (bb) { return !(bb[2] < b.getWest() || bb[0] > b.getEast() || bb[3] < b.getSouth() || bb[1] > b.getNorth()); };
+    var inView = function (bb) { return boxInView(bb, b); };
     var places = [];
     Object.keys(state.regionAlerts || {}).forEach(function (rid) {
       if (inView(bbox(state.admin1[rid].geometry))) places.push(regionPlace(rid));
@@ -747,10 +755,8 @@
       if (id === "outline-fill") selectPlace(outlinePlace(f.properties.oid));
       else if (id === "region-fill") selectPlace(regionPlace(f.properties.rid));
       else if (id === "stripe-fill") selectPlace(countryPlace(f.properties.cc));
-      else {
-        var b = bbox(state.admin0[f.properties.cc].geometry);
-        map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: px("--map-fit-search"), maxZoom: 6 });
-      }
+      // World zoom: one click opens the whole country, every alert in it, and zooms to it.
+      else selectPlace(countryPlace(f.properties.cc, true));
     });
   }
 
@@ -779,6 +785,7 @@
     }
     map.touchZoomRotate.disableRotation();
     map.keyboard.enable();
+    watchAttribution();
 
     map.on("error", function (e) {
       // Only a failed style or source request, not one missing tile.
@@ -790,7 +797,7 @@
       }
     });
     map.on("style.load", function () {
-      if (!fellBack) englishLabels();
+      if (!fellBack) { englishLabels(); waterColour(); }
       addAlertLayers();
     });
 
@@ -890,7 +897,7 @@
     drawPlaces(shown);
     if (state.place && !el("detail-panel").hidden) {
       var keep = state.place.place;
-      var fresh = keep.kind === "region" ? regionPlace(keep.key) : keep.kind === "country" ? countryPlace(keep.key) : keep;
+      var fresh = keep.kind === "region" ? regionPlace(keep.key) : keep.kind === "country" ? countryPlace(keep.key, keep.all) : keep;
       if (!fresh.alerts.length) closePanel("detail-panel", true);
       else {
         state.place.place = fresh;
@@ -986,20 +993,44 @@
     var any = state.features.some(function (f) {
       if (!matches(f)) return false;
       var bb = f.bbox || (f.bbox = bbox(f.geometry));
-      return !(bb[2] < b.getWest() || bb[0] > b.getEast() || bb[3] < b.getSouth() || bb[1] > b.getNorth());
+      return boxInView(bb, b);
     });
     if (!any) showToast("No active alerts in this area.", "search-x");
   }
 
+  // Bounding box [west, south, east, north]. For shapes across the 180° line (the USA with
+  // the Aleutians, Russia, Fiji) the narrower box is the one that wraps: then east > 180.
   function bbox(g) {
-    var b = [Infinity, Infinity, -Infinity, -Infinity];
+    var b = [Infinity, Infinity, -Infinity, -Infinity], w = Infinity, e = -Infinity;
     (function walk(c) {
       if (typeof c[0] === "number") {
+        var x = c[0] < 0 ? c[0] + 360 : c[0];
         b[0] = Math.min(b[0], c[0]); b[1] = Math.min(b[1], c[1]);
         b[2] = Math.max(b[2], c[0]); b[3] = Math.max(b[3], c[1]);
+        w = Math.min(w, x); e = Math.max(e, x);
       } else c.forEach(walk);
     })(g.coordinates);
-    return b;
+    return e - w < b[2] - b[0] ? [w, b[1], e, b[3]] : b;
+  }
+
+  // One box around several boxes, wrapping across 180° when that is narrower.
+  function unionBox(boxes) {
+    var b = [Infinity, Infinity, -Infinity, -Infinity], s = b.slice();
+    boxes.forEach(function (x) {
+      // Shift every box that starts west of 0° (also one across 0°, like the UK).
+      var y = x[0] < 0 ? [x[0] + 360, x[1], x[2] + 360, x[3]] : x;
+      b = [Math.min(b[0], x[0]), Math.min(b[1], x[1]), Math.max(b[2], x[2]), Math.max(b[3], x[3])];
+      s = [Math.min(s[0], y[0]), Math.min(s[1], y[1]), Math.max(s[2], y[2]), Math.max(s[3], y[3])];
+    });
+    return s[2] - s[0] < b[2] - b[0] ? s : b;
+  }
+
+  // Does box bb touch the visible map? Also checks the copies of bb one world to the
+  // west and one world to the east (the map may be panned past 180°).
+  function boxInView(bb, v) {
+    return [0, -360, 360].some(function (d) {
+      return !(bb[2] + d < v.getWest() || bb[0] + d > v.getEast() || bb[3] < v.getSouth() || bb[1] > v.getNorth());
+    });
   }
 
   // Panels ---------------------------------------------------------------------
@@ -1021,6 +1052,7 @@
     if (p.hidden) return;
     p.hidden = true;
     if (document.body.dataset.panel === id) delete document.body.dataset.panel;
+    if (id === "filters-panel") delete p.dataset.only;
     document.querySelectorAll('[aria-controls="' + id + '"]').forEach(function (b) {
       if (b.hasAttribute("aria-expanded")) b.setAttribute("aria-expanded", "false");
     });
@@ -1078,11 +1110,7 @@
   }
 
   function fitTo(list) {
-    var b = [Infinity, Infinity, -Infinity, -Infinity];
-    list.forEach(function (f) {
-      var bb = f.bbox || (f.bbox = bbox(f.geometry));
-      b = [Math.min(b[0], bb[0]), Math.min(b[1], bb[1]), Math.max(b[2], bb[2]), Math.max(b[3], bb[3])];
-    });
+    var b = unionBox(list.map(function (f) { return f.bbox || (f.bbox = bbox(f.geometry)); }));
     if (isFinite(b[0])) map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: px("--map-fit-list"), maxZoom: 7 });
   }
 
@@ -1110,19 +1138,83 @@
     }, { timeout: 10000, maximumAge: 600000 });
   }
 
+  // On phone the legend and the map controls sit above the attribution, which wraps
+  // and collapses. Its height goes into --attrib-height (tokens.css) so nothing covers it.
+  function watchAttribution() {
+    var attrib = el("map").querySelector(".maplibregl-ctrl-attrib");
+    if (!attrib || !window.ResizeObserver) return;
+    new ResizeObserver(function () {
+      document.documentElement.style.setProperty("--attrib-height", attrib.offsetHeight + "px");
+    }).observe(attrib);
+  }
+
   // Legend -------------------------------------------------------------------------
-  function setLegend(open) {
-    el("legend").hidden = !open;
-    el("legend-toggle").setAttribute("aria-pressed", open ? "true" : "false");
+  // The legend minimizes to its head bar and opens again; it never disappears.
+  function setLegend(open, remember) {
+    el("legend-body").hidden = !open;
+    el("legend").classList.toggle("is-min", !open);
+    el("legend-toggle").setAttribute("aria-expanded", open ? "true" : "false");
+    if (remember) {
+      try { sessionStorage.setItem("capf-legend", open ? "open" : "min"); } catch (e) { /* private mode */ }
+    }
+  }
+
+  function initialLegend() {
+    var saved = null;
+    try { saved = sessionStorage.getItem("capf-legend"); } catch (e) { /* private mode */ }
+    setLegend(saved ? saved === "open" : !window.matchMedia("(max-width: 767px)").matches);
+  }
+
+  // Filters: on desktop each button opens its own dropdown with only that filter;
+  // the phone "Filters" button (data-filter="all") opens every section in one sheet.
+  var FILTER_TITLES = { country: "Country", event: "Hazard type", severity: "Severity" };
+
+  function openFilter(btn) {
+    var key = btn.dataset.filter, panel = el("filters-panel");
+    var single = key !== "all" && !window.matchMedia("(max-width: 767px)").matches;
+    if (!panel.hidden && (panel.dataset.only || "all") === (single ? key : "all")) {
+      closePanel("filters-panel");
+      return;
+    }
+    if (single) {
+      panel.dataset.only = key;
+      var bar = el("map").getBoundingClientRect();
+      panel.style.setProperty("--pop-left", Math.round(btn.getBoundingClientRect().left - bar.left) + "px");
+    } else {
+      delete panel.dataset.only;
+      panel.style.removeProperty("--pop-left");
+    }
+    el("filters-title").textContent = single ? FILTER_TITLES[key] : "Filters";
+    el("f-reset-text").textContent = single ? "Clear" : "Clear filters";
+    openPanel("filters-panel", key === "severity" ?
+      (el("f-severity-chips").querySelector(".chip") || el("filters")) : key === "all" ? null : el("f-" + key));
+    // Only the button whose dropdown is open shows as expanded. The phone sheet keeps
+    // the state openPanel gave its Filters button.
+    if (key === "all") return;
+    document.querySelectorAll(".filter-btn").forEach(function (b) {
+      b.setAttribute("aria-expanded", single && b === btn ? "true" : "false");
+    });
+  }
+
+  function clearFilter(key) {
+    if (key === "severity") {
+      state.sev = {};
+      document.querySelectorAll("#f-severity-chips .chip").forEach(function (c) { c.setAttribute("aria-pressed", "false"); });
+    } else {
+      state[key] = "";
+      el("f-" + key).value = "";
+    }
+    render();
   }
 
   // Wiring -------------------------------------------------------------------------
   function wire() {
     document.querySelectorAll("[data-filter]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        openPanel("filters-panel", b.dataset.filter === "severity" ?
-          (el("f-severity-chips").querySelector(".chip") || el("filters")) : el("f-" + b.dataset.filter));
-      });
+      b.addEventListener("click", function () { openFilter(b); });
+    });
+    // A click on the map closes an open filter dropdown.
+    el("map").addEventListener("pointerdown", function () {
+      if (el("filters-panel").dataset.only) closePanel("filters-panel", true);
     });
     document.querySelectorAll('[data-open="soon-panel"]').forEach(function (b) {
       b.addEventListener("click", openSoon);
@@ -1161,20 +1253,22 @@
       render();
       if (state.country) fitTo(state.features.filter(matches));
     });
-    el("f-reset").addEventListener("click", clearFilters);
+    el("f-reset").addEventListener("click", function () {
+      var only = el("filters-panel").dataset.only;
+      if (only) clearFilter(only); else clearFilters();
+    });
     el("f-done").addEventListener("click", function () { closePanel("filters-panel"); });
     el("search").addEventListener("submit", function (e) {
       e.preventDefault();
       search(el("search-input").value);
     });
     el("locate").addEventListener("click", locate);
-    el("legend-toggle").addEventListener("click", function () { setLegend(el("legend").hidden); });
-    el("legend-close").addEventListener("click", function () { setLegend(false); el("legend-toggle").focus(); });
+    el("legend-toggle").addEventListener("click", function () { setLegend(el("legend-body").hidden, true); });
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
       PANELS.forEach(function (p) { if (!el(p).hidden) closePanel(p); });
     });
-    if (window.matchMedia("(max-width: 767px)").matches) setLegend(false);
+    initialLegend();
   }
 
   // Load ---------------------------------------------------------------------------
