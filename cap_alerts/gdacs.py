@@ -134,6 +134,7 @@ class RegionLocator:
                 else [geom["coordinates"]]
             )
             for poly in polys:
+                # poly[0] is the outer ring; holes (poly[1:]) lie inside it.
                 xs = [p[0] for p in poly[0]]
                 ys = [p[1] for p in poly[0]]
                 bbox = (min(xs), min(ys), max(xs), max(ys))
