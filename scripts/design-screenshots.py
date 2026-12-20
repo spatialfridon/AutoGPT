@@ -7,7 +7,9 @@ and to render the design mock-ups in docs/design/mockups/.
 Usage:
   python scripts/design-screenshots.py site _site OUT_DIR
       Built site (scripts/build-site.sh _site): map, open alert, filters,
-      "Coming soon" panel and About page, at 390x844 and 1440x900.
+      "Coming soon" panel, a striped country (alerts with no matched region),
+      a region with "Also affects" expanded and the About page, at 390x844
+      and 1440x900.
   python scripts/design-screenshots.py mockups . OUT_DIR
       The HTML mock-ups and the logo sheet, served from the repository root.
 
@@ -43,6 +45,35 @@ SITE_STATES = {
     """,
     "filters": "capMap.openPanel('filters-panel');",
     "coming-soon": "capMap.openSoon();",
+    # A country whose alerts match no region: striped fill, pin chip, country panel.
+    # Prefer a mid-sized country so the map zooms in far enough to show stripes.
+    "striped": """
+        const s = capMap.state, flat = g => JSON.stringify(g.coordinates)
+          .match(/-?[0-9.]+/g).map(Number);
+        const width = cc => { const n = flat(s.admin0[cc].geometry)
+          .filter((_, i) => i % 2 === 0); return Math.max(...n) - Math.min(...n); };
+        const cs = Object.keys(s.countryAlerts || {})
+          .filter(cc => s.countryAlerts[cc].loose && s.admin0[cc])
+          .sort((a, b) => (width(a) > 25) - (width(b) > 25)
+                        || s.countryAlerts[b].loose - s.countryAlerts[a].loose);
+        if (cs.length) capMap.selectPlace(capMap.countryPlace(cs[0]));
+    """,
+    # A region with an alert that also covers other regions, "Also affects" expanded.
+    "also-affects": """
+        const s = capMap.state;
+        const others = (f, rid) => new Set(s.areas
+          .filter(a => a.properties.alert_id === f.properties.id)
+          .flatMap(a => a.properties.region_ids || [])
+          .filter(r => r !== rid && s.admin1[r])).size;
+        const rid = Object.keys(s.regionAlerts || {}).find(r =>
+          capMap.regionPlace(r).alerts.some(f => others(f, r) > 0));
+        if (rid) {
+          const place = capMap.regionPlace(rid);
+          capMap.selectPlace(place, place.alerts.find(f => others(f, rid) > 0));
+          const b = document.querySelector('.also-btn');
+          if (b) b.click();
+        }
+    """,
 }
 
 MOCKUPS = [
