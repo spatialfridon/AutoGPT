@@ -155,3 +155,13 @@ def test_region_shading_tokens_exist():
         "--map-line-place-selected",
     ):
         assert name + ":" in TOKENS, name
+
+
+def test_map_framing_sizes_come_from_tokens():
+    js = (SITE / "app.js").read_text(encoding="utf-8")
+    # fitBounds paddings and panel offsets are read from tokens.css.
+    assert not re.search(r"padding:\s*\d", js)
+    assert not re.search(r"\b(top|bottom|left|right):\s*\d", js)
+    tokens = (SITE / "tokens.css").read_text(encoding="utf-8")
+    for name in ("gap", "top", "bottom", "search", "list"):
+        assert f"--map-fit-{name}:" in tokens
