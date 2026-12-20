@@ -174,3 +174,14 @@ def test_licence_and_attribution_are_documented():
     doc = Path(__file__).parent.parent / "docs/research/data-sources.md"
     text = doc.read_text(encoding="utf-8")
     assert "CC BY-IGO" in text and "global-pcodes" in text
+
+
+def test_ambiguous_admin_1_name_does_not_fall_through_to_admin_2():
+    regions = [{"id": "ZZ-A", "cc": "ZZ", "name": "Twin", "codes": ["ZZZ-1"]}]
+    rows = [
+        row("ZZZ", 1, "ZZZ.001", "Twin"),
+        row("ZZZ", 1, "ZZZ.002", "Twin"),
+        row("ZZZ", 2, "ZZZ.001.001", "Twin"),
+    ]
+    out = build_pcodes.match(regions, build_pcodes.read_pcodes(rows), "")
+    assert out["regions"] == {}
