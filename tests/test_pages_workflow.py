@@ -91,3 +91,11 @@ def test_add_previews_script_copies_only_and_skips_forks():
     assert 'IN(\\"OWNER\\", \\"MEMBER\\", \\"COLLABORATOR\\")' in script
     assert "gh run download" in script and "-n preview-site" in script
     assert "mark-preview.py" in script
+
+
+def test_add_previews_uses_only_runs_built_from_this_repository():
+    script = (ROOT / "scripts/add-previews.sh").read_text()
+    # A fork PR with the same branch name must never supply the preview files.
+    assert 'select(.head_repository.full_name == \\"$repo\\")' in script
+    assert 'select(.head_sha == \\"$head\\")' in script
+    assert "per_page=1 " not in script
