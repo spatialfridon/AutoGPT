@@ -173,6 +173,14 @@ jobs:
               echo "Unexpected file from the screenshot job: $n"
               exit 1
             fi
+            # Real PNGs only (magic bytes), at most 10 MB each.
+            if [[ "$n" == *.png ]]; then
+              if [ "$(head -c 8 "$f" | od -An -tx1 | tr -d ' \n')" != "89504e470d0a1a0a" ] \
+                || [ "$(stat -c %s "$f")" -gt 10485760 ]; then
+                echo "Not a PNG or too large: $n"
+                exit 1
+              fi
+            fi
           done
       - name: Publish screenshots for the pull request comment
         id: publish
