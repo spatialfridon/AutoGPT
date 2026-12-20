@@ -28,6 +28,14 @@ The `pages` workflow job `build-site`:
    10-alert QA sample to the run summary;
 4. uploads `_site` as the Pages artifact.
 
+Size of the data files (measured on the live site, 20 Dec 2026): alerts.geojson
+10.4 MB (2,262 alerts), areas.geojson 8.9 MB (7,741 areas). About 5.7 MB of
+areas.geojson is outline geometry that alerts.geojson also holds, merged per
+alert. Accepted for now: GitHub Pages serves both files gzip-compressed, the
+page uses each area's own outline for place selection and the alert's merged
+shape for drawing, and removing either copy changes the map page. Revisit when
+a sprint may change the page, for example by drawing alerts from their areas.
+
 ## Staging (pull requests)
 
 Every pull request into `develop` or `master` runs `tests` (`./run-tests.sh`)
