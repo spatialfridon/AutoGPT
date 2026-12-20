@@ -270,7 +270,7 @@ def test_main_fails_without_identifier(monkeypatch, tmp_path):
 def test_build_lists_people_data_in_status_json(tmp_path, built):
     import shutil
 
-    from tests.test_fetcher import run
+    from test_fetcher import run
 
     out, _, _ = built
     shutil.copytree(out, tmp_path / "data" / "people")
@@ -280,7 +280,7 @@ def test_build_lists_people_data_in_status_json(tmp_path, built):
 
 
 def test_build_without_people_data_says_so(tmp_path):
-    from tests.test_fetcher import run
+    from test_fetcher import run
 
     status, _, _ = run(tmp_path, {})
     assert status["people"]["ok"] is False
