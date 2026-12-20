@@ -8,6 +8,7 @@
 | Page | `site/` |
 | Build script | `scripts/build-site.sh` (copies `site/`, runs the fetcher into `data/`) |
 | Workflow | `.github/workflows/pages.yml` (and `pages-preview.yml` for previews) |
+| Weekly people data | `.github/workflows/people-data.yml` (artifact `people-data`) |
 | Hosting | GitHub Pages, source "GitHub Actions", environment `github-pages` |
 | Public address | https://spatialfridon.github.io/AutoGPT/ |
 
@@ -35,6 +36,33 @@ alert. Accepted for now: GitHub Pages serves both files gzip-compressed, the
 page uses each area's own outline for place selection and the alert's merged
 shape for drawing, and removing either copy changes the map page. Revisit when
 a sprint may change the page, for example by drawing alerts from their areas.
+
+## Weekly people data
+
+The `people-data` workflow runs every Monday at 04:23 UTC (and by hand:
+Actions → people-data → Run workflow). Scheduled runs use the default branch (`master`).
+
+1. `python -m cap_alerts.people --out people`: population, people in need and
+   IPC food security per admin-1 region from HDX HAPI. Needs the repository
+   secret `HAPI_APP_IDENTIFIER`; without it the step fails and no artifact is
+   made, so the site keeps the previous one.
+2. `python -m cap_alerts.idmc --out people/idmc.json`: IDMC displacement events
+   of the last 180 days from HDX, one file per country, 5 s apart, stopped
+   after 25 minutes or 5 failures in a row (it writes what it has).
+3. `python -m cap_alerts.glide --out people/glide.json`: GLIDE disaster
+   numbers of the last 90 days, one request.
+4. Uploads the `people` folder as the artifact `people-data` (kept 90 days).
+
+Steps 2 and 3 may fail without losing the files of step 1. Every pages build
+runs `scripts/get-people-data.sh _site`, which copies the newest successful
+artifact into `_site/data/people/`; `status.json` then lists `people`, `idmc`
+and `glide` with their record counts, share joined and data date. GDACS is not
+weekly: the pages build reads its feed once per build into
+`_site/data/gdacs.geojson`.
+
+None of these files is shown on the map yet. If a source asks us to stop, delete
+its step and its status entry in one pull request; the next weekly run drops
+its file.
 
 ## Staging (pull requests)
 

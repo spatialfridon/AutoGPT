@@ -65,5 +65,7 @@ their values).
 | --- | --- | --- |
 | HDX HAPI app identifier | 3 | Generated for "capF" (no password, no account page); stored as repository secret `HAPI_APP_IDENTIFIER` |
 | MET Norway (User-Agent contact only) | 2 | No account needed |
-| ReliefWeb appname | 5 | On hold (terms) |
+| ReliefWeb appname | 5 | Not requested: ReliefWeb not used (owner's decision, 20 Dec 2026) |
+| GLIDE (ADRC) | 5 | No account. Written confirmation of use sent to ADRC by the owner, 20 Dec 2026; no reply yet |
+| FEWS NET Data Warehouse | 5 | No account; deferred because the public API refuses paging past 1,000 rows |
 | OpenAQ API key | 5 | Only if capacity allows |
