@@ -1,6 +1,6 @@
-# capF brand: logo usage (one page)
+# Zarzari brand: logo usage (one page)
 
-Name: **capF** (working name, provisional). Logo sheet:
+Name: **Zarzari** (renamed from capF on 21 Dec 2026). The wordmark now reads "zarzari" in the same monoline letters, with the dot of the i in the accent colour. The ripple symbol stays until the owner picks a new logo (concepts: `docs/design/brand/zarzari-concepts.html`). File names keep the `capf-` prefix so links do not break. Logo sheet:
 [brand/logo-sheet.png](brand/logo-sheet.png) (source
 [brand/logo-sheet.html](brand/logo-sheet.html)).
 
