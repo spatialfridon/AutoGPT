@@ -47,8 +47,8 @@ SOURCE = "IDMC"
 CREDIT = "IDMC (CC BY 3.0 IGO), via HDX"
 LABEL = "preliminary estimate"
 DAYS = 180
-PAUSE = 3.0  # seconds between downloads: HDX answers 429 or 202 to fast clients
-RETRY_WAITS = (15, 45)  # seconds before each new try after a 429, 202 or 5xx
+PAUSE = 5.0  # seconds between downloads: HDX answers 429 to faster clients
+RETRY_WAITS = (60, 180)  # seconds before each new try after a 429, 202 or 5xx
 TIMEOUT = 90
 OPEN_LICENCES = {"cc-by", "cc-by-igo", "cc-by-sa", "cc0", "odc-by", "other-pd-nr"}
 CAUSES = {
@@ -221,6 +221,7 @@ def build_idmc(
         if ds["licence_id"] not in OPEN_LICENCES:
             skipped.append(ds["dataset"])
             continue
+        log.info("IDMC: %s", ds["dataset"])
         try:
             rows = parse_csv(get(ds["url"], {}), now.date(), ds)
         except SourceError as exc:
