@@ -193,7 +193,8 @@ users see).
 **Files it may change**
 
 - `docs/design/`, `site/tokens.css`, stylesheets in `site/` (not under
-  `site/vendor/`) and static assets in `site/assets/`.
+  `site/vendor/`), static assets in `site/assets/` and the favicon
+  `site/favicon.svg`.
 
 **Labels it sets**
 

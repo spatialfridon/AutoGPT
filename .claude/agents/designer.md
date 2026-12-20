@@ -28,7 +28,7 @@ Screenshots are kept on the `design-screenshots` branch under `pr-<number>/<comm
 
 ## Allowed paths
 
-`docs/design/`, `site/tokens.css`, stylesheets in `site/` (`*.css`, not the vendored ones under `site/vendor/`), and static assets in `site/assets/` (icons, logo files, images that are real or clearly labelled sample data).
+`docs/design/`, `site/tokens.css`, stylesheets in `site/` (`*.css`, not the vendored ones under `site/vendor/`), static assets in `site/assets/` and the favicon `site/favicon.svg` (icons, logo files, images that are real or clearly labelled sample data).
 
 ## Never
 

@@ -4,10 +4,11 @@ name: designer-agent
 #   writes the spec and tokens before any code is built.
 # - design-reset: new commits on a "ui" pull request clear the old design verdict
 #   (except QA's own commit, which does not change what users see).
-# - design-review: a "ui" pull request passed code review; the workflow builds
-#   the page with live data, renders phone and desktop screenshots in headless
-#   Chromium, publishes them and the designer reviews them. QA waits for
-#   design-passed (see qa-agent.yml).
+# - design-shots + design-review: a "ui" pull request passed code review. A
+#   read-only job builds the page with live data and renders phone and desktop
+#   screenshots in headless Chromium; a second job, which never runs PR code,
+#   publishes them and the designer reviews them. QA waits for design-passed
+#   (see qa-agent.yml).
 on:
   repository_dispatch:
     types: [jira-ready]
@@ -78,40 +79,42 @@ jobs:
             gh pr edit "$PR" --remove-label design-passed
           fi
 
-  design-review:
+  # Two jobs, so the pull request's own code never runs where a write token
+  # or an OIDC token can be had:
+  # - design-shots: read-only. Builds the PR's page and renders screenshots.
+  # - design-review: has the write permissions, never runs PR code. It checks
+  #   out the base branch, takes the screenshots as an artifact, publishes them
+  #   and runs the designer.
+  design-shots:
     if: >-
       github.event_name == 'pull_request' &&
       github.event.action == 'labeled' &&
       github.event.label.name == 'review-passed' &&
       contains(github.event.pull_request.labels.*.name, 'ui')
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     permissions:
-      contents: write
-      pull-requests: write
-      issues: write
-      id-token: write
-    # No job-level token: the PR's own code (install, build and screenshot
-    # steps) runs without one. Only the steps that call gh or push get it.
+      contents: read
+      pull-requests: read
+    outputs:
+      skip: ${{ steps.done.outputs.skip }}
     env:
       PR: ${{ github.event.pull_request.number }}
-      SHA: ${{ github.event.pull_request.head.sha }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-          # The PR's own code (build and screenshot scripts) never holds a
-          # write token; only the publish step below uses one, explicitly.
-          persist-credentials: false
       - name: Skip if this code already passed design review
         id: done
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh pr view "$PR" --json labels -q '.labels[].name' | grep -qx design-passed; then
+          labels=$(gh api "repos/${{ github.repository }}/issues/$PR/labels" -q '.[].name')
+          if grep -qx design-passed <<<"$labels"; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
+      - if: steps.done.outputs.skip != 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
       - if: steps.done.outputs.skip != 'true'
         uses: actions/setup-python@v5
         with:
@@ -134,25 +137,58 @@ jobs:
           name: design-screenshots-pr${{ github.event.pull_request.number }}
           path: design-shots
           retention-days: 30
-      - if: steps.done.outputs.skip != 'true'
-        name: Publish screenshots for the pull request comment
+
+  design-review:
+    needs: design-shots
+    if: needs.design-shots.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      # The base branch, not the PR: nothing from the PR is run in this job.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch the PR commits for reading (not run)
+        run: git fetch --quiet origin "+refs/pull/$PR/head:refs/remotes/pr/head"
+      - uses: actions/download-artifact@v4
+        with:
+          name: design-screenshots-pr${{ github.event.pull_request.number }}
+          path: design-shots
+      - name: Check the screenshot file names
+        run: |
+          for f in design-shots/*; do
+            n=$(basename "$f")
+            if ! grep -Eqx '[a-z0-9-]+\.png|manifest\.json' <<<"$n"; then
+              echo "Unexpected file from the screenshot job: $n"
+              exit 1
+            fi
+          done
+      - name: Publish screenshots for the pull request comment
         id: publish
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           dir="pr-$PR/${SHA:0:7}"
           work=$(mktemp -d)
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git ls-remote --exit-code --heads origin design-screenshots >/dev/null; then
-            git clone --quiet --depth 1 --branch design-screenshots \
-              "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" "$work"
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          if git ls-remote --exit-code --heads "$remote" design-screenshots >/dev/null; then
+            git clone --quiet --depth 1 --branch design-screenshots "$remote" "$work"
           else
             git init --quiet "$work"
             git -C "$work" checkout --quiet --orphan design-screenshots
-            git -C "$work" remote add origin \
-              "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+            git -C "$work" remote add origin "$remote"
             printf 'Screenshots rendered by the designer agent for pull request design reviews.\n' > "$work/README.md"
           fi
           mkdir -p "$work/$dir"
@@ -170,16 +206,17 @@ jobs:
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
       - uses: anthropics/claude-code-action@v1
-        if: steps.done.outputs.skip != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Agents trigger each other through labels and pushes made by the Claude app.
           allowed_bots: "claude"
           prompt: |
             Act as the designer agent defined in .claude/agents/designer.md (Job B).
+            If that file is missing here (the PR adds it), read it with
+            git show pr/head:.claude/agents/designer.md.
             Review pull request #${{ github.event.pull_request.number }} in this repository.
+            This checkout is the base branch; the PR's commits are at pr/head
+            (use git diff, git show or gh pr diff to read them).
             The page was built with live data and rendered at phone and desktop width.
             The screenshot files are in the folder design-shots/ (see manifest.json there).
             Put these image links in your "Design review" comment:
@@ -187,10 +224,8 @@ jobs:
           claude_args: |
             --model opus
             --max-turns 40
-            --allowedTools "Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh pr edit:*)"
+            --allowedTools "Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh pr edit:*)"
       - name: Gate
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           if ! gh pr view "$PR" --json labels -q '.labels[].name' | grep -qx design-passed; then
             echo "Design review did not pass (see the Design review comment)."
