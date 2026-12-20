@@ -438,13 +438,15 @@
       country: f.properties.country, cc: f.properties.country_code, alerts: [f], how: "outline" };
   }
 
-  function countryPlace(cc) {
+  // A country as a place. By default only the alerts capF could not place on a region
+  // (the striped fill); with all = true every alert in the country (a click at world zoom).
+  function countryPlace(cc, all) {
     var list = state.features.filter(function (f) {
       var p = f.properties;
-      return p.country_code === cc && matches(f) && (p.placement === "none" || !p.placement && !p.area_shape);
+      return p.country_code === cc && matches(f) && (all || p.placement === "none" || !p.placement && !p.area_shape);
     }).sort(bySeverity);
     var name = (state.names || {})[cc] || cc;
-    return { kind: "country", key: cc, name: name, country: "", cc: cc, alerts: list, how: "none" };
+    return { kind: "country", key: cc, name: name, country: "", cc: cc, alerts: list, how: "none", all: !!all };
   }
 
   function placeTitle(place) { return place.country ? place.name + ", " + place.country : place.name; }
@@ -500,6 +502,7 @@
   }
 
   function matchNote(place, f) {
+    if (place.kind === "country" && place.all) return "";
     if (place.kind === "country") {
       return '<p class="match-note">' + icon("map-pin") + "<span>These alerts do not give an area capF can place. They apply somewhere in " +
         esc(place.name) + ": the area each authority names is shown with the alert.</span></p>";
@@ -752,10 +755,8 @@
       if (id === "outline-fill") selectPlace(outlinePlace(f.properties.oid));
       else if (id === "region-fill") selectPlace(regionPlace(f.properties.rid));
       else if (id === "stripe-fill") selectPlace(countryPlace(f.properties.cc));
-      else {
-        var b = bbox(state.admin0[f.properties.cc].geometry);
-        map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: px("--map-fit-search"), maxZoom: 6 });
-      }
+      // World zoom: one click opens the whole country, every alert in it, and zooms to it.
+      else selectPlace(countryPlace(f.properties.cc, true));
     });
   }
 
@@ -896,7 +897,7 @@
     drawPlaces(shown);
     if (state.place && !el("detail-panel").hidden) {
       var keep = state.place.place;
-      var fresh = keep.kind === "region" ? regionPlace(keep.key) : keep.kind === "country" ? countryPlace(keep.key) : keep;
+      var fresh = keep.kind === "region" ? regionPlace(keep.key) : keep.kind === "country" ? countryPlace(keep.key, keep.all) : keep;
       if (!fresh.alerts.length) closePanel("detail-panel", true);
       else {
         state.place.place = fresh;
