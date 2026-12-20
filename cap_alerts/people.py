@@ -91,7 +91,10 @@ def http_json() -> GetJson:
             raise SourceError(f"{type(exc).__name__} calling {url}") from None
         if resp.status_code != 200:
             raise SourceError(f"HTTP {resp.status_code} from {url}")
-        return resp.json()
+        try:
+            return resp.json()
+        except ValueError:
+            raise SourceError(f"response from {url} is not JSON") from None
 
     return get
 
@@ -345,7 +348,12 @@ def status_block(people_dir: Path) -> dict:
     path = people_dir / "summary.json"
     if not path.is_file():
         return {"source": SOURCE, "ok": False, "error": "no people data in this build"}
-    summary = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        summary = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"source": SOURCE, "ok": False, "error": "people summary is unreadable"}
+    if not isinstance(summary, dict):
+        return {"source": SOURCE, "ok": False, "error": "people summary is unreadable"}
     summary.pop("by_country", None)
     summary["ok"] = True
     return summary
