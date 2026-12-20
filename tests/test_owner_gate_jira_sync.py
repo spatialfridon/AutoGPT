@@ -94,6 +94,7 @@ def test_jira_sync_triggers():
     assert set(on) == {"workflow_run", "pull_request"}
     assert set(on["workflow_run"]["workflows"]) == {
         "review-agent",
+        "designer-agent",
         "qa-agent",
         "dev-agent",
     }

@@ -17,6 +17,7 @@ ROLE_HEADINGS = [
     "Reviewer agent",
     "QA agent",
     "DevOps agent",
+    "Designer agent",
     "Scrum routine",
     "Sprint planner",
 ]

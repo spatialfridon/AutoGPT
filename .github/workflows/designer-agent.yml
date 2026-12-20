@@ -1,0 +1,245 @@
+name: designer-agent
+# UI/UX designer agent (.claude/agents/designer.md).
+# - design-spec: a Jira ticket labelled "design" became Ready; the designer
+#   writes the spec and tokens before any code is built.
+# - design-reset: new commits on a "ui" pull request clear the old design verdict
+#   (except QA's own commit, which does not change what users see).
+# - design-shots + design-review: a "ui" pull request passed code review. A
+#   read-only job builds the page with live data and renders phone and desktop
+#   screenshots in headless Chromium; a second job, which never runs PR code,
+#   publishes them and the designer reviews them. QA waits for design-passed
+#   (see qa-agent.yml).
+on:
+  repository_dispatch:
+    types: [jira-ready]
+  pull_request:
+    types: [labeled, synchronize]
+    branches: [develop]
+
+jobs:
+  design-spec:
+    if: >-
+      github.event_name == 'repository_dispatch' &&
+      contains(github.event.client_payload.labels, 'design')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Agents trigger each other through labels and pushes made by the Claude app.
+          allowed_bots: "claude"
+          prompt: |
+            Act as the designer agent defined in .claude/agents/designer.md (Job A).
+            Ticket key: ${{ github.event.client_payload.key }}
+            Ticket summary: ${{ github.event.client_payload.summary }}
+            Ticket description and acceptance criteria:
+            ${{ github.event.client_payload.description }}
+          claude_args: |
+            --model opus
+            --max-turns 60
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git:*),Bash(./run-tests.sh:*),Bash(pip:*),Bash(gh pr create:*),Bash(gh pr edit:*),Bash(gh pr merge --auto --squash:*)"
+
+  design-reset:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action == 'synchronize' &&
+      contains(github.event.pull_request.labels.*.name, 'ui') &&
+      contains(github.event.pull_request.labels.*.name, 'design-passed')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Clear the old design verdict unless QA made the commit
+        run: |
+          if git log -1 --pretty=%s | grep -q '^qa:'; then
+            echo "QA commit: design verdict kept."
+          else
+            gh pr edit "$PR" --remove-label design-passed
+          fi
+
+  # Two jobs, so the pull request's own code never runs where a write token
+  # or an OIDC token can be had:
+  # - design-shots: read-only. Builds the PR's page and renders screenshots.
+  # - design-review: has the write permissions, never runs PR code. It checks
+  #   out the base branch, takes the screenshots as an artifact, publishes them
+  #   and runs the designer.
+  design-shots:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action == 'labeled' &&
+      github.event.label.name == 'review-passed' &&
+      contains(github.event.pull_request.labels.*.name, 'ui')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      skip: ${{ steps.done.outputs.skip }}
+    env:
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Skip if this code already passed design review
+        id: done
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          labels=$(gh api "repos/${{ github.repository }}/issues/$PR/labels" -q '.[].name')
+          if grep -qx design-passed <<<"$labels"; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.done.outputs.skip != 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - if: steps.done.outputs.skip != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - if: steps.done.outputs.skip != 'true'
+        name: Install dependencies and headless Chromium
+        run: |
+          pip install -r requirements.txt playwright
+          python -m playwright install --with-deps chromium
+      - if: steps.done.outputs.skip != 'true'
+        name: Build the page with live data
+        run: scripts/build-site.sh _site
+      - if: steps.done.outputs.skip != 'true'
+        name: Render phone and desktop screenshots
+        run: python scripts/design-screenshots.py site _site design-shots
+      - if: steps.done.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-screenshots-pr${{ github.event.pull_request.number }}
+          path: design-shots
+          retention-days: 30
+
+  design-review:
+    needs: design-shots
+    if: needs.design-shots.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      # The base branch, not the PR: nothing from the PR is run in this job.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch the PR commits for reading (not run)
+        run: git fetch --quiet origin "+refs/pull/$PR/head:refs/remotes/pr/head"
+      - uses: actions/download-artifact@v4
+        with:
+          name: design-screenshots-pr${{ github.event.pull_request.number }}
+          path: design-shots
+      - name: Check the screenshot file names
+        run: |
+          for f in design-shots/*; do
+            n=$(basename "$f")
+            if ! grep -Eqx '[a-z0-9-]+\.png|manifest\.json' <<<"$n"; then
+              echo "Unexpected file from the screenshot job: $n"
+              exit 1
+            fi
+            # Real PNGs only (magic bytes), at most 10 MB each.
+            if [[ "$n" == *.png ]]; then
+              if [ "$(head -c 8 "$f" | od -An -tx1 | tr -d ' \n')" != "89504e470d0a1a0a" ] \
+                || [ "$(stat -c %s "$f")" -gt 10485760 ]; then
+                echo "Not a PNG or too large: $n"
+                exit 1
+              fi
+            fi
+          done
+      - name: Publish screenshots for the pull request comment
+        id: publish
+        run: |
+          set -euo pipefail
+          dir="pr-$PR/${SHA:0:7}"
+          work=$(mktemp -d)
+          # The token is never written to disk: it goes in a header for each
+          # git call, and the folder is removed before the designer step runs.
+          trap 'rm -rf "$work"' EXIT
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          remote="https://github.com/${{ github.repository }}.git"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git -c http.extraheader="$auth" ls-remote --exit-code --heads "$remote" design-screenshots >/dev/null; then
+            git -c http.extraheader="$auth" clone --quiet --depth 1 --branch design-screenshots "$remote" "$work"
+          else
+            git init --quiet "$work"
+            git -C "$work" checkout --quiet --orphan design-screenshots
+            git -C "$work" remote add origin "$remote"
+            printf 'Screenshots rendered by the designer agent for pull request design reviews.\n' > "$work/README.md"
+          fi
+          mkdir -p "$work/$dir"
+          cp design-shots/*.png "$work/$dir/"
+          git -C "$work" add -A
+          git -C "$work" commit --quiet -m "Design screenshots for #$PR at ${SHA:0:7}"
+          git -C "$work" -c http.extraheader="$auth" push --quiet origin design-screenshots
+          base="https://raw.githubusercontent.com/${{ github.repository }}/design-screenshots/$dir"
+          {
+            echo "links<<EOF"
+            for f in design-shots/*.png; do
+              n=$(basename "$f")
+              echo "![${n%.png}]($base/$n)"
+            done
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Agents trigger each other through labels and pushes made by the Claude app.
+          allowed_bots: "claude"
+          prompt: |
+            Act as the designer agent defined in .claude/agents/designer.md (Job B).
+            If that file is missing here (the PR adds it), read it with
+            git show pr/head:.claude/agents/designer.md.
+            Review pull request #${{ github.event.pull_request.number }} in this repository.
+            This checkout is the base branch; the PR's commits are at pr/head
+            (use git diff, git show or gh pr diff to read them).
+            The page was built with live data and rendered at phone and desktop width.
+            The screenshot files are in the folder design-shots/ (see manifest.json there).
+            Put these image links in your "Design review" comment:
+            ${{ steps.publish.outputs.links }}
+          claude_args: |
+            --model opus
+            --max-turns 40
+            --allowedTools "Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(gh pr edit:*)"
+      - name: Gate
+        run: |
+          if ! gh pr view "$PR" --json labels -q '.labels[].name' | grep -qx design-passed; then
+            echo "Design review did not pass (see the Design review comment)."
+            exit 1
+          fi

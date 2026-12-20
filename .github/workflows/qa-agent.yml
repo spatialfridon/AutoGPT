@@ -6,7 +6,11 @@ on:
 
 jobs:
   qa-gate:
-    if: github.event.label.name == 'review-passed'
+    # Pull requests labelled "ui" are tested after the design review passed
+    # (designer-agent.yml adds design-passed); all others after code review.
+    if: >-
+      github.event.label.name == 'review-passed' ||
+      github.event.label.name == 'design-passed'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -21,6 +25,17 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
+      - name: Wait for the design review on ui pull requests
+        run: |
+          labels=$(gh pr view "$PR" --json labels -q '.labels[].name')
+          if echo "$labels" | grep -qx ui && ! echo "$labels" | grep -qx design-passed; then
+            echo "Waiting for design review: QA runs when the label design-passed is added."
+            exit 1
+          fi
+          if ! echo "$labels" | grep -qx review-passed; then
+            echo "Waiting for code review: QA runs when the label review-passed is added."
+            exit 1
+          fi
       - name: Skip if QA already tested this code
         id: last
         run: |

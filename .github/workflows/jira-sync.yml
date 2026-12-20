@@ -5,7 +5,7 @@ name: jira-sync
 # the start of the pull request title. Without the two secrets it does nothing.
 on:
   workflow_run:
-    workflows: [review-agent, qa-agent, dev-agent]
+    workflows: [review-agent, designer-agent, qa-agent, dev-agent]
     types: [completed]
   pull_request:
     types: [closed]
@@ -67,6 +67,8 @@ jobs:
               text="Work summary: $title merged into develop. Pull request: $link. QA result: $qa. ${summary}" ;;
             *:review-agent)
               text="Review finished ($RUN_CONCLUSION). Labels now: $labels. Pull request: $link. Review: ${last_bot}" ;;
+            *:designer-agent)
+              text="Design review finished ($RUN_CONCLUSION). Labels now: $labels. Pull request: $link. Design review: ${last_bot}" ;;
             *:qa-agent)
               text="QA finished ($RUN_CONCLUSION). Labels now: $labels. Pull request: $link. QA report: ${last_bot}" ;;
             *:dev-agent)
