@@ -1,0 +1,28 @@
+{
+  "shots": [
+    "phone-main-map.png",
+    "phone-open-alert.png",
+    "phone-alert-original-language.png",
+    "phone-country-list.png",
+    "phone-filter-panel.png",
+    "phone-coming-soon.png",
+    "phone-empty-area.png",
+    "phone-loading.png",
+    "phone-error.png",
+    "phone-about.png",
+    "phone-subscribe-future.png",
+    "desktop-main-map.png",
+    "desktop-open-alert.png",
+    "desktop-alert-original-language.png",
+    "desktop-country-list.png",
+    "desktop-filter-panel.png",
+    "desktop-coming-soon.png",
+    "desktop-empty-area.png",
+    "desktop-loading.png",
+    "desktop-error.png",
+    "desktop-about.png",
+    "desktop-subscribe-future.png",
+    "docs/design/brand/logo-sheet.png"
+  ],
+  "errors": []
+}
