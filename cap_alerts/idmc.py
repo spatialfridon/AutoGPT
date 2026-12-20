@@ -32,7 +32,6 @@ from typing import Callable
 
 import requests
 
-from . import USER_AGENT
 from .gdacs import RegionLocator, default_locator
 from .regions import default_pcodes
 
@@ -67,8 +66,10 @@ class SourceError(RuntimeError):
 
 
 def http_text(sleep=time.sleep) -> GetText:
+    # HDX file downloads answer 202 (a bot check with no body) to custom
+    # User-Agent strings such as USER_AGENT, so this session keeps the requests
+    # library's own User-Agent. The HDX API calls in people.py are not affected.
     session = requests.Session()
-    session.headers["User-Agent"] = USER_AGENT
 
     def get(url: str, params: dict) -> str:
         for wait in (*RETRY_WAITS, None):
@@ -170,15 +171,33 @@ def parse_csv(text: str, today: date, dataset: dict) -> list[dict]:
     return features
 
 
-def place(features: list[dict], locator: RegionLocator, pcodes: dict) -> None:
+def place(
+    features: list[dict],
+    locator: RegionLocator,
+    pcodes: dict,
+    iso2_of: dict[str, str] | None = None,
+) -> None:
+    """Add region_id, country_code and pcode. With iso2_of, only the event's own
+    country is searched (faster, and a border point stays in its country)."""
     pcode_of = pcodes.get("regions", {})
     for f in features:
         lon, lat = f["geometry"]["coordinates"]
-        region = locator.locate(lon, lat)
+        cc = (iso2_of or {}).get(f["properties"]["iso3"]) if iso2_of else None
+        region = locator.locate(lon, lat, cc)
         props = f["properties"]
         props["region_id"] = region["id"] if region else None
         props["country_code"] = region["cc"] if region else None
         props["pcode"] = pcode_of.get(region["id"], {}).get("pcode") if region else None
+
+
+def iso2_by_iso3(pcodes: dict) -> dict[str, str]:
+    """ISO3 -> ISO2 for the countries on our map, from the P-code file."""
+    out = {}
+    for region_id, row in pcodes.get("regions", {}).items():
+        code = row.get("pcode_v2") or ""
+        if "." in code:
+            out.setdefault(code.split(".")[0], region_id.split("-")[0])
+    return out
 
 
 def build_idmc(
@@ -214,7 +233,8 @@ def build_idmc(
                 continue
             seen.add(key)
             features.append(f)
-    place(features, locator or default_locator(), pcodes or default_pcodes())
+    pcodes = pcodes or default_pcodes()
+    place(features, locator or default_locator(), pcodes, iso2_by_iso3(pcodes))
     joined = sum(1 for f in features if f["properties"]["region_id"])
     summary = {
         "source": SOURCE,
