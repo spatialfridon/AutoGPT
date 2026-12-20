@@ -164,6 +164,12 @@ Zoom in to see regions."
 
 The visitor clicked one place and wants to know about that place.
 
+At world zoom a country is one flat fill, so one click on it opens the whole
+country: the place panel titled with the country, listing every alert in it
+("507 active alerts, most severe first"), each row with the area its authority
+names, and the map zooms to the country beside the panel. Zoomed in, a click
+selects the region, outline or striped country under the pointer.
+
 1. **Place panel**: the side panel (desktop, right, 380 px) or bottom sheet
    (phone, up to 58 % of the height). No floating popup. Its title is the place:
    **"Kyiv oblast, Ukraine"** (for an outline: the CAP area name and country; for
