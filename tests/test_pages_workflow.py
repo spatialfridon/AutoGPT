@@ -48,3 +48,46 @@ def test_build_script_checks_outputs():
     assert "set -euo pipefail" in script
     assert 'test -s "$out/data/alerts.geojson"' in script
     assert 'test -s "$out/data/status.json"' in script
+
+
+def test_pull_requests_keep_their_site_as_preview_artifact():
+    steps = WF["jobs"]["build-site"]["steps"]
+    keep = next(s for s in steps if s.get("with", {}).get("name") == "preview-site")
+    assert keep["uses"].startswith("actions/upload-artifact")
+    assert "pull_request" in keep["if"]
+    # Fork pull requests get no preview on the live site.
+    assert "head.repo.full_name == github.repository" in keep["if"]
+
+
+def test_master_publish_adds_previews_and_reruns_after_pr_builds():
+    assert ON["workflow_run"]["workflows"] == ["pages"]
+    build_if = WF["jobs"]["build-site"]["if"]
+    # Only a successful pull request build starts a new publish; a publish
+    # started this way never starts another one.
+    assert "workflow_run.event == 'pull_request'" in build_if
+    assert "conclusion == 'success'" in build_if
+    steps = WF["jobs"]["build-site"]["steps"]
+    add = next(s for s in steps if s.get("id") == "previews")
+    assert add["run"] == "scripts/add-previews.sh _site"
+    assert "refs/heads/master" in add["if"] and "pull_request" in add["if"]
+    perms = WF["jobs"]["build-site"]["permissions"]
+    assert perms == {"contents": "read", "actions": "read", "pull-requests": "read"}
+
+
+def test_preview_links_job_only_comments():
+    job = WF["jobs"]["preview-links"]
+    assert job["needs"] == ["build-site", "deploy"]
+    assert job["permissions"] == {"issues": "write", "pull-requests": "write"}
+    run = " ".join(s.get("run", "") for s in job["steps"])
+    assert "capf-preview" in run and "/preview/pr-" in run
+    assert not any("checkout" in s.get("uses", "") for s in job["steps"])
+
+
+def test_add_previews_script_copies_only_and_skips_forks():
+    script = (ROOT / "scripts/add-previews.sh").read_text()
+    assert "set -euo pipefail" in script
+    assert "head.repo.full_name" in script
+    # Only trusted authors: a preview's scripts run on the live site's origin.
+    assert 'IN(\\"OWNER\\", \\"MEMBER\\", \\"COLLABORATOR\\")' in script
+    assert "gh run download" in script and "-n preview-site" in script
+    assert "mark-preview.py" in script
