@@ -114,3 +114,28 @@ def test_untrusted_alert_text_is_escaped():
 def test_page_reads_generated_data_files():
     assert "data/alerts.geojson" in JS
     assert "data/status.json" in JS
+
+
+def test_region_boundaries_are_static_files_with_credit():
+    import json
+
+    admin1 = json.loads((SITE / "boundaries/admin1.geojson").read_text())
+    admin0 = json.loads((SITE / "boundaries/admin0.geojson").read_text())
+    assert len(admin1["features"]) > 4000 and len(admin0["features"]) > 150
+    assert set(admin1["features"][0]["properties"]) >= {"id", "cc", "name"}
+    # Kept small enough for a phone: the region file is under 6 MB raw.
+    assert (SITE / "boundaries/admin1.geojson").stat().st_size < 6_000_000
+    assert "boundaries/admin1.geojson" in JS and "boundaries/admin0.geojson" in JS
+    assert "Natural Earth" in JS and "Natural Earth" in ABOUT
+
+
+def test_places_not_alerts_are_selected():
+    assert "data/areas.geojson" in JS
+    assert 'id="places-toggle"' in HTML
+    assert 'id="hover-label"' in HTML
+    assert 'class="panel-trust"' in HTML
+    for name in ("selectPlace", "regionPlace", "countryPlace", "placesInView"):
+        assert name in JS
+    # No numbered severity circles any more; counts are neutral chips.
+    assert "count-chip" in JS
+    assert "Escape" in JS
