@@ -574,7 +574,7 @@
       b.type = "button";
       b.className = "alert-row";
       b.innerHTML = '<span class="badge-row">' + badge(p) + '<span class="hazard">' + esc(p.event) + "</span></span>" +
-        "<span>" + esc(p.headline) + "</span>" + (p.area ? '<span class="area">' + esc(p.area).slice(0, 120) + "</span>" : "");
+        "<span>" + esc(p.headline) + "</span>" + (p.area ? '<span class="area">' + esc(String(p.area).slice(0, 120)) + "</span>" : "");
       b.addEventListener("click", function () { openAlert(f, true); });
       li.appendChild(b);
       ul.appendChild(li);
