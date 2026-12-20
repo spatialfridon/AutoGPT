@@ -5,7 +5,9 @@
 # For each open pull request from this repository (not from forks) whose author
 # is the owner, a member or a collaborator, it downloads
 # the "preview-site" artifact of the newest successful pages run on that pull
-# request's branch. Nothing from the pull request is run: the files are only
+# request's branch, built from this repository (a fork with the same branch name
+# never matches), preferring the run of the current head commit. Nothing from
+# the pull request is run: the files are only
 # copied, then marked as a preview (noindex, banner) by mark-preview.py.
 #
 # Usage: scripts/add-previews.sh <site-dir>
@@ -23,8 +25,10 @@ prs=$(gh api "repos/$repo/pulls?state=open&per_page=100" \
 while read -r num branch head; do
   [ -n "${num:-}" ] || continue
   run=$(gh api -X GET "repos/$repo/actions/workflows/pages.yml/runs" \
-    -f event=pull_request -f status=success -f branch="$branch" -f per_page=1 \
-    --jq '.workflow_runs[0] | select(.) | "\(.id) \(.head_sha)"')
+    -f event=pull_request -f status=success -f branch="$branch" -f per_page=30 \
+    --jq "[.workflow_runs[] | select(.head_repository.full_name == \"$repo\")]
+          | (map(select(.head_sha == \"$head\")) + .) | first
+          | select(.) | \"\(.id) \(.head_sha)\"")
   read -r run sha <<<"${run:-}"
   if [ -z "$run" ]; then
     echo "PR $num: no successful preview build yet"

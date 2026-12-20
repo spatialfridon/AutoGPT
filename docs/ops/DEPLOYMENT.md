@@ -49,6 +49,12 @@ built site at
 3. After the deploy, the `preview-links` job comments the preview address once
    on each pull request.
 
+Only runs built from this repository are used (a fork pull request with the
+same branch name never supplies a preview), preferring the run of the pull
+request's current head. If the artifact has expired (after 14 days) or the
+newest run kept none, the pull request has no preview until its next
+successful build; there is no fallback to older artifacts.
+
 A preview is replaced on the next publish after a new successful build, and
 disappears at the first publish after the pull request closes. Its alert data
 is fetched when the pull request was built, not refreshed every 30 minutes.
