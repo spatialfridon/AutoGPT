@@ -1,0 +1,50 @@
+name: people-data
+# Weekly: builds the per-country people files (population, people in need, IPC
+# food security) from HDX HAPI, joined to our regions by admin-1 P-code
+# (python -m cap_alerts.people), and keeps them as the "people-data" artifact.
+# The pages build copies the newest successful artifact into data/people/
+# (scripts/get-people-data.sh). No commits, no server.
+# Needs the repository secret HAPI_APP_IDENTIFIER (HAPI app identifier for the
+# application "capF"). It is passed only as an environment variable and never
+# written to a file or log.
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: people-data
+  cancel-in-progress: false
+
+jobs:
+  people:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Fetch people data from HDX HAPI
+        env:
+          HAPI_APP_IDENTIFIER: ${{ secrets.HAPI_APP_IDENTIFIER }}
+        run: python -m cap_alerts.people --out people
+      - name: Summary
+        run: |
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          s = json.load(open("people/summary.json"))
+          print(f"People data: {s['countries']} countries, {s['regions_joined']} regions joined, "
+                f"{s['regions_unmatched']} unmatched ({s['share_joined']:.0%} joined); records {s['records']}")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: people-data
+          path: people
+          retention-days: 90
