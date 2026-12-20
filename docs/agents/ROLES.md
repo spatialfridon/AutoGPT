@@ -18,13 +18,20 @@ every role below.
 ## Pipeline at a glance
 
 1. A Jira ticket that meets the Definition of Ready is sent to GitHub
-   (`repository_dispatch` event `jira-ready`). The developer agent opens a pull
+   (`repository_dispatch` event `jira-ready`). A ticket labelled `design` goes to
+   the designer agent, which writes the spec and tokens first. Other tickets go to
+   the developer agent (or the DevOps agent for `devops`), which opens a pull
    request into `develop`.
 2. Opening or pushing to the pull request starts the reviewer agent. It sets
    `review-passed` or `needs-fix`.
-3. `review-passed` starts the QA agent. It adds tests and sets `needs-fix` if any
-   test fails.
-4. `needs-fix` starts the developer agent again (the fix job). After two failed
+3. On a pull request labelled `ui`, `review-passed` starts the design review: the
+   workflow builds the page, renders phone and desktop screenshots in a headless
+   browser and the designer agent sets `design-passed` or `needs-fix`.
+4. `review-passed` (or `design-passed` on a `ui` pull request) starts the QA agent.
+   It adds tests and sets `needs-fix` if any test fails. On a `ui` pull request QA
+   waits for `design-passed`, so the check order is: tests, code review, design
+   review, QA.
+5. `needs-fix` starts the developer agent again (the fix job). After two failed
    fix rounds the workflow sets `blocked` and a human decides.
 
 ## Developer agent
@@ -156,6 +163,45 @@ paths. It takes Jira tickets labelled `devops`.
 
 - `devops` on its pull request. `blocked` when it needs a decision.
 
+## Designer agent
+
+Source: `.claude/agents/designer.md`, `.claude/skills/ui-ux-design/SKILL.md` (the
+design standards) and `.github/workflows/designer-agent.yml`. It takes Jira tickets
+labelled `design` and reviews every pull request labelled `ui` (any change to what
+users see).
+
+**May**
+
+- Before development (ticket labelled `design`): write the spec
+  `docs/design/<TICKET-KEY>.md` (user goal, layout, components, empty, loading,
+  error and success states, phone and desktop) and keep `docs/design/system.md`
+  and the tokens file `site/tokens.css` up to date. Open a pull request into
+  `develop` labelled `design` and turn on auto-merge only.
+- After development (pull request labelled `ui`): look at the phone and desktop
+  screenshots the workflow rendered from the built page, and post one "Design
+  review" comment with the screenshots and either "Pass" or numbered fixes.
+- Run `./run-tests.sh`.
+
+**May not**
+
+- Change application logic (`cap_alerts/`, `site/*.js`, `site/*.html`), workflows,
+  tests, scripts, `CLAUDE.md`, `docs/agents/` or anything under `.claude/`.
+- Use AI-generated images, fake screenshots or stock imagery; icons come from one
+  open icon set (Lucide). Show only real data or clearly labelled sample data.
+- Pass a review without looking at the screenshots. Merge anything itself.
+
+**Files it may change**
+
+- `docs/design/`, `site/tokens.css`, stylesheets in `site/` (not under
+  `site/vendor/`) and static assets in `site/assets/`.
+
+**Labels it sets**
+
+- `design` on its spec pull request. `design-passed` when the design review
+  passes, `needs-fix` when it does not. `blocked` when it needs a decision.
+- The workflow, not the agent, removes `design-passed` when new commits (other
+  than QA's `qa:` commit) are pushed.
+
 ## Scrum routine
 
 A scheduled Claude routine (not a repository skill). It works in Jira and reads
@@ -238,6 +284,9 @@ these are true:
 4. Documentation is updated in the same pull request when the change affects how
    something is used or operated.
 5. The pull request only changes files allowed for the agent's role (this document).
+   A pull request labelled `ui` also needs a passed design review (`design-passed`)
+   with the phone and desktop screenshots attached to the pull request; QA does not
+   start before that.
 6. No secrets or personal data are in the change.
 7. A pull request labelled `owner-review` does not merge into `develop` (also not by
    auto-merge) until the product owner approves it. The ticket is not Done before.
