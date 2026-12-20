@@ -130,3 +130,11 @@ def test_job_with_write_token_never_runs_pr_code():
         assert not any(word in run for word in PR_CODE), step.get("name")
     names = next(s for s in review["steps"] if s.get("name", "").startswith("Check"))
     assert "[a-z0-9-]+" in names["run"]
+
+
+def test_screenshot_push_leaves_no_token_on_disk():
+    review = _workflow("designer-agent.yml")["jobs"]["design-review"]
+    publish = next(s for s in review["steps"] if s.get("id") == "publish")["run"]
+    assert "x-access-token:${GH_TOKEN}@" not in publish
+    assert "http.extraheader" in publish
+    assert "trap 'rm -rf \"$work\"' EXIT" in publish
