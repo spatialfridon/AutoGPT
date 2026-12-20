@@ -3,69 +3,201 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>CAP alert map: official alerts worldwide, last 24 hours</title>
-  <meta name="description" content="Map of every official CAP (Common Alerting Protocol) alert issued worldwide in the last 24 hours. Not an official warning service.">
-  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#151a21">
+  <title>capF: official alerts worldwide, last 24 hours</title>
+  <meta name="description" content="Map of official CAP alerts issued worldwide in the last 24 hours, from national alerting authorities. Not an official warning service.">
+  <meta property="og:title" content="capF: official alerts worldwide, last 24 hours">
+  <meta property="og:description" content="A map of official alerts from national authorities. Not an official warning service.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://spatialfridon.github.io/AutoGPT/assets/brand/social-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
+  <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="bar">
-    <div class="title">
-      <h1>CAP alert map</h1>
-      <p id="summary" class="summary" aria-live="polite">Loading alerts…</p>
+  <a class="skip-link" href="#search-input">Skip to place search</a>
+
+  <div id="map" class="map" role="region" aria-label="Map of active alerts"></div>
+
+  <header class="topbar">
+    <div class="brand-card card">
+      <div class="brand-row">
+        <a class="brand" href="./"><img src="assets/brand/capf-logo.svg" alt="capF" width="89" height="28"></a>
+        <p class="brand-tag">Official alerts worldwide · last 24 hours</p>
+      </div>
+      <p class="figures" id="summary" aria-live="polite">
+        <span class="fig"><strong class="num" id="s-alerts">–</strong> active alerts</span>
+        <span class="fig"><strong class="num" id="s-countries">–</strong> countries</span>
+        <span class="fig fresh" id="s-fresh">
+          <svg class="icon icon-sm" aria-hidden="true"><use id="s-fresh-icon" href="assets/icons/sprite.svg#i-clock"></use></svg>
+          <span id="s-fresh-text">Loading alerts…</span>
+        </span>
+      </p>
+      <p class="trust-phone">capF shows official alerts from national authorities. It is not an official warning service. <a href="about.html">About</a></p>
     </div>
-    <button id="toggle-filters" class="toggle" type="button" aria-expanded="false" aria-controls="filters">Filters</button>
-    <form id="filters" class="filters" aria-label="Filter alerts">
-      <label>Severity
-        <select id="f-severity">
-          <option value="">All severities</option>
-        </select>
-      </label>
-      <label>Hazard type
-        <select id="f-event">
-          <option value="">All hazard types</option>
-        </select>
-      </label>
-      <label>Country
-        <select id="f-country">
-          <option value="">All countries</option>
-        </select>
-      </label>
-      <button id="f-reset" type="button" class="reset">Reset</button>
+
+    <form class="search card" id="search" role="search">
+      <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-search"></use></svg>
+      <label class="visually-hidden" for="search-input">Search for a place</label>
+      <input id="search-input" type="search" placeholder="Search a place" autocomplete="off" enterkeyhint="search">
+      <button class="icon-btn" type="submit" aria-label="Search">
+        <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-search"></use></svg>
+      </button>
     </form>
+
+    <div class="top-actions">
+      <button class="btn btn-secondary" type="button" data-open="soon-panel">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-bell"></use></svg>
+        Get alerts for my city
+      </button>
+      <a class="btn btn-secondary" href="about.html">About and sources</a>
+    </div>
   </header>
 
-  <main id="map" aria-label="Map of current CAP alerts"></main>
+  <div class="filterbar card" role="group" aria-label="Filters">
+    <button class="filter-btn" type="button" data-filter="severity" aria-expanded="false" aria-controls="filters-panel">
+      Severity: <strong id="fb-severity">All</strong>
+      <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-chevron-down"></use></svg>
+    </button>
+    <button class="filter-btn" type="button" data-filter="event" aria-expanded="false" aria-controls="filters-panel">
+      Hazard: <strong id="fb-event">All</strong>
+      <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-chevron-down"></use></svg>
+    </button>
+    <button class="filter-btn" type="button" data-filter="country" aria-expanded="false" aria-controls="filters-panel">
+      Country: <strong id="fb-country">All</strong>
+      <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-chevron-down"></use></svg>
+    </button>
+  </div>
 
-  <aside class="legend" aria-label="Severity colours">
-    <span><i class="sw sev-Extreme"></i>Extreme</span>
-    <span><i class="sw sev-Severe"></i>Severe</span>
-    <span><i class="sw sev-Moderate"></i>Moderate</span>
-    <span><i class="sw sev-Minor"></i>Minor</span>
-    <span><i class="sw sev-Unknown"></i>Unknown</span>
-    <span><i class="sw dot"></i>Alerts without area shape (count per country)</span>
+  <div class="phone-bar">
+    <button class="btn btn-secondary" type="button" data-filter="severity" aria-controls="filters-panel" aria-expanded="false">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-sliders-horizontal"></use></svg>
+      Filters <span class="badge-count" id="filter-count" hidden>0</span>
+    </button>
+    <button class="btn btn-secondary" type="button" data-open="soon-panel">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-bell"></use></svg>
+      Get alerts for my city
+    </button>
+  </div>
+
+  <div class="map-controls">
+    <div class="control-group card zoom-group">
+      <button class="icon-btn" type="button" id="zoom-in" aria-label="Zoom in">
+        <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-plus"></use></svg>
+      </button>
+      <button class="icon-btn" type="button" id="zoom-out" aria-label="Zoom out">
+        <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-minus"></use></svg>
+      </button>
+    </div>
+    <div class="control-group card">
+      <button class="icon-btn" type="button" id="locate" aria-label="Show my location">
+        <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-locate-fixed"></use></svg>
+      </button>
+      <button class="icon-btn" type="button" id="legend-toggle" aria-label="Legend" aria-pressed="true" aria-controls="legend">
+        <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-layers"></use></svg>
+      </button>
+    </div>
+  </div>
+
+  <section class="legend card" id="legend" aria-labelledby="legend-title">
+    <div class="legend-head">
+      <h2 id="legend-title">Severity</h2>
+      <button class="icon-btn" type="button" id="legend-close" aria-label="Hide legend">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-x"></use></svg>
+      </button>
+    </div>
+    <ul class="legend-list">
+      <li><i class="line-sample sev-Extreme"></i><svg class="icon icon-sm sev-text-Extreme" aria-hidden="true"><use href="assets/icons/sprite.svg#i-octagon-alert"></use></svg>Extreme</li>
+      <li><i class="line-sample sev-Severe"></i><svg class="icon icon-sm sev-text-Severe" aria-hidden="true"><use href="assets/icons/sprite.svg#i-triangle-alert"></use></svg>Severe</li>
+      <li><i class="line-sample sev-Moderate"></i><svg class="icon icon-sm sev-text-Moderate" aria-hidden="true"><use href="assets/icons/sprite.svg#i-circle-alert"></use></svg>Moderate</li>
+      <li><i class="line-sample sev-Minor"></i><svg class="icon icon-sm sev-text-Minor" aria-hidden="true"><use href="assets/icons/sprite.svg#i-info"></use></svg>Minor</li>
+      <li><i class="line-sample sev-Unknown"></i><svg class="icon icon-sm sev-text-Unknown" aria-hidden="true"><use href="assets/icons/sprite.svg#i-circle-help"></use></svg>Unknown</li>
+      <li class="legend-pin"><i class="pin-sample">5</i>No area shape: alerts per country</li>
+    </ul>
+  </section>
+
+  <p class="trust-line">capF shows official alerts from national authorities. It is not an official warning service. <a href="about.html">About and sources</a></p>
+
+  <div class="toast card" id="toast" role="status" hidden>
+    <svg class="icon icon-sm" aria-hidden="true"><use id="toast-icon" href="assets/icons/sprite.svg#i-info"></use></svg>
+    <span id="toast-text"></span>
+  </div>
+
+  <div class="state-card card" id="state" role="status">
+    <svg class="icon icon-lg state-icon spin" aria-hidden="true"><use id="state-icon" href="assets/icons/sprite.svg#i-loader-circle"></use></svg>
+    <h2 id="state-title">Loading official alerts…</h2>
+    <p id="state-text">Reading the latest alert file.</p>
+    <button id="state-action" type="button" class="btn btn-primary" hidden></button>
+  </div>
+
+  <aside class="panel panel-left card" id="filters-panel" aria-labelledby="filters-title" hidden>
+    <span class="grabber" aria-hidden="true"></span>
+    <div class="panel-head">
+      <h2 id="filters-title">Filters</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close filters">
+        <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-x"></use></svg>
+      </button>
+    </div>
+    <form class="panel-body" id="filters" tabindex="-1">
+      <fieldset class="filter-group" id="f-severity">
+        <legend>Severity</legend>
+        <div class="chip-row" id="f-severity-chips"></div>
+      </fieldset>
+      <div class="filter-group">
+        <label class="field-label" for="f-event">Hazard type</label>
+        <select class="select" id="f-event"><option value="">All hazard types</option></select>
+      </div>
+      <div class="filter-group">
+        <label class="field-label" for="f-country">Country</label>
+        <select class="select" id="f-country"><option value="">All countries</option></select>
+      </div>
+      <p class="result-line" id="result-line" aria-live="polite"></p>
+    </form>
+    <div class="panel-foot">
+      <button class="btn btn-secondary" type="button" id="f-reset">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-rotate-ccw"></use></svg>
+        Clear filters
+      </button>
+      <button class="btn btn-primary" type="button" id="f-done">Show alerts</button>
+    </div>
   </aside>
 
-  <footer class="notice">
-    <strong>Not an official warning service.</strong>
-    <span class="long">This map copies alerts from official CAP feeds and may be late, incomplete or wrong.</span>
-    Always follow your national alerting authority.
-    Data: <a href="https://www.alert-hub.org/" rel="noopener">Alert-Hub.org</a> list of
-    <a href="https://alertingauthority.wmo.int/" rel="noopener">WMO-registered alerting authorities</a><span class="long">;
-    each alert links to its original</span>.
-    <button id="show-sources" type="button" class="linklike">All sources and feed status</button>
-  </footer>
+  <aside class="panel panel-right card" id="detail-panel" aria-labelledby="detail-title" hidden>
+    <span class="grabber" aria-hidden="true"></span>
+    <div class="panel-head">
+      <button class="btn btn-text" type="button" id="detail-back" hidden>
+        <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-chevron-left"></use></svg>
+        Back to list
+      </button>
+      <h2 id="detail-title" class="visually-hidden">Alert details</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close details">
+        <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-x"></use></svg>
+      </button>
+    </div>
+    <div class="panel-body" id="detail-body" tabindex="-1"></div>
+  </aside>
 
-  <dialog id="sources-dialog" aria-labelledby="sources-title">
-    <form method="dialog" class="dialog-head">
-      <h2 id="sources-title">Sources</h2>
-      <button type="submit" aria-label="Close">×</button>
-    </form>
-    <p id="sources-intro"></p>
-    <ul id="sources-list" class="sources"></ul>
-  </dialog>
+  <aside class="panel panel-right card" id="soon-panel" aria-labelledby="soon-title" hidden>
+    <span class="grabber" aria-hidden="true"></span>
+    <div class="panel-head">
+      <h2 id="soon-title">Get alerts for my city</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close">
+        <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-x"></use></svg>
+      </button>
+    </div>
+    <div class="panel-body" tabindex="-1">
+      <p class="soon-label">Coming soon</p>
+      <p class="soon-text"><strong>Alert subscriptions are not active yet.</strong> This map does not send you warnings. For official alerts, follow your national authority.</p>
+      <div class="official-box" id="soon-official"></div>
+    </div>
+  </aside>
 
-  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="vendor/maplibre/maplibre-gl.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
