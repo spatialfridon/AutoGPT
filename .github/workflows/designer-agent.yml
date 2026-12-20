@@ -180,11 +180,15 @@ jobs:
           set -euo pipefail
           dir="pr-$PR/${SHA:0:7}"
           work=$(mktemp -d)
+          # The token is never written to disk: it goes in a header for each
+          # git call, and the folder is removed before the designer step runs.
+          trap 'rm -rf "$work"' EXIT
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          remote="https://github.com/${{ github.repository }}.git"
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          remote="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
-          if git ls-remote --exit-code --heads "$remote" design-screenshots >/dev/null; then
-            git clone --quiet --depth 1 --branch design-screenshots "$remote" "$work"
+          if git -c http.extraheader="$auth" ls-remote --exit-code --heads "$remote" design-screenshots >/dev/null; then
+            git -c http.extraheader="$auth" clone --quiet --depth 1 --branch design-screenshots "$remote" "$work"
           else
             git init --quiet "$work"
             git -C "$work" checkout --quiet --orphan design-screenshots
@@ -195,7 +199,7 @@ jobs:
           cp design-shots/*.png "$work/$dir/"
           git -C "$work" add -A
           git -C "$work" commit --quiet -m "Design screenshots for #$PR at ${SHA:0:7}"
-          git -C "$work" push --quiet origin design-screenshots
+          git -C "$work" -c http.extraheader="$auth" push --quiet origin design-screenshots
           base="https://raw.githubusercontent.com/${{ github.repository }}/design-screenshots/$dir"
           {
             echo "links<<EOF"
