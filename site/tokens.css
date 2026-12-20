@@ -72,6 +72,11 @@
   --map-related-fill-opacity: 0.16; /* other areas of the selected alert */
   --map-stripe-opacity: 0.5;        /* striped fill: somewhere in this country */
   --map-stripe-gap: 6;              /* px between stripes */
+  --map-stripe-width: 3;            /* px stripe line */
+  --map-chip-radius: 12;            /* px: neutral count chip */
+  --map-chip-border: 1;             /* px chip border, in --color-border-strong */
+  --map-chip-text-size: 12;         /* px count in the chip */
+  --map-line-country: 1;            /* country border at world zoom */
   --map-line-region: 1.25;
   --map-line-matched-dash: 2 1.5;   /* dashed border: area matched by us, approximate */
   --map-line-place-selected: 3;     /* outline of the selected place, in --color-text */

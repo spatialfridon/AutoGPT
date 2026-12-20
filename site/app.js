@@ -177,28 +177,50 @@
     var g = c.getContext("2d");
     g.globalAlpha = num("--map-stripe-opacity", 0.5);
     g.strokeStyle = colour;
-    g.lineWidth = 3;
+    g.lineWidth = num("--map-stripe-width", 3);
     for (var i = -size; i <= size * 2; i += gap) {
       g.beginPath(); g.moveTo(i, size); g.lineTo(i + size, 0); g.stroke();
     }
     return g.getImageData(0, 0, size, size);
   }
 
-  function chipImage() {
-    // Neutral count chip: never coloured, colour means severity only.
-    var r = 12, w = 2;
+  function chipImage(pin) {
+    // Neutral count chip: never coloured, colour means severity only. The pin variant
+    // (Lucide map-pin before the number) marks "somewhere in this country".
+    var r = num("--map-chip-radius", 12), b = num("--map-chip-border", 1), w = b * 2;
+    var extra = pin ? r : 0;
     var c = document.createElement("canvas");
-    c.width = c.height = (r + w) * 4;
+    c.width = (r + w) * 4 + extra * 2;
+    c.height = (r + w) * 4;
     var g = c.getContext("2d");
     g.scale(2, 2);
     g.beginPath();
-    g.arc(r + w, r + w, r, 0, Math.PI * 2);
+    g.arc(r + w, r + w, r, Math.PI / 2, Math.PI * 1.5);
+    g.arc(r + w + extra, r + w, r, Math.PI * 1.5, Math.PI / 2);
+    g.closePath();
     g.fillStyle = token("--color-surface-1");
     g.fill();
-    g.lineWidth = 1;
+    g.lineWidth = b;
     g.strokeStyle = token("--color-border-strong");
     g.stroke();
+    if (pin) pinGlyph(g, w + r * 0.8, r + w, r);
     return g.getImageData(0, 0, c.width, c.height);
+  }
+
+  function pinGlyph(g, x, y, s) {
+    // Lucide "map-pin" (24 px grid), scaled to s px and centred on x, y.
+    g.save();
+    g.translate(x - s / 2, y - s / 2);
+    g.scale(s / 24, s / 24);
+    g.strokeStyle = token("--color-text");
+    g.lineWidth = 2;
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    g.stroke(new Path2D("M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"));
+    g.beginPath();
+    g.arc(12, 10, 3, 0, Math.PI * 2);
+    g.stroke();
+    g.restore();
   }
 
   var EMPTY = { type: "FeatureCollection", features: [] };
@@ -212,7 +234,8 @@
         map.addImage("stripe-" + s, stripeImage(token("--sev-" + s.toLowerCase())), { pixelRatio: 2 });
       }
     });
-    if (!map.hasImage("count-chip")) map.addImage("count-chip", chipImage(), { pixelRatio: 2 });
+    if (!map.hasImage("count-chip")) map.addImage("count-chip", chipImage(false), { pixelRatio: 2 });
+    if (!map.hasImage("count-chip-pin")) map.addImage("count-chip-pin", chipImage(true), { pixelRatio: 2 });
     map.addSource("countries", { type: "geojson", data: EMPTY, promoteId: "cc" });
     map.addSource("regions", { type: "geojson", data: EMPTY, promoteId: "rid" });
     map.addSource("outlines", { type: "geojson", data: EMPTY, promoteId: "oid" });
@@ -225,7 +248,7 @@
       { id: "country-fill", type: "fill", source: "countries", maxzoom: Z, filter: ["has", "sev"],
         paint: { "fill-color": sevColour("sev"), "fill-opacity": num("--map-country-fill-opacity", 0.42) } },
       { id: "country-line", type: "line", source: "countries", maxzoom: Z, filter: ["has", "sev"],
-        paint: { "line-color": sevColour("sev"), "line-width": 1 } },
+        paint: { "line-color": sevColour("sev"), "line-width": num("--map-line-country", 1) } },
       { id: "stripe-fill", type: "fill", source: "countries", minzoom: Z, filter: ["has", "stripe"],
         paint: { "fill-pattern": ["concat", "stripe-", ["get", "stripe"]] } },
       { id: "stripe-line", type: "line", source: "countries", minzoom: Z, filter: ["has", "stripe"],
@@ -254,8 +277,11 @@
       id: "count-chips", type: "symbol", source: "counts",
       filter: ["case", ["==", ["get", "world"], true], ["<", ["zoom"], Z], [">=", ["zoom"], Z]],
       layout: {
-        "icon-image": "count-chip", "text-field": ["to-string", ["get", "count"]],
-        "text-font": ["Noto Sans Bold"], "text-size": 12, "symbol-sort-key": ["get", "rank"],
+        "icon-image": ["case", ["get", "loose"], "count-chip-pin", "count-chip"],
+        "text-field": ["to-string", ["get", "count"]],
+        // On the pin chip the number sits right of the pin (offset in ems: half the pin).
+        "text-offset": ["case", ["get", "loose"], ["literal", [0.5, 0]], ["literal", [0, 0]]],
+        "text-font": ["Noto Sans Bold"], "text-size": num("--map-chip-text-size", 12), "symbol-sort-key": ["get", "rank"],
         "icon-allow-overlap": false, "text-allow-overlap": false
       },
       paint: { "text-color": token("--color-text") }
@@ -366,7 +392,8 @@
       var centre = state.admin0[f.properties.cc].properties.centre;
       if (!centre) return;
       if (f.properties.count > 1) counts.push(point(centre, f.properties.count, sevRank(f.properties.sev), true));
-      if (f.properties.loose > 1) counts.push(point(centre, f.properties.loose, sevRank(f.properties.stripe), false));
+      // A striped country always gets its pin chip: the pin says "somewhere in this country".
+      if (f.properties.loose > 0) counts.push(point(centre, f.properties.loose, sevRank(f.properties.stripe), false, true));
     });
     if (map && map.getSource("regions")) {
       map.getSource("countries").setData({ type: "FeatureCollection", features: countryFC });
@@ -377,9 +404,9 @@
     }
   }
 
-  function point(c, count, rank, world) {
+  function point(c, count, rank, world, loose) {
     return { type: "Feature", geometry: { type: "Point", coordinates: c },
-      properties: { count: count, rank: rank, world: world } };
+      properties: { count: count, rank: rank, world: world, loose: !!loose } };
   }
 
   // Places ---------------------------------------------------------------------------
@@ -412,6 +439,20 @@
   }
 
   function placeTitle(place) { return place.country ? place.name + ", " + place.country : place.name; }
+
+  // A long title (often a raw CAP areaDesc) is clamped to two lines; the full text is
+  // shown once in the body as a .where line, so nothing is lost.
+  var LONG_TITLE = 60;
+  function isLongTitle(place) { return placeTitle(place).length > LONG_TITLE; }
+
+  function titleHtml(place) {
+    return '<h2 class="place-title' + (isLongTitle(place) ? " place-title-long" : "") + '">' +
+      esc(placeTitle(place)) + "</h2>";
+  }
+
+  function whereHtml(text) {
+    return '<p class="where">' + icon("map-pin") + "<span>" + esc(text) + "</span></p>";
+  }
 
   function otherAreas(f, place) {
     var out = [];
@@ -452,7 +493,7 @@
   }
 
   function listHtml(place) {
-    var html = '<h2 class="place-title">' + esc(placeTitle(place)) + "</h2>" +
+    var html = titleHtml(place) +
       '<p class="place-count">' + plural(place.alerts.length, "active alert", "active alerts") +
       (place.alerts.length > 1 ? ", most severe first" : "") + "</p>" + '<ul class="alert-list">';
     place.alerts.forEach(function (f, i) {
@@ -473,7 +514,9 @@
       html += '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + icon("external-link") +
         "Official alerts: " + esc(p.authority) + "</a>";
     });
-    return html + '</div><div class="also">' + matchNote(place) + "</div>";
+    html += "</div>";
+    if (isLongTitle(place)) html += whereHtml(placeTitle(place));
+    return html + '<div class="also">' + matchNote(place) + "</div>";
   }
 
   function detailHtml(place, f) {
@@ -481,7 +524,7 @@
     var link = safeUrl(p.link), web = safeUrl(p.web), reg = safeUrl(p.register_url);
     var others = otherAreas(f, place);
     var n = place.alerts.indexOf(f);
-    var html = '<h2 class="place-title">' + esc(placeTitle(place)) + "</h2>" +
+    var html = titleHtml(place) +
       '<p class="place-count">' + (place.alerts.length > 1 ? "Alert " + (n + 1) + " of " + place.alerts.length : "1 active alert") + "</p>" +
       '<div class="place-alert"><div class="badge-row">' + badge(p) + '<span class="hazard">' + esc(p.event) + "</span>";
     if (!isEnglish(p)) {
@@ -490,12 +533,14 @@
     }
     html += '</div><h3 class="alert-title" id="alert-headline">' + esc(p.headline) + "</h3></div>" +
       matchNote(place, f) +
-      (place.kind === "country" && p.area ? '<p class="where">' + icon("map-pin") + "<span>" + esc(p.area) + "</span></p>" : "") +
       '<dl class="facts">' +
       "<dt>Issued</dt><dd>" + fmtTime(p.sent) + ' <span class="rel">(' + esc(relTime(p.sent)) + ")</span></dd>" +
       "<dt>Expires</dt><dd>" + fmtTime(p.expires) + (p.expires ? ' <span class="rel">(' + esc(relTime(p.expires)) + ")</span>" : "") + "</dd>" +
       "<dt>Urgency</dt><dd>" + esc(p.urgency) + "</dd>" +
       "<dt>Certainty</dt><dd>" + esc(p.certainty) + "</dd></dl>";
+    // The area text comes after the facts, so the badge and Expires stay above the fold.
+    if (place.kind === "country" && p.area) html += whereHtml(p.area);
+    else if (isLongTitle(place)) html += whereHtml(placeTitle(place));
     if (!isEnglish(p)) html += '<p class="note">Shown in the original language. capF does not translate alerts.</p>';
     if (p.description) html += '<div class="text-block"><h3>What is happening</h3>' + esc(p.description) + "</div>";
     if (p.instruction) html += '<div class="text-block"><h3>What to do</h3>' + esc(p.instruction) + "</div>";
