@@ -31,7 +31,13 @@ from lxml import etree
 
 from . import DEFAULT_SOURCE_LIST, USER_AGENT
 from .cap import alert_to_feature, iso, parse_cap, parse_time
-from .regions import default_index, summaries
+from .regions import (
+    boundary_set_by_country,
+    default_index,
+    default_pcodes,
+    match_share_by_country,
+    summaries,
+)
 from .sources import Source, official_sources, parse_source_list
 
 log = logging.getLogger("cap_alerts")
@@ -603,8 +609,26 @@ def build(
         "generated": status["generated"],
         "features": features,
     }
+    pcodes = default_pcodes()
+    status["match_share_by_country"] = match_share_by_country(features)
+    status["boundary_set_by_country"] = boundary_set_by_country(
+        status["match_share_by_country"], pcodes
+    )
+    status["pcodes"] = {
+        "source": pcodes["source"].get("name", ""),
+        "url": pcodes["source"].get("url", ""),
+        "licence": pcodes["source"].get("licence", ""),
+        "data_date": pcodes.get("data_date", ""),
+        "regions_with_pcode": len(pcodes["regions"]),
+    }
+    pcode_of = pcodes["regions"]
+    for a in area_features:
+        props = a["properties"]
+        props["pcodes"] = [
+            pcode_of[r]["pcode"] for r in props["region_ids"] if r in pcode_of
+        ]
     regions = {"generated": status["generated"]}
-    regions.update(summaries(features, default_index()))
+    regions.update(summaries(features, default_index(), pcodes))
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, data in (
         ("alerts.geojson", geojson),

@@ -22,6 +22,7 @@ from functools import lru_cache
 from pathlib import Path
 
 INDEX = Path(__file__).with_name("admin1_index.json")
+PCODES = Path(__file__).with_name("admin1_pcodes.json")
 SEVERITY_ORDER = ["Extreme", "Severe", "Moderate", "Minor", "Unknown"]
 
 # Words that only say what kind of region it is.
@@ -172,14 +173,27 @@ def default_index() -> RegionIndex:
     return RegionIndex(data["regions"])
 
 
+@lru_cache(maxsize=1)
+def default_pcodes() -> dict:
+    """HDX COD-AB P-codes per region id and boundary set per country
+    (built by cap_alerts.build_pcodes). Empty if the file is missing."""
+    if not PCODES.exists():
+        return {"source": {}, "data_date": "", "regions": {}, "countries": {}}
+    return json.loads(PCODES.read_text(encoding="utf-8"))
+
+
 def _worse(a: str | None, b: str) -> str:
     if a is None:
         return b
     return a if SEVERITY_ORDER.index(a) <= SEVERITY_ORDER.index(b) else b
 
 
-def summaries(features: list[dict], index: RegionIndex) -> dict:
-    """Highest severity and alert count per region and per country."""
+def summaries(
+    features: list[dict], index: RegionIndex, pcodes: dict | None = None
+) -> dict:
+    """Highest severity and alert count per region and per country, with the
+    region's P-code where one is known."""
+    pcode_of = (pcodes or {}).get("regions", {})
     regions: dict[str, dict] = {}
     countries: dict[str, dict] = {}
     for f in features:
@@ -203,4 +217,30 @@ def summaries(features: list[dict], index: RegionIndex) -> dict:
         info = index.info.get(rid, {})
         r["name"] = info.get("name", rid)
         r["country_code"] = info.get("cc", "")
+        if rid in pcode_of:
+            r["pcode"] = pcode_of[rid]["pcode"]
     return {"regions": regions, "countries": countries}
+
+
+def match_share_by_country(features: list[dict]) -> dict[str, float]:
+    """Share of alerts per country placed on the map by an outline or at least
+    one region (not "somewhere in this country")."""
+    totals: dict[str, int] = {}
+    placed: dict[str, int] = {}
+    for f in features:
+        p = f["properties"]
+        cc = p.get("country_code", "")
+        totals[cc] = totals.get(cc, 0) + 1
+        if p.get("placement") != "none":
+            placed[cc] = placed.get(cc, 0) + 1
+    return {cc: round(placed.get(cc, 0) / n, 3) for cc, n in sorted(totals.items())}
+
+
+def boundary_set_by_country(countries, pcodes: dict) -> dict[str, str]:
+    """Which region set gives each country its place codes: "cod-ab" (HDX
+    P-codes attached) or "natural-earth" (Natural Earth codes only)."""
+    known = pcodes.get("countries", {})
+    return {
+        cc: known.get(cc, {}).get("boundary_set", "natural-earth")
+        for cc in sorted(countries)
+    }
