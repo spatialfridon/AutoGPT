@@ -30,6 +30,7 @@ PIPELINE_WORKFLOWS = [
     "jira-sync",
     "pages",
     "pages-preview",
+    "people-data",
 ]
 
 pytestmark = pytest.mark.skipif(not GITHUB.is_dir(), reason=".github not available")
