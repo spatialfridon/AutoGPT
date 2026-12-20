@@ -16,9 +16,13 @@
 The `pages` workflow job `build-site`:
 
 1. checks out the code and installs `requirements.txt` (Python 3.12);
-2. runs `scripts/build-site.sh _site`, which copies the page and fetches all
-   official feeds into `_site/data/alerts.geojson` and `_site/data/status.json`
-   (a failing feed never stops the build; it is listed in `status.json`);
+2. runs `scripts/build-site.sh _site`, which copies the page, adds the commit id
+   to every local `.css` and `.js` link (`scripts/stamp-assets.py`, for example
+   `app.js?v=6934631`) and fetches all official feeds into
+   `_site/data/alerts.geojson`, `areas.geojson`, `regions.json` and `status.json`
+   (a failing feed never stops the build; it is listed in `status.json`).
+   GitHub Pages lets browsers cache files for 10 minutes; the version in the
+   links makes sure a new page never runs with an old cached script or style;
 3. runs `scripts/data-report.py _site/data`, which writes the alert, country
    and feed counts, failed feeds, feeds with unreadable alert files and a
    10-alert QA sample to the run summary;
@@ -63,3 +67,5 @@ One-time setup (owner): Settings → Pages → Build and deployment → Source:
 2. Open https://spatialfridon.github.io/AutoGPT/data/status.json and look at
    `feeds_failed` and the `failed` list.
 3. Click one alert and open its "Official alert" link.
+4. View the page source: the `.css` and `.js` links end in `?v=` and the short
+   commit id of the release.
