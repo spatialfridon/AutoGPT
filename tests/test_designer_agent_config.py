@@ -138,3 +138,10 @@ def test_screenshot_push_leaves_no_token_on_disk():
     assert "x-access-token:${GH_TOKEN}@" not in publish
     assert "http.extraheader" in publish
     assert "trap 'rm -rf \"$work\"' EXIT" in publish
+
+
+def test_published_screenshots_must_be_real_pngs():
+    review = _workflow("designer-agent.yml")["jobs"]["design-review"]
+    check = next(s for s in review["steps"] if s.get("name", "").startswith("Check"))
+    assert "89504e470d0a1a0a" in check["run"]
+    assert "10485760" in check["run"]
