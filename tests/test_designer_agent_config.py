@@ -99,3 +99,24 @@ def test_screenshot_script_exists():
     text = script.read_text()
     assert "390" in text and "1440" in text
     assert "manifest.json" in text
+
+
+def test_design_review_keeps_the_write_token_away_from_pr_code():
+    job = _workflow("designer-agent.yml")["jobs"]["design-review"]
+    assert "GH_TOKEN" not in job.get("env", {})
+    checkout = job["steps"][0]
+    assert checkout["with"]["persist-credentials"] is False
+    for step in job["steps"]:
+        runs_pr_code = any(
+            word in str(step.get("run", ""))
+            for word in ("pip install", "build-site.sh", "design-screenshots.py")
+        )
+        if runs_pr_code:
+            assert "GH_TOKEN" not in step.get("env", {}), step.get("name")
+    named = {s.get("name"): s for s in job["steps"]}
+    for name in (
+        "Skip if this code already passed design review",
+        "Publish screenshots for the pull request comment",
+        "Gate",
+    ):
+        assert "GH_TOKEN" in named[name]["env"]
