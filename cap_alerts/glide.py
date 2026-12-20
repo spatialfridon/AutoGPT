@@ -4,16 +4,18 @@ Source: the GLIDEnumber READ API (https://www.glidenumber.net/glide/jsonglideset
 run by the Asian Disaster Reduction Center (ADRC). One request per weekly run
 lists the disasters of the last DAYS days. No key.
 
-GLIDE's API terms: the owner confirms the terms to ADRC in writing before use,
-and the fields killed, injured, affected, homeless and destroyedhouses are
-RESERVED and must never be published. This module never copies them, nor the
-free-text comments (taken from news sources). The GLIDE site states no data
-licence and discourages secondary analysis; the owner chose to use it anyway
-(20 Dec 2026), recorded in docs/research/data-sources.md.
+GLIDE's API terms ask users to confirm their use to ADRC in writing (status of
+that confirmation: docs/research/data-sources.md), and the fields killed,
+injured, affected, homeless and destroyedhouses are RESERVED and must never be
+published. This module never copies them, nor the free-text comments (taken
+from news sources). The GLIDE site states no data licence and discourages
+secondary analysis; the owner chose to use it anyway (20 Dec 2026), recorded in
+docs/research/data-sources.md.
 
 Each record keeps the GLIDE number, event type, country (ISO3), location name,
 event date, a link to its GLIDE page and to ReliefWeb by GLIDE number, source
-"GLIDE" and the data date (GLIDE's "Modified" date, else the day of the run). ReliefWeb is only linked, never read.
+"GLIDE" and the data date (GLIDE's "Modified" date, else the day of the run).
+ReliefWeb is only linked, never read.
 
 Usage: python -m cap_alerts.glide --out people/glide.json
 """
@@ -169,7 +171,9 @@ def parse(text: str, today: date, iso2_of: dict[str, str]) -> list[dict]:
             }
         )
     for rec in out:
-        assert not RESERVED & rec.keys()
+        leaked = RESERVED & rec.keys()
+        if leaked:
+            raise ValueError(f"reserved GLIDE fields in output: {sorted(leaked)}")
     return out
 
 
