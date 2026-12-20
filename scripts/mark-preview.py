@@ -1,7 +1,7 @@
 """Mark a copied site as a pull request preview.
 
 Adds <meta name="robots" content="noindex"> and a fixed banner ("Preview of pull
-request #N. Not the live Zarzari site.") to every HTML page in the folder, so a
+request #N. Not the live capF site.") to every HTML page in the folder, so a
 preview is never mistaken for, or indexed as, the live site.
 
 Usage: python3 scripts/mark-preview.py <preview-dir> <pr-number>
@@ -19,7 +19,7 @@ def banner(number: int) -> str:
         f'<div id="{MARK}" role="note" style="position:fixed;z-index:9999;'
         "left:0;right:0;bottom:0;padding:6px 12px;font:600 13px/1.4 system-ui,"
         'sans-serif;background:#f5c84c;color:#111;text-align:center">'
-        f"Preview of pull request #{number}. Not the live Zarzari site. "
+        f"Preview of pull request #{number}. Not the live capF site. "
         '<a href="../../" style="color:#111">Open the live site</a></div>'
     )
 
