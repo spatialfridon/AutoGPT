@@ -217,3 +217,13 @@ def test_build_without_idmc_says_so(tmp_path):
 
     status, _, _ = run(tmp_path, {})
     assert status["idmc"]["ok"] is False
+
+
+def test_point_lookup_can_be_limited_to_one_country():
+    assert LOCATOR.locate(0.5, 0.5, "TS")["id"] == "TS-A"
+    assert LOCATOR.locate(0.5, 0.5, "XX") is None
+
+
+def test_iso2_map_from_pcodes():
+    pcodes = {"regions": {"TS-A": {"pcode_v2": "TST.001"}, "TS-B": {"pcode_v2": ""}}}
+    assert idmc.iso2_by_iso3(pcodes) == {"TST": "TS"}
