@@ -1,0 +1,179 @@
+/*
+ * Design tokens for capF (CAP alert map). Dark theme first.
+ * Source of truth: docs/design/system.md. Owned by the designer agent.
+ * Components use only these custom properties: no literal colours or sizes
+ * in site/style.css or site/app.js.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces: deep neutral, never pure black. Higher level = closer to the eye. */
+  --color-bg: #0e1116;
+  --color-surface-1: #151a21;
+  --color-surface-2: #1c222b;
+  --color-surface-3: #262d38;
+  --color-overlay: rgba(8, 10, 14, 0.6);
+  --color-border: #313a47;
+  --color-border-strong: #6b7685;
+
+  /* Text: off-white, never pure white. */
+  --color-text: #e6e9ed;
+  --color-text-muted: #aab3c0;
+  --color-text-on-accent: #0e1116;
+  --color-text-on-severity: #0e1116;
+
+  /* One accent, used sparingly: links, the primary action, focus, selection. */
+  --color-accent: #3ccfbf;
+  --color-accent-hover: #74ddd0;
+  --color-accent-soft: rgba(60, 207, 191, 0.14);
+  --color-focus: #74ddd0;
+
+  /* Status meaning, separate from the accent. Always paired with an icon or label. */
+  --color-good: #9bd35a;
+  --color-warning: #f0b429;
+  --color-critical: #ff7070;
+
+  /*
+   * CAP severity scale. Ordered by lightness (Minor lightest) and hue, so it
+   * stays readable with red-green colour blindness; on the map it is paired
+   * with line weight, and in text with an icon and the word.
+   */
+  --sev-extreme: #e05aa8;
+  --sev-severe: #f26a45;
+  --sev-moderate: #f5a524;
+  --sev-minor: #e8d44d;
+  --sev-unknown: #8d97a6;
+
+  /* Map */
+  --map-fill-opacity: 0.28;
+  --map-fill-opacity-selected: 0.5;
+  --map-line-extreme: 3;
+  --map-line-severe: 2.5;
+  --map-line-moderate: 2;
+  --map-line-minor: 1.5;
+  --map-line-unknown: 1;
+  --map-line-selected-extra: 2;
+  --map-marker-size: 36px;
+
+  /*
+   * Places and region shading (docs/design/capf-map.md, "Alert areas").
+   * Regions are shaded by their most severe alert. Flat fills only: no glow,
+   * blur or gradients, because the data is not that precise.
+   */
+  --map-fit-gap: 40;                /* px around a fitted area */
+  --map-fit-top: 200;               /* px: header and filter cards */
+  --map-fit-bottom: 160;            /* px: trust line and credits */
+  --map-fit-search: 60;             /* px around a searched place */
+  --map-fit-list: 80;               /* px around a list of alerts */
+  --map-zoom-regions: 3.5;          /* below: one fill per country; from here: regions */
+  --map-region-fill-opacity: 0.34;
+  --map-region-fill-opacity-hover: 0.46;
+  --map-country-fill-opacity: 0.42;
+  --map-related-fill-opacity: 0.16; /* other areas of the selected alert */
+  --map-stripe-opacity: 0.5;        /* striped fill: somewhere in this country */
+  --map-stripe-gap: 6;              /* px between stripes */
+  --map-line-region: 1.25;
+  --map-line-matched-dash: 2 1.5;   /* dashed border: area matched by us, approximate */
+  --map-line-place-selected: 3;     /* outline of the selected place, in --color-text */
+  --map-line-related: 1.5;
+
+  /* Typography: one family, one scale. Numbers use tabular figures. */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --text-xs: 0.75rem;   /* 12px captions, attribution */
+  --text-sm: 0.875rem;  /* 14px secondary text, labels */
+  --text-md: 1rem;      /* 16px body, controls */
+  --text-lg: 1.125rem;  /* 18px panel titles */
+  --text-xl: 1.375rem;  /* 22px alert headline */
+  --text-2xl: 1.75rem;  /* 28px key numbers */
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+
+  /* Spacing: 4px base. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Borders */
+  --border-width: 1px;
+  --border-width-strong: 2px;
+
+  /* Shadows: soft, only to lift floating surfaces off the map. */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-2: 0 10px 28px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
+
+  /* Focus ring: always visible on keyboard focus. */
+  --focus-ring: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-focus);
+
+  /* Sizes */
+  --touch-target: 44px;
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 32px;
+  --header-height: 60px;
+  --panel-width: 320px;
+  --detail-width: 380px;
+  --sheet-max-height: 72dvh;
+
+  /* Layout of the map page (floating controls over the full-screen map) */
+  --brand-card-width: 24rem;
+  --logo-height: 28px;
+  --search-width: 26rem;
+  --filterbar-top: 8.75rem;
+  --filters-panel-top: calc(var(--filterbar-top) + var(--touch-target) + var(--space-4));
+  --panel-top: 5.25rem;
+  --phone-bar-height: calc(var(--touch-target) + var(--space-4));
+  --controls-bottom: var(--space-6);
+  --legend-reserve: 12rem;
+  --legend-text-width: 15rem;
+  --toast-top: 9.5rem;
+  --state-card-width: 26rem;
+  --dialog-width: 40rem;
+  --dialog-max-height: 85dvh;
+  --trust-max-width: 46rem;
+  --letter-spacing-caps: 0.04em;
+  --hover-scale: 1.08;
+  --reading-width: 44rem;
+
+  /* Motion: subtle; switched off when the user asks for reduced motion. */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 900ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Layers */
+  --z-map-ui: 800;
+  --z-panel: 900;
+  --z-sheet: 1000;
+}
+
+/* Phone: below 768px */
+@media (max-width: 767px) {
+  :root {
+    --logo-height: 22px;
+    --controls-bottom: calc(var(--space-4) + var(--touch-target) + var(--space-3));
+    --toast-top: 11rem;
+    --sheet-max-height: 58dvh;
+    --legend-reserve: 0rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+  }
+}

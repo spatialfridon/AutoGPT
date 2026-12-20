@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Mock-up of the FUTURE subscription panel. Not built, not live. The live
+       page shows the "Coming soon" panel instead (capf-map.html?view=soon). -->
+  <base href="../../../site/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mock-up: future alert subscription (not live)</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../docs/design/mockups/mock.css">
+  <style>
+    body { overflow: auto; height: auto; min-height: 100dvh; display: grid; place-items: center; padding: var(--space-6) var(--space-4); }
+    .future { width: min(var(--detail-width), 100%); }
+    .future .panel-body { overflow: visible; }
+    .step { margin-bottom: var(--space-5); }
+    .step-title { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-md); margin-bottom: var(--space-2); }
+    .step-num { display: inline-grid; place-items: center; width: var(--icon-lg); height: var(--icon-lg); border-radius: var(--radius-pill); background: var(--color-surface-3); font-size: var(--text-sm); font-weight: var(--weight-bold); }
+    .option { display: flex; align-items: center; gap: var(--space-3); min-height: var(--touch-target); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-2); border: var(--border-width) solid var(--color-border-strong); border-radius: var(--radius-md); background: var(--color-surface-2); font-size: var(--text-sm); }
+    .option.on { border-color: var(--color-accent); box-shadow: inset 0 0 0 var(--border-width) var(--color-accent); }
+    .option .icon:not([class*="sev-text"]) { color: var(--color-text-muted); }
+    .option.on .icon:not([class*="sev-text"]) { color: var(--color-accent); }
+    .option small { display: block; color: var(--color-text-muted); }
+    .field { display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch-target); padding: 0 var(--space-3); border: var(--border-width) solid var(--color-accent); border-radius: var(--radius-md); background: var(--color-surface-2); }
+    .future-note { margin-bottom: var(--space-4); padding: var(--space-2) var(--space-3); border: var(--border-width) dashed var(--color-warning); border-radius: var(--radius-md); color: var(--color-warning); font-size: var(--text-sm); }
+    .hint { color: var(--color-text-muted); font-size: var(--text-xs); margin-top: var(--space-2); }
+  </style>
+</head>
+<body>
+  <p class="mock-ribbon mock-ribbon-top">Future design · not live · nothing here works yet</p>
+  <section class="future card" aria-labelledby="f-title">
+    <div class="panel-head">
+      <h2 id="f-title">Get alerts for my city</h2>
+      <span class="icon-btn" aria-hidden="true"><svg class="icon icon-md"><use href="assets/icons/sprite.svg#i-x"></use></svg></span>
+    </div>
+    <div class="panel-body">
+      <p class="future-note">Future version. Today the button opens the "Coming soon" panel and collects nothing.</p>
+
+      <div class="step">
+        <h3 class="step-title"><span class="step-num">1</span>Choose a city</h3>
+        <div class="field"><svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-search"></use></svg>Tbilisi, Georgia</div>
+        <p class="hint">Alerts whose area covers this city.</p>
+      </div>
+
+      <div class="step">
+        <h3 class="step-title"><span class="step-num">2</span>Choose how to get them</h3>
+        <div class="option on"><svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-smartphone"></use></svg><span>Notification on this device<small>From your browser, no account needed</small></span></div>
+        <div class="option"><svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-mail"></use></svg><span>Email<small>One message per new alert</small></span></div>
+        <div class="option"><svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-rss"></use></svg><span>Feed for your own app<small>An RSS or CAP link for this city</small></span></div>
+      </div>
+
+      <div class="step">
+        <h3 class="step-title"><span class="step-num">3</span>Choose a severity level</h3>
+        <div class="option on"><svg class="icon icon-md sev-text-Severe" aria-hidden="true"><use href="assets/icons/sprite.svg#i-triangle-alert"></use></svg><span>Severe and Extreme only</span></div>
+        <div class="option"><svg class="icon icon-md sev-text-Moderate" aria-hidden="true"><use href="assets/icons/sprite.svg#i-circle-alert"></use></svg><span>Moderate and above</span></div>
+        <div class="option"><svg class="icon icon-md sev-text-Minor" aria-hidden="true"><use href="assets/icons/sprite.svg#i-info"></use></svg><span>All alerts</span></div>
+      </div>
+
+      <p class="note">capF would still not be an official warning service. Your national authority's own alerts come first.</p>
+    </div>
+    <div class="panel-foot">
+      <span class="btn btn-primary is-disabled" aria-disabled="true">Start alerts for Tbilisi</span>
+    </div>
+  </section>
+</body>
+</html>

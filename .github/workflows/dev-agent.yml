@@ -7,11 +7,13 @@ on:
 
 jobs:
   implement:
-    # Tickets for other roles are handled by devops-agent.yml (label devops) or
-    # the QA ticket workflow (label qa-check, added with AGPT-5).
+    # Tickets for other roles are handled by devops-agent.yml (label devops),
+    # designer-agent.yml (label design) or the QA ticket workflow (label
+    # qa-check, added with AGPT-5).
     if: >-
       github.event_name == 'repository_dispatch' &&
       !contains(github.event.client_payload.labels, 'devops') &&
+      !contains(github.event.client_payload.labels, 'design') &&
       !contains(github.event.client_payload.labels, 'qa-check')
     runs-on: ubuntu-latest
     permissions:
@@ -94,8 +96,9 @@ jobs:
           allowed_bots: "claude"
           prompt: |
             Act as the developer agent defined in .claude/agents/developer.md.
-            Pull request #${{ github.event.pull_request.number }} was sent back by review or QA.
-            Read every review comment, QA comment and failing check on it with gh.
+            Pull request #${{ github.event.pull_request.number }} was sent back by review, design review or QA.
+            Read every review comment, design review, QA comment and failing check on it with gh.
+            For design fixes, build from docs/design/ and use only the tokens in site/tokens.css.
             Fix the application code, run the tests, and push to the same branch.
           claude_args: |
             --model opus

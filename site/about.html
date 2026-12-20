@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>About and sources · capF</title>
+  <meta name="description" content="Where capF's alerts come from, how often they update, and what the map cannot show.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="about.css">
+</head>
+<body class="page">
+  <header class="page-header">
+    <a class="brand" href="./"><img src="assets/brand/capf-logo.svg" alt="capF" width="89" height="28"></a>
+    <a class="btn btn-secondary" href="./">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-chevron-left"></use></svg>
+      Back to the map
+    </a>
+  </header>
+
+  <main class="page-main">
+    <h1>About and sources</h1>
+    <p class="lead">capF shows official alerts from national authorities. It is not an official warning service.
+    Always follow the instructions of your national alerting authority.</p>
+
+    <section>
+      <h2>Where the alerts come from</h2>
+      <p>Every alert on the map is copied from a public CAP (Common Alerting Protocol) feed of an official
+      alerting authority, such as a national weather or civil protection service. The list of feeds comes from
+      <a href="https://www.alert-hub.org/" rel="noopener">Alert-Hub.org</a>, which lists the authorities in the
+      <a href="https://alertingauthority.wmo.int/" rel="noopener">WMO Register of Alerting Authorities</a>.
+      Each alert names its issuing authority and links to the original message.</p>
+    </section>
+
+    <section>
+      <h2>How often it updates</h2>
+      <p>All feeds are read every 30 minutes. The map shows alerts issued in the last 24 hours that have not
+      expired. <span id="last-update">The time of the last update is shown at the top of the map.</span></p>
+    </section>
+
+    <section>
+      <h2>What the map cannot show</h2>
+      <ul class="limits">
+        <li><strong>Countries without a public CAP feed</strong> show no alerts, even when warnings are in force there.</li>
+        <li><strong>Delays.</strong> An alert can reach this map up to about 30 minutes after the authority issued it, or later if a feed is slow.</li>
+        <li><strong>Feeds can fail.</strong> When a feed cannot be read, its alerts are missing until the next update. The list below shows which feeds worked.</li>
+        <li><strong>Language.</strong> When an authority publishes an English version, capF shows it. Otherwise the alert is shown in its original language with a language tag. capF does not translate alerts.</li>
+        <li><strong>Areas.</strong> Some alerts name their area only by a code or a place name. They are shown as a count at the centre of the country.</li>
+        <li><strong>No notifications.</strong> capF does not send warnings to anyone.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Map, search and privacy</h2>
+      <p>Basemap: <a href="https://openfreemap.org/" rel="noopener">OpenFreeMap</a>, &copy; <a href="https://www.openmaptiles.org/" rel="noopener">OpenMapTiles</a>,
+      data &copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a>.
+      Place search: <a href="https://nominatim.org/" rel="noopener">Nominatim</a>, data &copy; OpenStreetMap contributors;
+      only the words you search for are sent to it.</p>
+      <p>capF uses no cookies and no tracking. "Show my location" uses your browser's location only after you allow it,
+      and the position never leaves your browser.</p>
+    </section>
+
+    <section aria-labelledby="feeds-title">
+      <h2 id="feeds-title">Feeds and their status</h2>
+      <p id="feeds-intro" class="muted">Loading the feed list…</p>
+      <ul id="feeds" class="sources"></ul>
+    </section>
+  </main>
+
+  <script src="about.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+/* About and sources page. Uses only tokens from tokens.css. */
+body.page { height: auto; min-height: 100dvh; overflow: auto; }
+.page-header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface-1);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+.page-main { max-width: var(--reading-width); margin: 0 auto; padding: var(--space-6) var(--space-4) var(--space-7); }
+.page-main h1 { font-size: var(--text-2xl); margin-bottom: var(--space-3); }
+.page-main h2 { font-size: var(--text-lg); margin: var(--space-6) 0 var(--space-2); }
+.page-main p { margin-bottom: var(--space-3); color: var(--color-text); }
+.page-main .lead { color: var(--color-text-muted); font-size: var(--text-lg); }
+.page-main .muted { color: var(--color-text-muted); }
+.limits { padding-left: var(--space-5); display: grid; gap: var(--space-2); }
+.sources { list-style: none; padding: 0; margin: var(--space-3) 0 0; font-size: var(--text-sm); }
+.sources li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  border-top: var(--border-width) solid var(--color-border);
+}
+.feed-status { display: inline-flex; align-items: center; gap: var(--space-1); font-variant-numeric: tabular-nums; }
+.feed-status.ok { color: var(--color-good); }
+.feed-status.failed { color: var(--color-critical); }

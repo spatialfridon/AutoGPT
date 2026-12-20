@@ -1,6 +1,6 @@
-# CAP alert map
+# capF: CAP alert map
 
-A simple public web map of every official CAP (Common Alerting Protocol) alert
+capF (working name) is a simple public web map of every official CAP (Common Alerting Protocol) alert
 issued worldwide in the last 24 hours.
 
 **Map: https://spatialfridon.github.io/AutoGPT/**
@@ -34,12 +34,16 @@ GitHub Pages. There is no server, no database and no API key.
   severity: Extreme, Severe, Moderate, Minor, Unknown.
 - Alerts that name their area only by code or text are counted on one marker
   per country, at the country's centre.
-- Filters: severity, hazard type (the CAP `event`) and country.
-- Clicking an alert shows its headline, hazard, severity, urgency, certainty,
-  issue and expiry time, area, issuing authority and links to the original.
-- The header shows the number of alerts, the number of countries and the time
-  of the last update. "All sources and feed status" lists every feed and
-  whether it worked at the last update (`data/status.json`).
+- Filters: severity, hazard type (the CAP `event`) and country. Place search
+  and "locate me" (asks the browser first).
+- Clicking an alert opens one detail panel (a bottom sheet on a phone): hazard,
+  severity, urgency, certainty, issue and expiry time in the visitor's local
+  time, area, issuing authority and links to the original.
+- The header shows the number of active alerts, the number of countries and how
+  fresh the data is. The "About and sources" page lists every feed and whether
+  it worked at the last update (`data/status.json`).
+- Design: dark theme, design tokens in `site/tokens.css`, spec and mock-ups in
+  `docs/design/`.
 
 ## Limits
 
@@ -77,6 +81,7 @@ How the site is built, published and rolled back:
 | `tests/` | All tests, including the checks of the agent pipeline |
 | `run-tests.sh` | The test command used by people, agents and CI |
 | `.github/workflows/` | `pages` (build and publish), `tests`, and the agent workflows (developer, reviewer, QA, DevOps, Jira sync, owner approval) |
+| `docs/design/` | Design system, brand guide, page specs, mock-ups (UI/UX designer agent) |
 | `.claude/`, `CLAUDE.md`, `docs/agents/` | Agent definitions, skills and rules |
 
 ## Branches
@@ -92,9 +97,14 @@ How the site is built, published and rolled back:
 - Alerts: published by each issuing authority; the map shows them unchanged
   and links to the original.
 - Source list: [Alert-Hub.org](https://www.alert-hub.org/) (public domain).
-- Map: [Leaflet](https://leafletjs.com/) (BSD-2-Clause, in `site/vendor/leaflet`)
-  and [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles
-  (© OpenStreetMap contributors, used under the OSM tile usage policy).
+- Map: [MapLibre GL JS](https://maplibre.org/) (BSD-3-Clause, in `site/vendor/maplibre`)
+  with the free [OpenFreeMap](https://openfreemap.org/) "dark" basemap
+  (© OpenMapTiles, data © OpenStreetMap contributors). If it cannot load, the
+  page falls back to [OpenStreetMap](https://www.openstreetmap.org/copyright)
+  tiles (OSM tile usage policy).
+- Place search: [Nominatim](https://nominatim.org/) (OpenStreetMap), one request
+  per search, English results.
+- Icons: [Lucide](https://lucide.dev/) (ISC), in `site/assets/icons`.
 - CAP parsing: [capparselib](https://pypi.org/project/capparselib/) (MPL 1.1),
   feeds: [feedparser](https://pypi.org/project/feedparser/) (BSD-2-Clause).
 - Country centre points: [Natural Earth](https://www.naturalearthdata.com/)
