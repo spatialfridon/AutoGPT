@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <title>Rss Idap</title>
+  <id>http://idap.test/api/rss/cap</id>
+  <updated>2026-12-19T11:30:00Z</updated>
+  <entry>
+    <title>CHUVAS INTENSAS</title>
+    <author><name /></author>
+    <id>204998/2026</id>
+    <updated>2026-12-19T11:00:00Z</updated>
+    <content type="text/xml">
+      <alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+        <identifier>204998/2026</identifier>
+        <sender>CENAD-SEDEC</sender>
+        <sent>2026-12-19T08:00:00-03:00</sent>
+        <status>Actual</status>
+        <msgType>Alert</msgType>
+        <scope>Public</scope>
+        <info>
+          <language>pt-BR</language>
+          <category>Met</category>
+          <event>CHUVAS INTENSAS</event>
+          <urgency>Future</urgency>
+          <severity>Moderate</severity>
+          <certainty>Likely</certainty>
+          <expires>2026-12-20T08:00:00-03:00</expires>
+          <senderName>Defesa Civil</senderName>
+          <headline>Chuvas intensas</headline>
+          <area>
+            <areaDesc>Belo Horizonte - MG</areaDesc>
+            <polygon>-19.9,-44.0 -19.8,-44.0 -19.8,-43.9 -19.9,-43.9 -19.9,-44.0</polygon>
+          </area>
+        </info>
+      </alert>
+    </content>
+  </entry>
+  <entry>
+    <title>ESTIAGEM</title>
+    <id>100001/2026</id>
+    <updated>2026-12-10T11:00:00Z</updated>
+    <content type="text/xml">
+      <alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+        <identifier>100001/2026</identifier>
+        <sender>CENAD-SEDEC</sender>
+        <sent>2026-12-10T08:00:00-03:00</sent>
+        <status>Actual</status>
+        <msgType>Alert</msgType>
+        <scope>Public</scope>
+        <info>
+          <language>pt-BR</language>
+          <category>Met</category>
+          <event>ESTIAGEM</event>
+          <urgency>Future</urgency>
+          <severity>Minor</severity>
+          <certainty>Likely</certainty>
+          <area><areaDesc>Old area</areaDesc></area>
+        </info>
+      </alert>
+    </content>
+  </entry>
+</feed>

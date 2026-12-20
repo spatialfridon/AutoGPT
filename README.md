@@ -49,7 +49,10 @@ GitHub Pages. There is no server, no database and no API key.
 
 - Countries with no CAP feed in the source list are simply empty.
 - A feed that is down or unreadable at update time shows no alerts until the
-  next successful update; it is listed as failed in `data/status.json`.
+  next successful update; it is listed as failed in `data/status.json`. Each
+  feed is tried three times before it counts as failed. A few official feeds
+  (India, the Philippines, Viet Nam) cannot be reached from GitHub's machines;
+  see `docs/research/cap-landscape.md`.
 - Only `Actual`, `Public` alerts are shown. Test messages, cancellations and
   alerts replaced by a later update are left out. When an authority publishes
   the same alert in several languages, the English copy is shown.
