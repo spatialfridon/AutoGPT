@@ -303,9 +303,10 @@ button:disabled, input:disabled, select:disabled, .is-disabled {
 .trust-line {
   position: absolute;
   left: 50%;
-  bottom: var(--space-4);
   transform: translateX(-50%);
   z-index: var(--z-map-ui);
+  /* One row above the map credits, so it never covers them. */
+  bottom: var(--space-7);
   max-width: min(var(--trust-max-width), calc(100% - 2 * var(--space-4) - 2 * var(--legend-reserve)));
   padding: var(--space-1) var(--space-4);
   border-radius: var(--radius-pill);
@@ -723,7 +724,8 @@ button:disabled, input:disabled, select:disabled, .is-disabled {
   color: var(--color-text-muted);
   font-size: var(--text-xs);
 }
-.maplibregl-ctrl-attrib a { color: var(--color-text-muted); }
+.maplibregl-ctrl-attrib a,
+.maplibregl-ctrl-attrib-inner { color: var(--color-text-muted); }
 .maplibregl-ctrl-attrib-button { filter: invert(1); }
 .maplibregl-canvas:focus-visible { box-shadow: inset var(--focus-ring); }
 
