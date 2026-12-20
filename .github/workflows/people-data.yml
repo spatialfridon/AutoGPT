@@ -2,7 +2,8 @@ name: people-data
 # Weekly: builds the per-country people files (population, people in need, IPC
 # food security) from HDX HAPI, joined to our regions by admin-1 P-code
 # (python -m cap_alerts.people), and the IDMC displacement events of the last
-# 180 days (python -m cap_alerts.idmc), and keeps them as the "people-data"
+# 180 days (python -m cap_alerts.idmc), and the GLIDE disaster numbers of the
+# last 90 days (python -m cap_alerts.glide), and keeps them as the "people-data"
 # artifact.
 # The pages build copies the newest successful artifact into data/people/
 # (scripts/get-people-data.sh). No commits, no server.
@@ -42,6 +43,11 @@ jobs:
         # is logged and the artifact is still uploaded.
         continue-on-error: true
         run: python -m cap_alerts.idmc --out people/idmc.json
+      - name: Fetch GLIDE disaster numbers
+        # One request. A failure must not lose the other files.
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python -m cap_alerts.glide --out people/glide.json
       - name: Summary
         run: |
           python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"

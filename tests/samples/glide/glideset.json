@@ -1,0 +1,73 @@
+{
+ "glideset": [
+  {
+   "Modified": "2026-12-19 00:00",
+   "year": 2026,
+   "latitude": 0.5,
+   "source": "GDACS",
+   "number": "2026-000221",
+   "glidenumber": "EQ-2026-000221-TST",
+   "magnitude": "5.8",
+   "event": "EQ",
+   "day": 19,
+   "longitude": 0.5,
+   "docid": 23975,
+   "month": 12,
+   "geocode": "TST",
+   "location": "Testland",
+   "duration": 1,
+   "status": "A",
+   "killed": "7",
+   "injured": "3",
+   "affected": "1000",
+   "homeless": "200",
+   "destroyedhouses": "33",
+   "comments": "News text that must not be copied"
+  },
+  {
+   "Modified": "2026-11-02 00:00",
+   "year": 2026,
+   "number": "2026-000180",
+   "glidenumber": "",
+   "event": "FL",
+   "day": 1,
+   "docid": 23900,
+   "month": 11,
+   "geocode": "XXX",
+   "location": "Nowhere province",
+   "duration": 5,
+   "magnitude": ""
+  },
+  {
+   "Modified": "2026-01-02 00:00",
+   "year": 2026,
+   "number": "2026-000001",
+   "glidenumber": "DR-2026-000001-TST",
+   "event": "DR",
+   "day": 1,
+   "docid": 1,
+   "month": 1,
+   "geocode": "TST",
+   "location": "Old drought"
+  },
+  {
+   "Modified": "2026-12-19 00:00",
+   "year": 2026,
+   "number": "2026-000221",
+   "glidenumber": "EQ-2026-000221-TST",
+   "event": "EQ",
+   "day": 19,
+   "docid": 23975,
+   "month": 12,
+   "geocode": "TST",
+   "location": "Duplicate"
+  },
+  {
+   "year": "bad",
+   "number": "x",
+   "event": "FL",
+   "geocode": "TST"
+  },
+  "not a record"
+ ]
+}

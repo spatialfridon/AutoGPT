@@ -29,7 +29,7 @@ import feedparser
 import requests
 from lxml import etree
 
-from . import DEFAULT_SOURCE_LIST, USER_AGENT, gdacs, idmc
+from . import DEFAULT_SOURCE_LIST, USER_AGENT, gdacs, glide, idmc
 from .cap import alert_to_feature, iso, parse_cap, parse_time
 from .people import status_block as people_status
 from .regions import (
@@ -626,6 +626,7 @@ def build(
     # build; listed here so every source shows in one status file.
     status["people"] = people_status(out_dir / "people")
     status["idmc"] = idmc.status_block(out_dir / "people" / "idmc.json")
+    status["glide"] = glide.status_block(out_dir / "people" / "glide.json")
     # GDACS automatic alerts: one feed request per build, own file.
     status["gdacs"] = gdacs.build(out_dir, get, now, pcodes=pcodes)
     pcode_of = pcodes["regions"]
