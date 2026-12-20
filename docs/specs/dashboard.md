@@ -26,7 +26,7 @@ phase still apply: [00-rules.md](00-rules.md). This plan feeds Phase 4
 | CAP alerts | 2,125 alerts, 52 countries | 46 regions shaded (11 Severe, 35 Moderate) | Mostly Portugal, Australia, Croatia, Bosnia, France, Italy, Greece, Slovakia, Belgium |
 | HDX HAPI people data | 81 countries, 1,184 region ids | 72% of HAPI areas joined | Population 1,055 areas, people in need 106, IPC 445 |
 | GDACS events | 267 (248 wildfires, 10 floods, 8 earthquakes, 1 drought) | 97% | 265 Green, 2 Orange, 0 Red |
-| IDMC displacement | see the Sprint 3 report | point in region, same country only | Weekly, preliminary estimates |
+| IDMC displacement | 3,445 events in 180 days, 79 countries (2,250 disaster, 1,195 conflict) | 94% | Weekly, preliminary estimates; a full run took about 35 minutes from a test machine |
 
 ### The overlap is the finding
 
@@ -42,6 +42,8 @@ phase still apply: [00-rules.md](00-rules.md). This plan feeds Phase 4
   15.8 million). But 108 of those 110 are Green, and almost all are wildfire
   hot spots. Only 2 Orange events land in such regions (an earthquake in
   Van, Türkiye, and a drought in Vietnam).
+- IDMC displacement events fall in none of the 46 CAP-alerted regions, and in
+  the two GDACS Orange regions only 3 events (705 people) appear.
 
 So a headline built from official alerts alone would read "0 people in need
 under a severe warning" on most days. That is true, and it is the honest
@@ -87,6 +89,7 @@ One static page, `site/today.html`, built from one file,
 | HAPI people in need only in 106 areas | Many hotspots show "no data" | Show "no data"; do not estimate |
 | GDACS wildfires are mostly Green | Noise in the second line | Count Orange and Red only; list Green as a number |
 | FEWS NET deferred (API limit) | No food-security outlook | Revisit when the API allows paging |
+| IDMC run time | The weekly job stops after 25 minutes; a full run took about 35 minutes from a test machine, so some countries may be missing in a week | Spread the countries over two weekly runs, or keep last week's file for countries not fetched |
 | Pages build time | Extra join step | The join runs on files already in the build; expect a few seconds |
 
 ## Machine checks (for the build tickets)
