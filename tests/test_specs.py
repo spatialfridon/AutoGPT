@@ -16,7 +16,17 @@ def stories(text):
 
 def test_rules_and_five_phase_files_exist():
     names = sorted(p.name for p in SPECS.glob("*.md"))
-    assert names == ["00-rules.md"] + [f"phase-{n}.md" for n in range(1, 6)]
+    phases = [f"phase-{n}.md" for n in range(1, 6)]
+    # dashboard.md is the plan for the next sprint, not a phase file.
+    assert names == ["00-rules.md", "dashboard.md"] + phases
+
+
+def test_dashboard_plan_is_a_plan_with_machine_checks():
+    text = (SPECS / "dashboard.md").read_text(encoding="utf-8")
+    assert "plan only, nothing built" in text
+    assert "## Machine checks" in text
+    # Official warnings and automatic GDACS events are never added together.
+    assert "never added together" in text
 
 
 def test_every_story_has_a_machine_check():
