@@ -1,8 +1,16 @@
 name: pages
 # Builds the CAP alert map (fetch all feeds + copy the page) and publishes it
 # with GitHub Pages.
-# - pull requests: build only (staging check, nothing is published)
-# - master: build and publish on every push, every 30 minutes and on demand
+# - pull requests: build only (staging check) and keep the built site as the
+#   "preview-site" artifact
+# - master: build and publish on every push, every 30 minutes, on demand and
+#   after every successful pull request build. Each publish also adds the
+#   newest preview of every open pull request under /preview/pr-<number>/
+#   (scripts/add-previews.sh) and links it in a comment on the pull request.
+#   Only same-repository pull requests by the owner, members or collaborators
+#   get a preview, because a preview's scripts run on the live site's address.
+#   The publishing jobs never run code from a pull request; they only copy its
+#   built files.
 on:
   pull_request:
     branches: [develop, master]
@@ -11,6 +19,11 @@ on:
   schedule:
     - cron: "7,37 * * * *"
   workflow_dispatch:
+  # Runs from master's copy of this file after a pull request build, so the
+  # new preview goes live. Runs started this way never trigger another one.
+  workflow_run:
+    workflows: [pages]
+    types: [completed]
 
 permissions:
   contents: read
@@ -21,8 +34,18 @@ concurrency:
 
 jobs:
   build-site:
+    if: >-
+      github.event_name != 'workflow_run'
+      || (github.event.workflow_run.event == 'pull_request'
+          && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      previews: ${{ steps.previews.outputs.previews }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -35,6 +58,21 @@ jobs:
         run: scripts/build-site.sh _site
       - name: Data report
         run: python scripts/data-report.py _site/data | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Keep the built site as this pull request's preview
+        if: >-
+          github.event_name == 'pull_request'
+          && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-site
+          path: _site
+          retention-days: 14
+      - name: Add previews of open pull requests
+        id: previews
+        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/add-previews.sh _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
@@ -46,9 +84,41 @@ jobs:
     permissions:
       pages: write
       id-token: write
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  preview-links:
+    # Posts the preview address once on each pull request that has a preview.
+    if: needs.build-site.outputs.previews != ''
+    needs: [build-site, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PREVIEWS: ${{ needs.build-site.outputs.previews }}
+      PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+    steps:
+      - name: Comment the preview address
+        run: |
+          set -euo pipefail
+          base="${PAGE_URL%/}"
+          for pr in $PREVIEWS; do
+            marker="<!-- capf-preview -->"
+            bodies=$(gh api --paginate "repos/$REPO/issues/$pr/comments?per_page=100" --jq '.[].body')
+            if grep -qF "$marker" <<<"$bodies"; then
+              continue
+            fi
+            gh api -X POST "repos/$REPO/issues/$pr/comments" -f body="$marker
+          Preview of this pull request: $base/preview/pr-$pr/
+
+          It is updated a few minutes after every successful build of this pull request and removed when the pull request closes."
+          done
