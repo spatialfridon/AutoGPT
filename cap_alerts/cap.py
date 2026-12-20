@@ -13,6 +13,7 @@ from capparselib.parsers import CAPParser
 from dateutil import parser as dateparser
 from lxml import objectify
 
+from .regions import RegionIndex, default_index
 from .sources import Source
 
 SEVERITIES = ("Extreme", "Severe", "Moderate", "Minor", "Unknown")
@@ -111,6 +112,32 @@ def area_geometry(areas) -> dict | None:
     return {"type": "MultiPolygon", "coordinates": rings}
 
 
+def single_area_geometry(area: dict) -> dict | None:
+    """The polygons and circles of one CAP area, or None."""
+    return area_geometry([area])
+
+
+def cap_areas(info: dict) -> list[dict]:
+    """Name, geocodes and shape of every CAP area of an info block."""
+    areas = []
+    for area in info.get("cap_area") or []:
+        geometry = single_area_geometry(area)
+        geocodes = [
+            {"name": _text(g.get("valueName")), "value": _text(g.get("value"))}
+            for g in area.get("geocodes") or []
+            if _text(g.get("value"))
+        ]
+        areas.append(
+            {
+                "name": _text(area.get("area_description")),
+                "geocodes": geocodes,
+                "has_shape": geometry is not None,
+                "geometry": geometry,
+            }
+        )
+    return areas
+
+
 def _pick_info(infos: list[dict], preferred: str = "en") -> dict:
     for info in infos:
         if _text(info.get("cap_language")).lower().startswith(preferred):
@@ -154,7 +181,11 @@ def parse_cap(xml: str) -> list[dict]:
 
 
 def alert_to_feature(
-    alert: dict, source: Source, link: str, country_points: dict
+    alert: dict,
+    source: Source,
+    link: str,
+    country_points: dict,
+    index: RegionIndex | None = None,
 ) -> dict | None:
     """One CAP alert -> GeoJSON feature, or None when it must not be shown."""
     if _text(alert.get("cap_status")) != "Actual":
@@ -184,6 +215,27 @@ def alert_to_feature(
             return None
         geometry = {"type": "Point", "coordinates": [point["lon"], point["lat"]]}
 
+    index = index or default_index()
+    areas = []
+    for area in cap_areas(info):
+        placed = index.place(source.country_code, area)
+        areas.append(
+            {
+                "name": area["name"],
+                "geocodes": area["geocodes"],
+                "match": placed["match"],
+                "region_ids": placed["region_ids"],
+                "_geometry": area["geometry"],
+            }
+        )
+    matches = {a["match"] for a in areas}
+    if "outline" in matches:
+        placement = "outline"
+    elif matches & {"code", "name"}:
+        placement = "region"
+    else:
+        placement = "none"
+
     area_desc = "; ".join(
         _text(a.get("area_description"))
         for a in info.get("cap_area") or []
@@ -205,6 +257,8 @@ def alert_to_feature(
         "expires": iso(max(expires)) if expires else None,
         "area": area_desc,
         "area_shape": area_shape,
+        "areas": areas,
+        "placement": placement,
         "description": _text(info.get("cap_description"))[:2000],
         "instruction": _text(info.get("cap_instruction"))[:1000],
         "language": _text(info.get("cap_language")),

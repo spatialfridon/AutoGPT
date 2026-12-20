@@ -179,6 +179,23 @@ each one. Names are the CSS classes the code uses.
   readable on top of them. Fill opacity 0.28 so the basemap labels stay readable under alert
   areas; the selected area goes to 0.5 with a thicker line.
 - Every map has a legend that explains colour, icon and line weight.
+- Map sizes are tokens too (`site/tokens.css`, read in `app.js` with `num()`),
+  never literals in the code:
+
+  | Token | Value | Use |
+  |---|---|---|
+  | `--map-stripe-width` | 3 | Stripe line in the striped fill (alert somewhere in this country) |
+  | `--map-chip-radius` | 12 | Neutral count chip on a place |
+  | `--map-chip-border` | 1 | Chip border, in `--color-border-strong` |
+  | `--map-chip-text-size` | 12 | Alert count in the chip |
+  | `--map-line-country` | 1 | Country border at world zoom |
+
+- A striped country gets the `count-chip-pin` chip: the Lucide map-pin glyph
+  before the count, so "somewhere in this country" reads differently from a
+  matched region's plain `count-chip`, even with one alert.
+- Long CAP area text: the place title is clamped to 2 lines (`.place-title-long`,
+  over 60 characters, `--text-lg`); the full text is shown once in the alert as a
+  muted `.where` line with the map-pin icon, after the badge, headline and expiry.
 
 ## Writing
 

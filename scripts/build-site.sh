@@ -9,6 +9,9 @@ out="${1:-_site}"
 shift || true
 mkdir -p "$out"
 cp -R site/. "$out/"
+# Version the page's own .css and .js links, so a release never mixes cached
+# old files with the new page.
+python scripts/stamp-assets.py "$out" "$(git rev-parse --short HEAD 2>/dev/null || date +%s)"
 python -m cap_alerts.fetch --out "$out/data" "$@"
 # The fetcher must always produce both files, even when every feed failed.
 test -s "$out/data/alerts.geojson"
