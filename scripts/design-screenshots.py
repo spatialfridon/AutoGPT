@@ -12,7 +12,8 @@ Usage:
       The HTML mock-ups and the logo sheet, served from the repository root.
 
 Needs: pip install playwright && python -m playwright install --with-deps chromium
-Set CHROMIUM_PATH to use an already installed Chromium.
+Set CHROMIUM_PATH to use an already installed Chromium. Set MOCKUPS_ONLY to a
+name prefix (for example "areas") to render only those mock-ups.
 Exits non-zero if a page fails to load or shows a JavaScript error.
 """
 
@@ -56,6 +57,15 @@ MOCKUPS = [
     ("error", "docs/design/mockups/capf-map.html?view=error"),
     ("about", "docs/design/mockups/about.html"),
     ("subscribe-future", "docs/design/mockups/subscribe-future.html"),
+    # Alert areas: a click selects a place; region shading replaces count circles.
+    ("areas-world", "docs/design/mockups/areas.html?view=world"),
+    ("areas-country", "docs/design/mockups/areas.html?view=country"),
+    ("areas-one-alert", "docs/design/mockups/areas.html?view=one"),
+    ("areas-three-alerts", "docs/design/mockups/areas.html?view=three"),
+    ("areas-alert-detail", "docs/design/mockups/areas.html?view=detail"),
+    ("areas-other-areas", "docs/design/mockups/areas.html?view=others"),
+    ("areas-striped-country", "docs/design/mockups/areas.html?view=striped"),
+    ("areas-loading", "docs/design/mockups/areas.html?view=loading"),
 ]
 
 
@@ -142,12 +152,18 @@ def main() -> int:
                 shoot(browser, base + "about.html", out, viewport, None, False, errors)
                 shots.append(out.name)
             else:
+                only = os.environ.get("MOCKUPS_ONLY", "")
                 for name, path in MOCKUPS:
+                    if only and not name.startswith(only):
+                        continue
                     out = out_dir / f"{size}-{name}.png"
-                    is_map = "capf-map.html" in path and "view=loading" not in path
+                    is_map = path.split("?")[0].endswith(
+                        ("capf-map.html", "areas.html")
+                    )
+                    is_map = is_map and "view=loading" not in path
                     shoot(browser, base + path, out, viewport, None, is_map, errors)
                     shots.append(out.name)
-        if mode == "mockups":
+        if mode == "mockups" and not os.environ.get("MOCKUPS_ONLY"):
             out = out_dir.parent.parent / "brand" / "logo-sheet.png"
             shoot(
                 browser,
