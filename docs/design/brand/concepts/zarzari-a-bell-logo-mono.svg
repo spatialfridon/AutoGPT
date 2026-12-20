@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 48" role="img" aria-label="Zarzari">
+<!-- Zarzari logo concept, drawn in code. Not the mark of any warning authority. -->
+<title>Zarzari</title>
+<g fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"><path d="M14 33 V23 A10 10 0 0 1 34 23 V33 L37 37 H11 Z"/><path d="M24 9 V13"/></g><circle cx="24" cy="42" r="3" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M39 13 A13 13 0 0 1 43 23"/><path d="M9 13 A13 13 0 0 0 5 23"/></g><g fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"><path d="M60 19 H74 L60 37 H74"/><circle cx="90" cy="28" r="9"/><path d="M99 19 V37"/><path d="M106 37 V19 M106 28 A9 9 0 0 1 115 19"/><path d="M122 19 H136 L122 37 H136"/><circle cx="152" cy="28" r="9"/><path d="M161 19 V37"/><path d="M168 37 V19 M168 28 A9 9 0 0 1 177 19"/><path d="M184 19 V37"/></g><circle cx="184" cy="10.5" r="2.75" fill="currentColor"/>
+</svg>
