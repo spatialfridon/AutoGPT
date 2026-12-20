@@ -10,13 +10,13 @@ spec = importlib.util.spec_from_file_location(
 mark_preview = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mark_preview)
 
-PAGE = "<!doctype html><html><head><title>capF</title></head><body class=x><p>Hi</p></body></html>"
+PAGE = "<!doctype html><html><head><title>Zarzari</title></head><body class=x><p>Hi</p></body></html>"
 
 
 def test_adds_noindex_and_banner():
     out = mark_preview.mark_html(PAGE, 31)
     assert '<head><meta name="robots" content="noindex">' in out
-    assert "Preview of pull request #31. Not the live capF site." in out
+    assert "Preview of pull request #31. Not the live Zarzari site." in out
     assert out.index("capf-preview-banner") > out.index("<body class=x>")
 
 

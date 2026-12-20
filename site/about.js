@@ -1,7 +1,7 @@
 /* About and sources page: lists the feeds from data/status.json. */
 (function () {
   "use strict";
-  var CFG = window.CAPF_CONFIG || {};
+  var CFG = window.ZARZARI_CONFIG || {};
   var SPRITE = (CFG.assetBase || "") + "assets/icons/sprite.svg";
   var el = function (id) { return document.getElementById(id); };
 

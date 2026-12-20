@@ -1,6 +1,6 @@
-"""Static checks of the capF map page (no browser, no network).
+"""Static checks of the Zarzari map page (no browser, no network).
 
-Originally AGPT-31 (Leaflet map); rewritten for the capF redesign (MapLibre GL,
+Originally AGPT-31 (Leaflet map); rewritten for the Zarzari redesign (MapLibre GL,
 OpenFreeMap dark basemap, design tokens).
 """
 
@@ -94,7 +94,7 @@ def test_page_works_on_a_phone():
 
 def test_trust_line_and_about_page():
     line = (
-        "capF shows official alerts from national authorities. "
+        "Zarzari shows official alerts from national authorities. "
         "It is not an official warning service."
     )
     assert line in HTML

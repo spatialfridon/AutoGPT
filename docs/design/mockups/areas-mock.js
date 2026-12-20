@@ -191,7 +191,7 @@
         paint: { "fill-pattern": ["concat", "stripe-", ["get", "stripe"]] } },
       { id: "stripe-line", type: "line", source: "countries", minzoom: Z, filter: ["has", "stripe"],
         paint: { "line-color": sevExpr("stripe"), "line-width": num("--map-line-region"), "line-opacity": 0.7 } },
-      // Regions matched by capF: flat fill, dashed border (approximate).
+      // Regions matched by Zarzari: flat fill, dashed border (approximate).
       { id: "region-fill", type: "fill", source: "regions", minzoom: Z,
         paint: { "fill-color": sevExpr("sev"), "fill-opacity": ["case",
           ["boolean", ["feature-state", "hover"], false], num("--map-region-fill-opacity-hover"),
@@ -340,8 +340,8 @@
     var how = a ? a.match : place.approx;
     if (how === "outline") return "";
     return '<p class="match-note">' + icon("info") + "<span>" + (how === "name"
-      ? "Matched by capF from the place name in the alert. The border is approximate."
-      : "Matched by capF from the region code in the alert. The border is approximate.") + "</span></p>";
+      ? "Matched by Zarzari from the place name in the alert. The border is approximate."
+      : "Matched by Zarzari from the region code in the alert. The border is approximate.") + "</span></p>";
   }
 
   function rowHtml(a, place) {

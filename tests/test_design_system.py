@@ -1,4 +1,4 @@
-"""Checks for the capF design system: tokens, contrast, brand files, honesty."""
+"""Checks for the Zarzari design system: tokens, contrast, brand files, honesty."""
 
 import re
 from pathlib import Path
@@ -88,11 +88,11 @@ def test_reduced_motion_respected():
 @pytest.mark.parametrize(
     "name",
     [
-        "capf-logo.svg",
-        "capf-logo-mono.svg",
-        "capf-symbol.svg",
-        "capf-symbol-mono.svg",
-        "capf-symbol-small.svg",
+        "zarzari-logo.svg",
+        "zarzari-logo-mono.svg",
+        "zarzari-symbol.svg",
+        "zarzari-symbol-mono.svg",
+        "zarzari-symbol-small.svg",
         "social-card.png",
     ],
 )

@@ -1,4 +1,4 @@
-# Developer handoff: capF map page
+# Developer handoff: Zarzari map page
 
 For the developer building AGPT-35, AGPT-39 and AGPT-40. Read
 [capf-map.md](capf-map.md) first; the mock-ups in [mockups/](mockups/README.md)
@@ -102,7 +102,7 @@ Map layers, colours and sizes come from the tokens added for AGPT-41:
 2. The severity scale, its icons (Extreme octagon-alert, Severe
    triangle-alert, Moderate circle-alert, Minor info, Unknown circle-help) and
    its line weights. Severity is never shown by colour alone.
-3. The trust line text: "capF shows official alerts from national
+3. The trust line text: "Zarzari shows official alerts from national
    authorities. It is not an official warning service."
 4. The "Coming soon" text and the rule: no form fields, nothing collected, no
    wording that suggests a subscription.

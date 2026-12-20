@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <!-- capF logo sheet: every logo file in use. Rendered to docs/design/brand/logo-sheet.png. -->
+  <!-- Zarzari logo sheet: every logo file in use. Rendered to docs/design/brand/logo-sheet.png. -->
   <base href="../../../site/">
-  <title>capF logo sheet</title>
+  <title>Zarzari logo sheet</title>
   <link rel="stylesheet" href="tokens.css">
   <style>
     body { margin: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); padding: var(--space-6); }
@@ -13,36 +13,36 @@
     .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
     .tile { border: var(--border-width) solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
     .tile.dark { background: var(--color-surface-1); }
-    .tile.light { background: var(--color-text); color: var(--color-bg); }
-    .tile.accent { background: var(--color-accent); color: var(--color-bg); }
+    .tile.light { background: #ffffff; color: var(--color-bg); }
+    .tile.brand { background: var(--color-brand); color: var(--color-bg); }
     .stage { flex: 1; display: flex; align-items: center; justify-content: center; gap: var(--space-5); min-height: 9rem; }
     .label { font-size: var(--text-xs); color: var(--color-text-muted); }
-    .light .label, .accent .label { color: var(--color-bg); }
+    .light .label, .brand .label { color: var(--color-bg); }
     .clear { position: relative; outline: var(--border-width) dashed var(--color-border-strong); outline-offset: 0.75rem; }
     .tab { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md) var(--radius-md) 0 0; background: var(--color-surface-3); font-size: var(--text-sm); }
     .tab img { width: 16px; height: 16px; }
     .header-demo { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-2); font-size: var(--text-xs); color: var(--color-text-muted); }
-    .mono svg { width: 180px; color: currentColor; }
+    .mono svg { width: 200px; color: currentColor; }
     .sizes { align-items: flex-end; }
   </style>
 </head>
 <body>
-  <h1>capF logo</h1>
-  <p class="sub">Symbol: a ring (the world) with an alert spreading from one point. Drawn in code, SVG. Not the mark of any warning authority.</p>
+  <h1>Zarzari logo</h1>
+  <p class="sub">Symbol: a bell in profile as one open line, with the person (and clapper) under it. Drawn in code, SVG. Not the mark of any warning authority.</p>
   <div class="grid">
-    <div class="tile dark"><div class="stage"><img class="clear" src="assets/brand/capf-logo.svg" alt="capF logo" style="height:64px"></div><span class="label">Primary logo on dark · capf-logo.svg · dashed line = clear space (half the symbol height)</span></div>
-    <div class="tile dark"><div class="stage"><img src="assets/brand/capf-symbol.svg" alt="capF symbol" style="height:96px"></div><span class="label">Symbol only · capf-symbol.svg</span></div>
-    <div class="tile dark"><div class="stage sizes"><img src="assets/brand/capf-symbol-small.svg" alt="" style="height:48px"><img src="assets/brand/capf-symbol-small.svg" alt="" style="height:32px"><img src="favicon.svg" alt="" style="height:24px"><img src="favicon.svg" alt="" style="height:16px"></div><span class="label">Small sizes · capf-symbol-small.svg and favicon.svg (48, 32, 24, 16 px)</span></div>
-    <div class="tile light"><div class="stage mono" id="mono-light"></div><span class="label">One colour on light · capf-logo-mono.svg (currentColor)</span></div>
-    <div class="tile accent"><div class="stage mono" id="mono-accent"></div><span class="label">One colour on the accent · capf-logo-mono.svg</span></div>
+    <div class="tile dark"><div class="stage"><img class="clear" src="assets/brand/zarzari-logo.svg" alt="Zarzari logo" style="height:64px"></div><span class="label">Primary logo on dark · zarzari-logo.svg · dashed line = clear space (half the symbol height)</span></div>
+    <div class="tile dark"><div class="stage"><img src="assets/brand/zarzari-symbol.svg" alt="Zarzari symbol" style="height:96px"></div><span class="label">Symbol only · zarzari-symbol.svg</span></div>
+    <div class="tile dark"><div class="stage sizes"><img src="assets/brand/zarzari-symbol-small.svg" alt="" style="height:48px"><img src="assets/brand/zarzari-symbol-small.svg" alt="" style="height:32px"><img src="favicon.svg" alt="" style="height:24px"><img src="favicon.svg" alt="" style="height:16px"></div><span class="label">Small sizes · zarzari-symbol-small.svg and favicon.svg (48, 32, 24, 16 px)</span></div>
+    <div class="tile light"><div class="stage mono" id="mono-light"></div><span class="label">One colour on light · zarzari-logo-mono.svg (currentColor)</span></div>
+    <div class="tile brand"><div class="stage mono" id="mono-brand"></div><span class="label">One colour on the brand violet · zarzari-logo-mono.svg</span></div>
     <div class="tile dark"><div class="stage mono" id="mono-dark" style="color: var(--color-text)"></div><span class="label">One colour on dark (print, embroidery, stamps)</span></div>
-    <div class="tile dark"><div class="stage"><span class="tab"><img src="favicon.svg" alt="">capF: official alerts…</span></div><span class="label">In use: browser tab</span></div>
-    <div class="tile dark"><div class="stage"><div class="header-demo"><img src="assets/brand/capf-logo.svg" alt="" style="height:28px"><span>20 active alerts · 12 countries</span></div></div><span class="label">In use: page header (28 px desktop, 22 px phone)</span></div>
-    <div class="tile dark"><div class="stage"><img src="assets/brand/social-card.png" alt="Social preview card" style="width:100%; border-radius: var(--radius-md)"></div><span class="label">In use: social preview card · social-card.png (1200 × 630)</span></div>
+    <div class="tile dark"><div class="stage"><span class="tab"><img src="favicon.svg" alt="">Zarzari: official alerts…</span></div><span class="label">In use: browser tab</span></div>
+    <div class="tile dark"><div class="stage"><div class="header-demo"><img src="assets/brand/zarzari-logo.svg" alt="" style="height:28px"><span>20 active alerts · 12 countries</span></div></div><span class="label">In use: page header (28 px desktop, 22 px phone)</span></div>
+    <div class="tile dark"><div class="stage"><img src="assets/brand/social-card.png" alt="Share image" style="width:100%; border-radius: var(--radius-md)"></div><span class="label">In use: share image · social-card.png (1200 × 630)</span></div>
   </div>
   <script>
-    fetch("assets/brand/capf-logo-mono.svg").then(function (r) { return r.text(); }).then(function (svg) {
-      ["mono-light", "mono-accent", "mono-dark"].forEach(function (id) { document.getElementById(id).innerHTML = svg; });
+    fetch("assets/brand/zarzari-logo-mono.svg").then(function (r) { return r.text(); }).then(function (svg) {
+      ["mono-light", "mono-brand", "mono-dark"].forEach(function (id) { document.getElementById(id).innerHTML = svg; });
     });
   </script>
 </body>

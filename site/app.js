@@ -1,5 +1,5 @@
 /*
- * capF map page. Built from docs/design/capf-map.md and docs/design/handoff.md.
+ * Zarzari map page. Built from docs/design/capf-map.md and docs/design/handoff.md.
  * Reads data/alerts.geojson, data/areas.geojson, data/status.json and the static
  * boundaries in boundaries/ (Natural Earth). No API keys, no cookies,
  * no tracking. Colours and sizes come from tokens.css, never from this file.
@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  var CFG = window.CAPF_CONFIG || {};
+  var CFG = window.ZARZARI_CONFIG || {};
   var BASE = CFG.assetBase || "";
   var SPRITE = BASE + "assets/icons/sprite.svg";
   var STYLE_URL = "https://tiles.openfreemap.org/styles/dark";
@@ -438,7 +438,7 @@
       country: f.properties.country, cc: f.properties.country_code, alerts: [f], how: "outline" };
   }
 
-  // A country as a place. By default only the alerts capF could not place on a region
+  // A country as a place. By default only the alerts Zarzari could not place on a region
   // (the striped fill); with all = true every alert in the country (a click at world zoom).
   function countryPlace(cc, all) {
     var list = state.features.filter(function (f) {
@@ -504,7 +504,7 @@
   function matchNote(place, f) {
     if (place.kind === "country" && place.all) return "";
     if (place.kind === "country") {
-      return '<p class="match-note">' + icon("map-pin") + "<span>These alerts do not give an area capF can place. They apply somewhere in " +
+      return '<p class="match-note">' + icon("map-pin") + "<span>These alerts do not give an area Zarzari can place. They apply somewhere in " +
         esc(place.name) + ": the area each authority names is shown with the alert.</span></p>";
     }
     if (place.kind === "outline") return "";
@@ -517,8 +517,8 @@
       how = hows.code ? "code" : hows.name ? "name" : how;
     }
     return '<p class="match-note">' + icon("info") + "<span>" + (how === "name" ?
-      "Matched by capF from the place name in the alert. The border is approximate." :
-      "Matched by capF from the region code in the alert. The border is approximate.") + "</span></p>";
+      "Matched by Zarzari from the place name in the alert. The border is approximate." :
+      "Matched by Zarzari from the region code in the alert. The border is approximate.") + "</span></p>";
   }
 
   function untilText(p) {
@@ -577,7 +577,7 @@
     // The area text comes after the facts, so the badge and Expires stay above the fold.
     if (place.kind === "country" && p.area) html += whereHtml(p.area);
     else if (isLongTitle(place)) html += whereHtml(placeTitle(place));
-    if (!isEnglish(p)) html += '<p class="note">Shown in the original language. capF does not translate alerts.</p>';
+    if (!isEnglish(p)) html += '<p class="note">Shown in the original language. Zarzari does not translate alerts.</p>';
     if (p.description) html += '<div class="text-block"><h3>What is happening</h3>' + esc(p.description) + "</div>";
     if (p.instruction) html += '<div class="text-block"><h3>What to do</h3>' + esc(p.instruction) + "</div>";
     html += '<p class="issuer">' + icon("building-2") + "<span><strong>Issued by " + esc(p.authority) + "</strong>" +
@@ -1155,13 +1155,13 @@
     el("legend").classList.toggle("is-min", !open);
     el("legend-toggle").setAttribute("aria-expanded", open ? "true" : "false");
     if (remember) {
-      try { sessionStorage.setItem("capf-legend", open ? "open" : "min"); } catch (e) { /* private mode */ }
+      try { sessionStorage.setItem("zarzari-legend", open ? "open" : "min"); } catch (e) { /* private mode */ }
     }
   }
 
   function initialLegend() {
     var saved = null;
-    try { saved = sessionStorage.getItem("capf-legend"); } catch (e) { /* private mode */ }
+    try { saved = sessionStorage.getItem("zarzari-legend"); } catch (e) { /* private mode */ }
     setLegend(saved ? saved === "open" : !window.matchMedia("(max-width: 767px)").matches);
   }
 

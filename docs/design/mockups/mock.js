@@ -15,7 +15,7 @@
     if (map.loaded()) setTimeout(fn, 300); else map.once("idle", fn);
   }
 
-  window.CAPF_CONFIG = {
+  window.ZARZARI_CONFIG = {
     data: window.SAMPLE,
     view: view,
     onReady: function (api) {

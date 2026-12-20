@@ -1,4 +1,4 @@
-# capF mock-ups
+# Zarzari mock-ups
 
 Real HTML and CSS pages. They load the real `site/tokens.css`, `site/style.css`,
 icons, logo and `site/app.js` through `<base href="../../../site/">`, and run

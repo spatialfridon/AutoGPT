@@ -61,6 +61,6 @@ def test_striped_country_gets_pin_chip():
     assert re.search(r'\["case",\s*\["get",\s*"loose"\],\s*"count-chip-pin"', JS)
 
 
-def test_about_dashed_border_means_matched_by_capf():
-    assert "A dashed border means capF matched the region itself" in ABOUT
+def test_about_dashed_border_means_matched_by_zarzari():
+    assert "A dashed border means Zarzari matched the region itself" in ABOUT
     assert "matched by name" not in ABOUT

@@ -8,7 +8,7 @@
   <style>
     html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
     body { background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); position: relative; }
-    .rings { position: absolute; right: -140px; top: -40px; width: 720px; height: 720px; color: var(--color-surface-3); }
+    .bell { position: absolute; right: -60px; top: -30px; width: 720px; height: 720px; color: var(--color-surface-3); }
     .inner { position: absolute; left: 88px; top: 72px; right: 470px; }
     .inner img { height: 72px; }
     h1 { font-size: 56px; line-height: 1.12; margin: 40px 0 20px; font-weight: 700; }
@@ -19,11 +19,13 @@
   </style>
 </head>
 <body>
-  <svg class="rings" viewBox="0 0 48 48" aria-hidden="true"><defs><clipPath id="c"><circle cx="24" cy="24" r="17.25"/></clipPath></defs>
-    <circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="1.2"/>
-    <g clip-path="url(#c)" fill="none" stroke="currentColor" stroke-width="1"><circle cx="19" cy="29" r="7"/><circle cx="19" cy="29" r="13.5"/><circle cx="19" cy="29" r="20"/></g></svg>
+  <!-- The symbol, large and quiet, in surface-3: the same open bell line, with the point in the brand colour. -->
+  <svg class="bell" viewBox="0 0 48 48" aria-hidden="true">
+    <path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="24" cy="36" r="1.5" fill="var(--color-brand)"/>
+  </svg>
   <div class="inner">
-    <img src="assets/brand/capf-logo.svg" alt="capF">
+    <img src="assets/brand/zarzari-logo.svg" alt="Zarzari">
     <h1>Official alerts worldwide, last 24 hours</h1>
     <p>One map of the warnings issued by national alerting authorities.</p>
   </div>

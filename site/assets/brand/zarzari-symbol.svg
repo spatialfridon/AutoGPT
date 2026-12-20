@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari">
+<!-- Zarzari logo, drawn in code on a 48-unit grid. Usage: docs/design/brand.md. Not the mark of any warning authority. -->
+<title>Zarzari</title>
+<path d="M10 33 C15 31 16.5 25 16.5 17 A7.5 7.5 0 0 1 31.5 17 C31.5 25 33 31 38 33" fill="none" stroke="#e6e9ed" stroke-width="4" stroke-linecap="round"/>
+<circle cx="24" cy="36" r="4" fill="#b39cf5"/>
+</svg>

@@ -1,6 +1,6 @@
-# Design system: capF
+# Design system: Zarzari
 
-One design system for everything this project ships (product name: capF, provisional). The designer agent owns it
+One design system for everything this project ships (product name: Zarzari). The designer agent owns it
 (`.claude/agents/designer.md`), following the standards in
 `.claude/skills/ui-ux-design/SKILL.md`.
 
@@ -35,12 +35,12 @@ for surfaces that float over the map.
 
 ### Accent
 
-One brand accent, "capF teal": `--color-accent` `#3ccfbf` (hover `#74ddd0`).
-Used only for the logo, links, the one primary action on a screen, the keyboard
+One interface accent, teal: `--color-accent` `#3ccfbf` (hover `#74ddd0`). The logo has its own token, `--color-brand` `#b39cf5` (violet), used for nothing but the point under the bell in the logo and the share image; see [brand.md](brand.md).
+Used only for links, the one primary action on a screen, the keyboard
 focus ring and the selected state. Never for meaning (good, bad, severity).
 Teal was chosen because it is calm, readable on dark, far from every severity
 colour, and unlike the blues of the UN and WMO or the red of the Red Cross and
-Red Crescent: capF must never look like an official warning authority.
+Red Crescent: Zarzari must never look like an official warning authority.
 
 ### Status
 

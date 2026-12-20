@@ -1,5 +1,5 @@
 /*
- * Design tokens for capF (CAP alert map). Dark theme first.
+ * Design tokens for Zarzari (CAP alert map). Dark theme first.
  * Source of truth: docs/design/system.md. Owned by the designer agent.
  * Components use only these custom properties: no literal colours or sizes
  * in site/style.css or site/app.js.
@@ -27,6 +27,9 @@
   --color-accent-hover: #74ddd0;
   --color-accent-soft: rgba(60, 207, 191, 0.14);
   --color-focus: #74ddd0;
+
+  /* Brand: the point in the logo. Not an interface colour and never a meaning. */
+  --color-brand: #b39cf5;
 
   /* Status meaning, separate from the accent. Always paired with an icon or label. */
   --color-good: #9bd35a;

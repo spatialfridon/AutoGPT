@@ -1,6 +1,6 @@
-# capF: CAP alert map
+# Zarzari: CAP alert map
 
-capF (working name) is a simple public web map of every official CAP (Common Alerting Protocol) alert
+Zarzari is a simple public web map of every official CAP (Common Alerting Protocol) alert
 issued worldwide in the last 24 hours.
 
 **Map: https://spatialfridon.github.io/AutoGPT/**
