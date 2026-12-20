@@ -42,6 +42,7 @@ ALERT_TIMEOUT = 30
 RETRIES = 2  # extra attempts after the first, for network errors and 5xx
 RETRY_BACKOFF = 2.0  # seconds; doubled after every failed attempt
 MAX_ITEMS_PER_FEED = 600
+MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024  # largest feed or CAP message read
 ACCEPT_FEED = (
     "application/atom+xml, application/rss+xml, application/xml;q=0.9, */*;q=0.5"
 )
@@ -60,11 +61,48 @@ def http_getter() -> Getter:
     session.mount("http://", adapter)
 
     def get(url: str, accept: str, timeout: int) -> str:
-        resp = session.get(url, headers={"Accept": accept}, timeout=timeout)
-        resp.raise_for_status()
-        return decode_xml(resp.content)
+        with session.get(
+            url, headers={"Accept": accept}, timeout=timeout, stream=True
+        ) as resp:
+            resp.raise_for_status()
+            return decode_xml(read_capped(resp))
 
     return retrying(get)
+
+
+class TooLarge(ValueError):
+    """A download bigger than MAX_DOWNLOAD_BYTES."""
+
+
+def read_capped(resp, limit: int | None = None) -> bytes:
+    """Read a streamed response body, refusing anything over the size cap.
+
+    Feeds are untrusted and are parsed with huge_tree, so the cap keeps one
+    oversized or endless response from using up the build's memory.
+    """
+    limit = MAX_DOWNLOAD_BYTES if limit is None else limit
+    declared = resp.headers.get("Content-Length", "")
+    if declared.isdigit() and int(declared) > limit:
+        raise TooLarge(f"{declared} bytes is over the {limit} byte limit")
+    chunks, size = [], 0
+    for chunk in resp.iter_content(chunk_size=65536):
+        size += len(chunk)
+        if size > limit:
+            raise TooLarge(f"over the {limit} byte limit")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+# Retried: the connection failed or timed out, or the body broke off midway.
+# Not retried: certificate errors, bad URLs, redirect loops, oversized bodies.
+TRANSIENT_ERRORS = (
+    requests.exceptions.ConnectionError,
+    requests.exceptions.Timeout,
+    requests.exceptions.ChunkedEncodingError,
+    ConnectionError,
+    TimeoutError,
+)
+PERMANENT_ERRORS = (requests.exceptions.SSLError,)
 
 
 def is_transient(exc: Exception) -> bool:
@@ -72,9 +110,7 @@ def is_transient(exc: Exception) -> bool:
     if isinstance(exc, requests.HTTPError):
         status = exc.response.status_code if exc.response is not None else 0
         return status >= 500 or status == 429
-    return isinstance(
-        exc, (requests.ConnectionError, requests.Timeout, TimeoutError, OSError)
-    ) and not isinstance(exc, requests.exceptions.SSLError)
+    return isinstance(exc, TRANSIENT_ERRORS) and not isinstance(exc, PERMANENT_ERRORS)
 
 
 def retrying(
@@ -165,6 +201,31 @@ def embedded_alerts(text: str) -> list[etree._Element] | None:
     return found or None
 
 
+ATOM = "{http://www.w3.org/2005/Atom}"
+
+
+def embedded_link(alert: etree._Element, feed_url: str) -> str:
+    """Web link of the feed entry holding an embedded alert.
+
+    Uses the entry's own <link> (Atom href or RSS text) when it is a web
+    address, and falls back to the feed URL, the best original available.
+    """
+    entry = alert.getparent()
+    while entry is not None and etree.QName(entry).localname not in ("entry", "item"):
+        entry = entry.getparent()
+    if entry is None:
+        return feed_url
+    for link in entry.findall(f"{ATOM}link") + entry.findall("link"):
+        if link.get("rel", "alternate") not in ("alternate", "related"):
+            continue
+        href = (link.get("href") or link.text or "").strip()
+        if href and not is_web_url(href):
+            href = urljoin(feed_url, href)
+        if is_web_url(href):
+            return href
+    return feed_url
+
+
 def _cap_child(alert: etree._Element, name: str) -> str:
     ns = etree.QName(alert).namespace
     child = alert.find(f"{{{ns}}}{name}")
@@ -249,7 +310,9 @@ def process_feed(
         return result
 
     # Some sources publish a single CAP message instead of a feed, and some
-    # put whole CAP messages inside their feed entries.
+    # put whole CAP messages inside their feed entries. A feed with embedded
+    # alerts is read from those alone: entries that only link to a CAP message
+    # are not followed. No known feed mixes the two (Brazil SEDEC embeds all).
     embedded = None if _looks_like_cap(text) else embedded_alerts(text)
     if _looks_like_cap(text):
         documents = [(url, text)]
@@ -262,7 +325,12 @@ def process_feed(
                 result.skipped_old += 1
                 continue
             if len(documents) < MAX_ITEMS_PER_FEED:
-                documents.append((url, etree.tostring(element, encoding="unicode")))
+                documents.append(
+                    (
+                        embedded_link(element, url),
+                        etree.tostring(element, encoding="unicode"),
+                    )
+                )
     else:
         parsed = feedparser.parse(text)
         if parsed.bozo and not parsed.entries:
