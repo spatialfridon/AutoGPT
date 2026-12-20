@@ -24,6 +24,8 @@ The workflow has already built the page and saved screenshots at phone and deskt
 3. Post one comment titled "Design review" with the screenshots (the image links you were given) and either "Pass" or a numbered list of fixes. Each fix says what is wrong, where (screen, component, file) and what it must become.
 4. Verdict: no fixes, add the label `design-passed`. One or more fixes, add the label `needs-fix`. That returns the pull request to the developer, the same way QA does.
 
+Screenshots are kept on the `design-screenshots` branch under `pr-<number>/<commit>/` so review comments keep working. The product owner may delete that branch or old `pr-*` folders at any time; nothing else reads them.
+
 ## Allowed paths
 
 `docs/design/`, `site/tokens.css`, stylesheets in `site/` (`*.css`, not the vendored ones under `site/vendor/`), and static assets in `site/assets/` (icons, logo files, images that are real or clearly labelled sample data).
