@@ -134,3 +134,43 @@ def test_status_regions_and_areas_carry_pcodes(tmp_path, monkeypatch):
 def test_country_without_pcodes_is_natural_earth():
     sets = regions.boundary_set_by_country({"ZZ": 1.0}, FAKE_PCODES)
     assert sets == {"ZZ": "natural-earth"}
+
+
+# QA additions: edge cases and the licence criterion ------------------------------
+def test_empty_input_gives_empty_result():
+    out = build_pcodes.match([], build_pcodes.read_pcodes([]), "2026-12-18")
+    assert out["regions"] == {} and out["countries"] == {}
+
+
+def test_rows_with_other_levels_or_blank_names_are_ignored():
+    rows = [
+        row("AFG", 0, "AFG", "Afghanistan"),
+        row("AFG", 3, "AFG.1.1.1", "X"),
+        row("AFG", 1, "AFG.009", "  "),
+    ]
+    assert build_pcodes.read_pcodes(rows) == {}
+
+
+def test_region_without_iso3_gets_no_pcode():
+    odd = [{"id": "QQ-1", "cc": "QQ", "name": "Kabul", "codes": []}]
+    out = build_pcodes.match(odd, build_pcodes.read_pcodes(ROWS), "d")
+    assert out["regions"] == {}
+    assert out["countries"]["QQ"]["boundary_set"] == "natural-earth"
+
+
+def test_committed_file_counts_agree_and_use_cod_ab_threshold():
+    data = json.loads(regions.PCODES.read_text(encoding="utf-8"))
+    assert sum(c["with_pcode"] for c in data["countries"].values()) == len(
+        data["regions"]
+    )
+    for c in data["countries"].values():
+        want = "cod-ab" if c["with_pcode"] / c["regions"] >= 0.5 else "natural-earth"
+        assert c["boundary_set"] == want
+
+
+def test_licence_and_attribution_are_documented():
+    from pathlib import Path
+
+    doc = Path(__file__).parent.parent / "docs/research/data-sources.md"
+    text = doc.read_text(encoding="utf-8")
+    assert "CC BY-IGO" in text and "global-pcodes" in text
