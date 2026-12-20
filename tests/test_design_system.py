@@ -130,3 +130,28 @@ def test_design_docs_exist():
     for name in ("system.md", "brand.md", "capf-map.md", "handoff.md"):
         assert (design / name).is_file(), name
     assert (design / "mockups" / "capf-map.html").is_file()
+
+
+def test_alert_area_design_is_specified_and_handed_off():
+    design = ROOT / "docs" / "design"
+    spec = (design / "capf-map.md").read_text(encoding="utf-8")
+    assert "## Alert areas: places, not alerts" in spec
+    assert "no glow, blur, heat gradient" in spec
+    handoff = (design / "handoff.md").read_text(encoding="utf-8")
+    section = handoff.split("## Data requirements for alert areas", 1)[1]
+    for n in range(1, 6):
+        assert f"\n{n}. **" in section, n
+    assert (design / "mockups" / "areas.html").is_file()
+
+
+def test_region_shading_tokens_exist():
+    for name in (
+        "--map-zoom-regions",
+        "--map-region-fill-opacity",
+        "--map-country-fill-opacity",
+        "--map-related-fill-opacity",
+        "--map-stripe-opacity",
+        "--map-line-matched-dash",
+        "--map-line-place-selected",
+    ):
+        assert name + ":" in TOKENS, name
