@@ -31,6 +31,7 @@ from lxml import etree
 
 from . import DEFAULT_SOURCE_LIST, USER_AGENT
 from .cap import alert_to_feature, iso, parse_cap, parse_time
+from .people import status_block as people_status
 from .regions import (
     boundary_set_by_country,
     default_index,
@@ -621,6 +622,9 @@ def build(
         "data_date": pcodes.get("data_date", ""),
         "regions_with_pcode": len(pcodes["regions"]),
     }
+    # Weekly people data (workflow people-data), added to the site before this
+    # build; listed here so every source shows in one status file.
+    status["people"] = people_status(out_dir / "people")
     pcode_of = pcodes["regions"]
     for a in area_features:
         props = a["properties"]
