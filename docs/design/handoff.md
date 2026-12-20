@@ -39,13 +39,61 @@ Use these classes and ids; the stylesheet depends on them.
 - Legend: `section.legend.card#legend`; toggle `#legend-toggle[aria-pressed]`.
 - States: `#state.state-card` (`.is-error`), `body[data-state]` =
   `loading | error | empty | ready`; toast `#toast.toast`.
-- Country pins: `button.country-pin.sev-{Level}` as MapLibre markers.
+- Country pins: `button.country-pin.sev-{Level}` as MapLibre markers. Replaced
+  by region shading (AGPT-41): see "Data requirements for alert areas".
+- Places (AGPT-41): `.place-title`, `.place-count`, `button.alert-row` with
+  `.alert-row-top` and `.until`, `.place-alert`, `.match-note`, `.also` with
+  `button.also-btn[aria-expanded]` and `ul.area-list`, `p.panel-trust` in the
+  panel foot, `.hover-label`, `.count-chip`; legend `.legend-sub`,
+  `.legend-area` with `.area-sample.outline|matched|striped`, `.legend-note`.
+  Reference implementation: `docs/design/mockups/areas-mock.js`.
 
 ## Map colours come from the tokens
 
 Read them at runtime: `getComputedStyle(document.documentElement).getPropertyValue("--sev-extreme")`.
 Line weights: `--map-line-{level}`; fill opacity: `--map-fill-opacity` and
 `--map-fill-opacity-selected`.
+
+## Data requirements for alert areas
+
+The place and region design (capf-map.md, "Alert areas") needs these changes
+to the fetcher (Jira AGPT-42). Tests must not use the network.
+
+1. **One feature per CAP area.** Stop merging the areas of an alert into one
+   shape. Each feature has `alert_id` (shared by all areas of an alert),
+   `area_name` (the CAP `areaDesc` of that area) and the alert's fields once
+   in a separate `alerts` object keyed by `alert_id`, so the file does not grow
+   by repeating texts.
+2. **Keep the geocodes.** Store each area's `geocode` pairs as
+   `[{"name": "<valueName>", "value": "<value>"}]`. They are discarded today.
+3. **Match areas to first-level regions.** Add open admin-1 boundaries and
+   match each area without its own polygon or circle by **code first**
+   (ISO 3166-2, HASC or FIPS when the geocode's valueName says so, plus lookup
+   tables for common CAP code systems such as EMMA_ID where an open table
+   exists), **then by name** (case- and accent-insensitive, against the
+   region's English, local and alternative names, within the alert's country).
+   Record `match`: `outline` (authority's own shape), `code`, `name` or `none`,
+   and `region_id` (ISO 3166-2) when matched.
+4. **Summaries for the world view.** Publish `data/regions.json` with, per
+   region, the highest severity and the alert count, and per country the
+   highest severity, the alert count and the count and highest severity of
+   alerts with `match: none` (for the striped fill). Regions' geometry ships as
+   a static, simplified file (`site/data-static/admin1.geojson` or vector
+   tiles), not rebuilt every 30 minutes.
+5. **Licence and attribution.** Proposed source: Natural Earth 1:10m
+   "Admin 1 – States, Provinces" (public domain, no attribution required). We
+   still credit it: "Boundaries: Natural Earth" in the map attribution, the
+   About page and the README. Simplify to keep the file small (target under
+   3 MB gzipped). Natural Earth follows de facto boundaries in disputed areas;
+   the About page says boundaries are approximate and not a statement about
+   borders. If a richer source is chosen (for example geoBoundaries, CC BY 4.0),
+   check its licence per country and add its required attribution.
+
+Map layers, colours and sizes come from the tokens added for AGPT-41:
+`--map-zoom-regions`, `--map-region-fill-opacity(-hover)`,
+`--map-country-fill-opacity`, `--map-related-fill-opacity`,
+`--map-stripe-opacity`, `--map-stripe-gap`, `--map-line-region`,
+`--map-line-matched-dash`, `--map-line-place-selected`, `--map-line-related`.
 
 ## Must not be changed without the designer
 
@@ -61,6 +109,9 @@ Line weights: `--map-line-{level}`; fill opacity: `--map-fill-opacity` and
 5. Every alert shows its issuing authority and a link to the original.
 6. Touch targets of at least 44 px (`--touch-target`); visible focus ring.
 7. One family of icons (Lucide), no stock or AI images, no gradients or glows.
+   On the map: flat fills only, no blur, glow or heat effects; counts are
+   neutral, colour is severity only; matched regions dashed, authority outlines
+   solid, unplaced alerts striped.
 8. Basemap labels in English (`name:en` first) and the attribution.
 9. The logo files: use them as they are (see [brand.md](brand.md)).
 

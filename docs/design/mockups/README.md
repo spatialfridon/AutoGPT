@@ -18,6 +18,16 @@ ribbon "Mock-up · sample data, not real alerts".
 | `about.html` | About and sources page (sample feed list) |
 | `subscribe-future.html` | Future subscription design, labelled not live |
 | `../brand/logo-sheet.html` | Logo sheet |
+| `areas.html?view=world` | Alert areas (AGPT-41): world view, one colour per country by its most severe alert |
+| `areas.html?view=country` | Same countries zoomed in: regions, dashed matched borders, striped country, counts, hover label |
+| `areas.html?view=one` / `?view=three` | A selected place with one alert / with three alerts |
+| `areas.html?view=detail` / `?view=others` | One alert for that place / with "Also affects 15 other areas" expanded |
+| `areas.html?view=striped` | A country whose alerts give no matchable area |
+| `areas.html?view=loading` | Loading |
+
+`areas.html` runs `areas-mock.js` (a reference implementation of the new
+behaviour, not `site/app.js`) on its own sample alerts and Natural Earth
+boundaries (`boundaries-sample.js`, public domain, simplified).
 
 ## Screenshots
 
@@ -27,6 +37,7 @@ width, at 2× pixel density. Re-render them from the repository root:
 ```
 pip install playwright && python -m playwright install --with-deps chromium
 python scripts/design-screenshots.py mockups . docs/design/mockups/screenshots
+MOCKUPS_ONLY=areas python scripts/design-screenshots.py mockups . docs/design/mockups/screenshots
 ```
 
 The basemap comes from tiles.openfreemap.org, so rendering needs internet access.

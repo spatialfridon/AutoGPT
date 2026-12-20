@@ -105,16 +105,115 @@ drawn with MapLibre GL JS (BSD-3-Clause, vendored in `site/vendor/maplibre/`).
   but includes only 25,000 map loads, too few if an emergency brings traffic.
   Not needed now; that would be your decision because it costs money.
 
-## Alert areas and markers
+## Alert areas: places, not alerts
 
-- Fill and outline in the severity colour; fill opacity 0.28; line weight by
-  severity (Extreme 3 px down to Unknown 1 px). Drawn below the basemap's place
-  labels. Least severe first, so Extreme is on top.
-- Hover: line one pixel thicker, pointer cursor. Selected: fill 0.5, line +2 px.
-- Overlapping areas: a click lists all alerts at that point, most severe first.
-- Alerts without an area shape: one round pin per country at its centre, 36 px,
-  dashed ring in the colour of its most severe alert, count inside. They are
-  buttons (keyboard focusable).
+Owner's brief of 20 Dec 2026 (Jira AGPT-41). Mock-ups:
+`docs/design/mockups/areas.html?view=…`, screenshots
+`docs/design/mockups/screenshots/{phone,desktop}-areas-*.png`. The data it
+needs is in [handoff.md](handoff.md#data-requirements-for-alert-areas).
+
+### How an area gets on the map
+
+Every CAP area (`<area>`) is its own map feature with its own name and the id
+of the alert it belongs to. It is placed in one of four ways, and the map says
+which:
+
+| How it was placed | Drawn as | Legend text |
+| --- | --- | --- |
+| **Outline**: the authority gave a polygon or circle | Severity fill, **solid** border, weight by severity (Extreme 3 px … Unknown 1 px) | "Area drawn by the issuing authority" |
+| **Code match**: a geocode matched a first-level region | The region, severity fill, **dashed** 1.25 px border | "Region matched by capF. From the place names or codes in the alert. Borders are approximate." |
+| **Name match**: the area name matched a region | Same as code match (dashed) | (same) |
+| **No match** | The whole country, **striped** fill in the severity colour, plus one count badge with a map-pin icon | "Somewhere in this country. The alert does not say exactly where." |
+
+Matched regions are dashed because our matching is an approximation; the
+detail panel says how the match was made in plain words.
+
+### Region shading (replaces the numbered country circles)
+
+- Each region is shaded by its **most severe** active alert, in the same
+  severity colours as everywhere else. Flat fill only (`--map-region-fill-opacity`
+  0.34): **no glow, blur, heat gradient or density map**, because they suggest
+  a precision we do not have.
+- When a region has more than one alert, a small **neutral count chip**
+  (`.count-chip`: surface colour, light text, grey border) sits at the region's
+  label point. Colour means severity only; the count is never coloured.
+- A country with alerts that cannot be placed gets the striped fill
+  (`--map-stripe-opacity` 0.5, stripes every `--map-stripe-gap` 6 px) under any
+  matched regions, and one count chip with a map-pin icon at its centre.
+- Overlaps: the most severe area is drawn on top.
+- Count chips must not overlap each other or hide a region: build them as a
+  map symbol layer with collision detection (the mock-up uses HTML markers for
+  speed); when two collide, the one for the less severe place is hidden.
+
+### Zoom levels
+
+| Zoom | What is drawn |
+| --- | --- |
+| below 3.5 (`--map-zoom-regions`) | **World view**: one flat fill per country in the colour of its most severe alert (`--map-country-fill-opacity` 0.42), a 1 px border in the same colour, and a count chip when the country has more than one alert. Clicking a country zooms to it. |
+| 3.5 and closer | **Regions**: authority outlines, matched regions (dashed), striped countries, per-region count chips. Country fills are hidden. |
+
+The legend ends with: "Zoomed out, each country shows its most severe alert.
+Zoom in to see regions."
+
+### A click selects a place
+
+The visitor clicked one place and wants to know about that place.
+
+1. **Place panel**: the side panel (desktop, right, 380 px) or bottom sheet
+   (phone, up to 58 % of the height). No floating popup. Its title is the place:
+   **"Kyiv oblast, Ukraine"** (for an outline: the CAP area name and country; for
+   a striped country: the country).
+2. **Several alerts** (usually one to three): "3 active alerts, most severe
+   first", then one row per alert: severity badge (colour, icon, word),
+   hazard, "Until Sun 17:00 (in 17 h)". A striped country's rows also show the
+   area the authority names ("Tatra mountains above 1,500 m"). Under the rows: a
+   link per issuing authority, "Official alerts: <authority>", and the match note.
+3. **One alert**: the panel opens straight on that alert.
+4. **Alert for this place**: place title, "Alert 1 of 3", badge and hazard,
+   headline, match note ("Matched by capF from the region code in the alert.
+   The border is approximate."), Issued / Expires in the visitor's local time
+   with "(2 h ago)", Urgency, Certainty, "What is happening", "What to do",
+   Issued by, and the primary button "Official alert (original message)".
+   With several alerts, "‹ All alerts in Kyiv oblast" goes back.
+5. **The wider picture**: one quiet line at the end, "Also affects 15 other
+   areas", collapsed by default. Selecting it expands a two-column list of the
+   other area names (each selects that place) and fits the map to all of them.
+6. The panel's foot always shows the trust line: "capF shows official alerts
+   from national authorities. It is not an official warning service."
+
+**On the map:** the selected place gets a 3 px outline in `--color-text`; the
+other areas of the alert being read get a lighter highlight (light fill
+`--map-related-fill-opacity` 0.16 and a 1.5 px grey border). The map fits the
+selected place into the space the panel leaves free (desktop: right padding =
+panel width + 80 px; phone: bottom padding = sheet height + 24 px), so the panel
+never covers it. Max zoom 6.
+
+**Hover (desktop):** a small label next to the pointer, "Lviv oblast ·
+⚠ Severe" (place name, severity icon and word), and the region's fill rises to
+`--map-region-fill-opacity-hover`.
+
+### States
+
+| State | Design | Mock-up view |
+| --- | --- | --- |
+| Nothing selected | Shaded regions, chips, legend; no panel | `country` |
+| World view | Country fills by highest severity, counts | `world` |
+| One alert | Place panel opens on the alert | `one` |
+| Several alerts | Place panel with rows | `three` |
+| Alert for a place | Detail with match note and "Also affects" | `detail` |
+| Other areas expanded | List open, related areas highlighted, map fitted | `others` |
+| No region match | Striped country, country panel with area texts | `striped` |
+| Loading | The page's loading card; no shading until data is in | `loading` |
+| Region lookup failed for all alerts of a country | Treated as no match (striped) | – |
+
+### Keyboard
+
+- The map controls get a **"Places with alerts in view"** button (map-pin
+  icon). It opens the place panel as a list of every shaded place in view,
+  most severe first; each is a button that selects the place. This is how
+  regions are reached and selected without a mouse.
+- In the panel: Tab moves through rows, "Also affects" and the area list;
+  Enter selects; **Escape closes** the panel and returns focus.
 
 ## Filters
 
@@ -150,7 +249,8 @@ a place instead." The position is never sent anywhere.
 
 ## Alert detail panel
 
-One clean panel, in this order:
+Superseded for map clicks by "A click selects a place" above; the order of the
+facts stays the same. One clean panel, in this order:
 
 1. Severity badge (colour, icon, word) and hazard type; language tag if the
    alert is not in English.

@@ -53,9 +53,24 @@
   --map-line-minor: 1.5;
   --map-line-unknown: 1;
   --map-line-selected-extra: 2;
-  /* Dark basemap from the standard OpenStreetMap tiles, darkened in the browser. */
-  --map-tiles-filter: invert(1) hue-rotate(180deg) brightness(0.88) contrast(0.88) saturate(0.3);
   --map-marker-size: 36px;
+
+  /*
+   * Places and region shading (docs/design/capf-map.md, "Alert areas").
+   * Regions are shaded by their most severe alert. Flat fills only: no glow,
+   * blur or gradients, because the data is not that precise.
+   */
+  --map-zoom-regions: 3.5;          /* below: one fill per country; from here: regions */
+  --map-region-fill-opacity: 0.34;
+  --map-region-fill-opacity-hover: 0.46;
+  --map-country-fill-opacity: 0.42;
+  --map-related-fill-opacity: 0.16; /* other areas of the selected alert */
+  --map-stripe-opacity: 0.5;        /* striped fill: somewhere in this country */
+  --map-stripe-gap: 6;              /* px between stripes */
+  --map-line-region: 1.25;
+  --map-line-matched-dash: 2 1.5;   /* dashed border: area matched by us, approximate */
+  --map-line-place-selected: 3;     /* outline of the selected place, in --color-text */
+  --map-line-related: 1.5;
 
   /* Typography: one family, one scale. Numbers use tabular figures. */
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
@@ -117,6 +132,7 @@
   --phone-bar-height: calc(var(--touch-target) + var(--space-4));
   --controls-bottom: var(--space-6);
   --legend-reserve: 12rem;
+  --legend-text-width: 15rem;
   --toast-top: 9.5rem;
   --state-card-width: 26rem;
   --dialog-width: 40rem;
