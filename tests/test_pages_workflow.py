@@ -60,12 +60,20 @@ def test_pull_requests_keep_their_site_as_preview_artifact():
 
 
 def test_master_publish_adds_previews_and_reruns_after_pr_builds():
-    assert ON["workflow_run"]["workflows"] == ["pages"]
-    build_if = WF["jobs"]["build-site"]["if"]
-    # Only a successful pull request build starts a new publish; a publish
-    # started this way never starts another one.
-    assert "workflow_run.event == 'pull_request'" in build_if
-    assert "conclusion == 'success'" in build_if
+    # pages.yml does not trigger on its own completion; pages-preview.yml
+    # starts a master run after each successful same-repo pull request build.
+    assert "workflow_run" not in ON
+    trig = yaml.safe_load((ROOT / ".github/workflows/pages-preview.yml").read_text())
+    trig_on = trig.get("on", trig.get(True))
+    assert trig_on["workflow_run"]["workflows"] == ["pages"]
+    job = trig["jobs"]["publish-previews"]
+    assert "workflow_run.event == 'pull_request'" in job["if"]
+    assert "conclusion == 'success'" in job["if"]
+    assert "head_repository.full_name == github.repository" in job["if"]
+    assert job["permissions"] == {"actions": "write"}
+    run = " ".join(s.get("run", "") for s in job["steps"])
+    assert "gh workflow run pages.yml --ref master" in run
+    assert not any("checkout" in s.get("uses", "") for s in job["steps"])
     steps = WF["jobs"]["build-site"]["steps"]
     add = next(s for s in steps if s.get("id") == "previews")
     assert add["run"] == "scripts/add-previews.sh _site"
