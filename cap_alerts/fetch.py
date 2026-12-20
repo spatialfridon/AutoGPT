@@ -200,6 +200,7 @@ class FeedResult:
     skipped_old: int = 0
     bad_alerts: int = 0
     bad_example: str = ""
+    read: int = 0  # CAP messages read (before the 24-hour and duplicate checks)
     replaced: set = field(default_factory=set)
     error: str | None = None
 
@@ -314,6 +315,7 @@ def process_feed(
                 result.replaced |= referenced_ids(str(alert.get("cap_references", "")))
             feature = alert_to_feature(alert, source, link, country_points)
             if feature is not None:
+                result.read += 1
                 result.features.append(feature)
     return result
 
@@ -502,6 +504,9 @@ def build(
                 "ok": r.error is None,
                 "unreadable": r.bad_alerts,
                 "unreadable_example": r.bad_example,
+                "items": r.items,
+                "items_older_than_window": r.skipped_old,
+                "alerts_read": r.read,
                 "alerts": sum(
                     1
                     for f in features

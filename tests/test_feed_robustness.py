@@ -140,3 +140,21 @@ def test_broken_atom_feed_keeps_its_entry_links():
     )
     entries = feedparser.parse(fetch.salvage_items(broken)).entries
     assert [e.link for e in entries] == ["https://feeds.test/e1.xml"]
+
+
+def test_status_shows_items_and_alerts_read_per_feed(tmp_path):
+    pages = {
+        "https://feeds.test/bh.xml": rss(
+            [
+                ("new", "https://feeds.test/1.xml", rfc822(1)),
+                ("old", "https://feeds.test/old.xml", rfc822(40)),
+            ]
+        ),
+        "https://feeds.test/1.xml": cap_xml(),
+        "https://feeds.test/down.xml": rss([]),
+    }
+    status, _, _ = run(tmp_path, pages)
+    bh = next(s for s in status["sources"] if s["source_id"] == "bh-meteo-en")
+    assert bh["items"] == 2
+    assert bh["items_older_than_window"] == 1
+    assert bh["alerts_read"] == 1
