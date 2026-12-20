@@ -49,6 +49,9 @@
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   }
 
+  // A size token in pixels (tokens.css holds "320px" or a bare number).
+  function px(name) { return parseFloat(token(name)) || 0; }
+
   function sevKey(s) { return SEVERITIES.indexOf(s) >= 0 ? s : "Unknown"; }
   function sevRank(s) { return SEVERITIES.indexOf(sevKey(s)); }
 
@@ -200,6 +203,8 @@
     map.keyboard.enable();
 
     map.on("error", function (e) {
+      // Only a failed style or source request, not one missing tile.
+      if (e && e.tile) return;
       if (!map.isStyleLoaded() && !fellBack) {
         console.error("Basemap failed, using the fallback tiles.", e && e.error);
         fellBack = true;
@@ -555,9 +560,12 @@
     var bb = f.bbox || (f.bbox = bbox(f.geometry));
     var panel = el("detail-panel").getBoundingClientRect();
     var phone = window.matchMedia("(max-width: 767px)").matches;
+    var gap = px("--map-fit-gap"), top = px("--map-fit-top");
+    // Left: the info and filter cards are one panel width wide.
     var pad = phone ?
-      { top: 200, bottom: Math.round(panel.height) + 40, left: 40, right: 40 } :
-      { top: 200, bottom: 160, left: 440, right: Math.round(panel.width) + 120 };
+      { top: top, bottom: Math.round(panel.height) + gap, left: gap, right: gap } :
+      { top: top, bottom: px("--map-fit-bottom"), left: px("--panel-width") + 3 * gap,
+        right: Math.round(panel.width) + 3 * gap };
     map.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: pad, maxZoom: 7, duration: CFG.data ? 0 : 600 });
   }
 
@@ -621,7 +629,7 @@
     }).then(function (res) {
       if (!res.length) { showToast("No place found for \u201c" + q + "\u201d.", "search-x"); return; }
       var b = res[0].boundingbox.map(Number); // [south, north, west, east]
-      map.fitBounds([[b[2], b[0]], [b[3], b[1]]], { padding: 60, maxZoom: 10 });
+      map.fitBounds([[b[2], b[0]], [b[3], b[1]]], { padding: px("--map-fit-search"), maxZoom: 10 });
     }).catch(function (err) {
       console.error(err);
       showToast("Place search is not available right now. Try again later.", "octagon-alert");
@@ -634,7 +642,7 @@
       var bb = f.bbox || (f.bbox = bbox(f.geometry));
       b = [Math.min(b[0], bb[0]), Math.min(b[1], bb[1]), Math.max(b[2], bb[2]), Math.max(b[3], bb[3])];
     });
-    if (isFinite(b[0])) map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 80, maxZoom: 7 });
+    if (isFinite(b[0])) map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: px("--map-fit-list"), maxZoom: 7 });
   }
 
   var youMarker = null;
