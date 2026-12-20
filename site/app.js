@@ -1,6 +1,7 @@
 /*
  * capF map page. Built from docs/design/capf-map.md and docs/design/handoff.md.
- * Reads data/alerts.geojson and data/status.json. No API keys, no cookies,
+ * Reads data/alerts.geojson, data/areas.geojson, data/status.json and the static
+ * boundaries in boundaries/ (Natural Earth). No API keys, no cookies,
  * no tracking. Colours and sizes come from tokens.css, never from this file.
  */
 (function () {
@@ -23,7 +24,8 @@
   var el = function (id) { return document.getElementById(id); };
   var state = {
     features: [], status: null, byId: {}, sev: {}, event: "", country: "",
-    markers: [], lastCountry: "", list: null, opener: null, ready: false
+    areas: [], admin1: {}, admin0: {}, regionAlerts: {}, countryAlerts: {}, place: null, inView: null,
+    lastCountry: "", opener: null, ready: false
   };
 
   // Helpers -----------------------------------------------------------------
@@ -154,29 +156,602 @@
     return undefined;
   }
 
+  // Alert areas: places and region shading (docs/design/capf-map.md, "Alert areas") ----
+  function num(name, fallback) {
+    var v = parseFloat(token(name));
+    return isFinite(v) ? v : fallback;
+  }
+
+  function sevColour(prop) {
+    var e = ["match", ["get", prop]];
+    SEVERITIES.forEach(function (s) { e.push(s, token("--sev-" + s.toLowerCase())); });
+    e.push(token("--sev-unknown"));
+    return e;
+  }
+
+  function stripeImage(colour) {
+    var gap = num("--map-stripe-gap", 6) * 2;
+    var size = gap * 2;
+    var c = document.createElement("canvas");
+    c.width = c.height = size;
+    var g = c.getContext("2d");
+    g.globalAlpha = num("--map-stripe-opacity", 0.5);
+    g.strokeStyle = colour;
+    g.lineWidth = num("--map-stripe-width", 3);
+    for (var i = -size; i <= size * 2; i += gap) {
+      g.beginPath(); g.moveTo(i, size); g.lineTo(i + size, 0); g.stroke();
+    }
+    return g.getImageData(0, 0, size, size);
+  }
+
+  function chipImage(pin) {
+    // Neutral count chip: never coloured, colour means severity only. The pin variant
+    // (Lucide map-pin before the number) marks "somewhere in this country".
+    var r = num("--map-chip-radius", 12), b = num("--map-chip-border", 1), w = b * 2;
+    var extra = pin ? r : 0;
+    var c = document.createElement("canvas");
+    c.width = (r + w) * 4 + extra * 2;
+    c.height = (r + w) * 4;
+    var g = c.getContext("2d");
+    g.scale(2, 2);
+    g.beginPath();
+    g.arc(r + w, r + w, r, Math.PI / 2, Math.PI * 1.5);
+    g.arc(r + w + extra, r + w, r, Math.PI * 1.5, Math.PI / 2);
+    g.closePath();
+    g.fillStyle = token("--color-surface-1");
+    g.fill();
+    g.lineWidth = b;
+    g.strokeStyle = token("--color-border-strong");
+    g.stroke();
+    if (pin) pinGlyph(g, w + r * 0.8, r + w, r);
+    return g.getImageData(0, 0, c.width, c.height);
+  }
+
+  function pinGlyph(g, x, y, s) {
+    // Lucide "map-pin" (24 px grid), scaled to s px and centred on x, y.
+    g.save();
+    g.translate(x - s / 2, y - s / 2);
+    g.scale(s / 24, s / 24);
+    g.strokeStyle = token("--color-text");
+    g.lineWidth = 2;
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    g.stroke(new Path2D("M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"));
+    g.beginPath();
+    g.arc(12, 10, 3, 0, Math.PI * 2);
+    g.stroke();
+    g.restore();
+  }
+
+  var EMPTY = { type: "FeatureCollection", features: [] };
+
   function addAlertLayers() {
-    if (map.getSource("alerts")) return;
+    if (map.getSource("regions")) return;
     var before = firstSymbolLayer();
-    map.addSource("alerts", { type: "geojson", data: { type: "FeatureCollection", features: [] }, promoteId: "id" });
-    map.addLayer({
-      id: "alert-fill", type: "fill", source: "alerts",
-      paint: {
-        "fill-color": colourExpr(),
-        "fill-opacity": ["case", ["boolean", ["feature-state", "selected"], false],
-          parseFloat(token("--map-fill-opacity-selected")), parseFloat(token("--map-fill-opacity"))]
+    var Z = num("--map-zoom-regions", 3.5);
+    SEVERITIES.forEach(function (s) {
+      if (!map.hasImage("stripe-" + s)) {
+        map.addImage("stripe-" + s, stripeImage(token("--sev-" + s.toLowerCase())), { pixelRatio: 2 });
       }
-    }, before);
+    });
+    if (!map.hasImage("count-chip")) map.addImage("count-chip", chipImage(false), { pixelRatio: 2 });
+    if (!map.hasImage("count-chip-pin")) map.addImage("count-chip-pin", chipImage(true), { pixelRatio: 2 });
+    map.addSource("countries", { type: "geojson", data: EMPTY, promoteId: "cc" });
+    map.addSource("regions", { type: "geojson", data: EMPTY, promoteId: "rid" });
+    map.addSource("outlines", { type: "geojson", data: EMPTY, promoteId: "oid" });
+    map.addSource("counts", { type: "geojson", data: EMPTY });
+    var dash = token("--map-line-matched-dash").split(/\s+/).map(Number).filter(isFinite);
+    var hoverFill = ["case", ["boolean", ["feature-state", "hover"], false],
+      num("--map-region-fill-opacity-hover", 0.46), num("--map-region-fill-opacity", 0.34)];
+    var nothing = ["literal", []];
+    [
+      { id: "country-fill", type: "fill", source: "countries", maxzoom: Z, filter: ["has", "sev"],
+        paint: { "fill-color": sevColour("sev"), "fill-opacity": num("--map-country-fill-opacity", 0.42) } },
+      { id: "country-line", type: "line", source: "countries", maxzoom: Z, filter: ["has", "sev"],
+        paint: { "line-color": sevColour("sev"), "line-width": num("--map-line-country", 1) } },
+      { id: "stripe-fill", type: "fill", source: "countries", minzoom: Z, filter: ["has", "stripe"],
+        paint: { "fill-pattern": ["concat", "stripe-", ["get", "stripe"]] } },
+      { id: "stripe-line", type: "line", source: "countries", minzoom: Z, filter: ["has", "stripe"],
+        paint: { "line-color": sevColour("stripe"), "line-width": num("--map-line-region", 1.25) } },
+      { id: "region-fill", type: "fill", source: "regions", minzoom: Z,
+        paint: { "fill-color": sevColour("sev"), "fill-opacity": hoverFill } },
+      { id: "region-line", type: "line", source: "regions", minzoom: Z,
+        paint: { "line-color": sevColour("sev"), "line-width": num("--map-line-region", 1.25), "line-dasharray": dash } },
+      { id: "outline-fill", type: "fill", source: "outlines", minzoom: Z,
+        paint: { "fill-color": sevColour("severity"), "fill-opacity": hoverFill } },
+      { id: "outline-line", type: "line", source: "outlines", minzoom: Z, layout: { "line-join": "round" },
+        paint: { "line-color": sevColour("severity"), "line-width": widthExpr(0) } },
+      { id: "related-fill", type: "fill", source: "regions", filter: ["in", ["get", "rid"], nothing],
+        paint: { "fill-color": token("--color-text"), "fill-opacity": num("--map-related-fill-opacity", 0.16) } },
+      { id: "related-line", type: "line", source: "regions", filter: ["in", ["get", "rid"], nothing],
+        paint: { "line-color": token("--color-text-muted"), "line-width": num("--map-line-related", 1.5) } },
+      { id: "selected-region", type: "line", source: "regions", filter: ["==", ["get", "rid"], ""],
+        paint: { "line-color": token("--color-text"), "line-width": num("--map-line-place-selected", 3) } },
+      { id: "selected-outline", type: "line", source: "outlines", filter: ["==", ["get", "oid"], ""],
+        paint: { "line-color": token("--color-text"), "line-width": num("--map-line-place-selected", 3) } },
+      { id: "selected-country", type: "line", source: "countries", filter: ["==", ["get", "cc"], ""],
+        paint: { "line-color": token("--color-text"), "line-width": num("--map-line-place-selected", 3) } }
+    ].forEach(function (l) { map.addLayer(l, before); });
+    // Counts sit above the basemap labels; they hide each other instead of overlapping.
     map.addLayer({
-      id: "alert-line", type: "line", source: "alerts",
-      layout: { "line-join": "round" },
-      paint: {
-        "line-color": colourExpr(),
-        "line-width": ["case", ["boolean", ["feature-state", "selected"], false],
-          widthExpr(parseFloat(token("--map-line-selected-extra")) || 2),
-          ["case", ["boolean", ["feature-state", "hover"], false], widthExpr(1), widthExpr(0)]]
-      }
-    }, before);
+      id: "count-chips", type: "symbol", source: "counts",
+      filter: ["case", ["==", ["get", "world"], true], ["<", ["zoom"], Z], [">=", ["zoom"], Z]],
+      layout: {
+        "icon-image": ["case", ["get", "loose"], "count-chip-pin", "count-chip"],
+        "text-field": ["to-string", ["get", "count"]],
+        // On the pin chip the number sits right of the pin (offset in ems: half the pin).
+        "text-offset": ["case", ["get", "loose"], ["literal", [0.5, 0]], ["literal", [0, 0]]],
+        "text-font": ["Noto Sans Bold"], "text-size": num("--map-chip-text-size", 12), "symbol-sort-key": ["get", "rank"],
+        "icon-allow-overlap": false, "text-allow-overlap": false
+      },
+      paint: { "text-color": token("--color-text") }
+    });
     render();
+  }
+
+  // Data model: alerts (state.features) and their areas (state.areas).
+  function areasFromAlerts(features) {
+    // Older data files have no areas.geojson: use the alert's own fields.
+    var out = [];
+    features.forEach(function (f) {
+      var p = f.properties;
+      var list = p.areas && p.areas.length ? p.areas : [{ name: p.area, region_ids: [], match: p.area_shape ? "outline" : "none" }];
+      list.forEach(function (a, n) {
+        out.push({ type: "Feature", id: p.id + "#" + n,
+          geometry: a.match === "outline" && list.length === 1 && p.area_shape ? f.geometry : null,
+          properties: { alert_id: p.id, area_name: a.name, match: a.match, region_ids: a.region_ids || [],
+            severity: p.severity, country_code: p.country_code } });
+      });
+    });
+    return out;
+  }
+
+  function indexBoundaries(admin1, admin0) {
+    state.admin1 = {};
+    ((admin1 && admin1.features) || []).forEach(function (f) { state.admin1[f.properties.id] = f; });
+    state.admin0 = {};
+    ((admin0 && admin0.features) || []).forEach(function (f) {
+      var best = null, area = -1;
+      var polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
+      polys.forEach(function (poly) {
+        var b = bbox({ coordinates: poly[0] });
+        var a = (b[2] - b[0]) * (b[3] - b[1]);
+        if (a > area) { area = a; best = b; }
+      });
+      f.properties.centre = best ? [(best[0] + best[2]) / 2, (best[1] + best[3]) / 2] : null;
+      state.admin0[f.properties.cc] = f;
+    });
+  }
+
+  function worse(a, b) { return a && sevRank(a) <= sevRank(b) ? a : b; }
+
+  function drawPlaces(shown) {
+    var ids = {};
+    shown.forEach(function (f) { ids[f.properties.id] = true; });
+    var regions = {}, countries = {}, outlines = [];
+    shown.forEach(function (f) {
+      var p = f.properties;
+      var c = countries[p.country_code] = countries[p.country_code] || { sev: null, count: 0, loose: 0, stripe: null };
+      c.sev = worse(c.sev, sevKey(p.severity));
+      c.count += 1;
+      if (p.placement === "none" || (!p.placement && !p.area_shape && !(p.areas || []).length)) {
+        c.loose += 1;
+        c.stripe = worse(c.stripe, sevKey(p.severity));
+      }
+    });
+    state.areas.forEach(function (a) {
+      var p = a.properties;
+      if (!ids[p.alert_id]) return;
+      if (p.match === "outline" && a.geometry) {
+        outlines.push({ type: "Feature", geometry: a.geometry,
+          properties: { oid: a.id, alert_id: p.alert_id, severity: sevKey(p.severity), name: p.area_name } });
+      }
+      (p.region_ids || []).forEach(function (rid) {
+        if (!state.admin1[rid]) return;
+        var r = regions[rid] = regions[rid] || { sev: null, alerts: {}, how: {} };
+        r.sev = worse(r.sev, sevKey(p.severity));
+        r.alerts[p.alert_id] = true;
+        r.how[p.match] = true;
+      });
+    });
+    // An alert placed only on regions we do not have counts as "somewhere in the country".
+    shown.forEach(function (f) {
+      var p = f.properties;
+      if (p.placement !== "region") return;
+      var drawn = state.areas.some(function (a) {
+        return a.properties.alert_id === p.id && (a.properties.region_ids || []).some(function (r) { return state.admin1[r]; });
+      });
+      if (!drawn) {
+        var c = countries[p.country_code];
+        c.loose += 1;
+        c.stripe = worse(c.stripe, sevKey(p.severity));
+      }
+    });
+    outlines.sort(function (a, b) { return sevRank(b.properties.severity) - sevRank(a.properties.severity); });
+    state.regionAlerts = regions;
+    state.countryAlerts = countries;
+
+    var regionFC = Object.keys(regions).map(function (rid) {
+      var r = regions[rid], g = state.admin1[rid];
+      return { type: "Feature", geometry: g.geometry, properties: { rid: rid, sev: r.sev,
+        count: Object.keys(r.alerts).length, rank: sevRank(r.sev) } };
+    }).sort(function (a, b) { return b.properties.rank - a.properties.rank; });
+    var countryFC = Object.keys(countries).filter(function (cc) { return state.admin0[cc]; }).map(function (cc) {
+      var c = countries[cc], props = { cc: cc, sev: c.sev, count: c.count };
+      if (c.loose) { props.stripe = c.stripe; props.loose = c.loose; }
+      return { type: "Feature", geometry: state.admin0[cc].geometry, properties: props };
+    });
+    var counts = [];
+    regionFC.forEach(function (f) {
+      var info = state.admin1[f.properties.rid].properties;
+      if (f.properties.count > 1 && info.lon != null) {
+        counts.push(point([info.lon, info.lat], f.properties.count, f.properties.rank, false));
+      }
+    });
+    countryFC.forEach(function (f) {
+      var centre = state.admin0[f.properties.cc].properties.centre;
+      if (!centre) return;
+      if (f.properties.count > 1) counts.push(point(centre, f.properties.count, sevRank(f.properties.sev), true));
+      // A striped country always gets its pin chip: the pin says "somewhere in this country".
+      if (f.properties.loose > 0) counts.push(point(centre, f.properties.loose, sevRank(f.properties.stripe), false, true));
+    });
+    if (map && map.getSource("regions")) {
+      map.getSource("countries").setData({ type: "FeatureCollection", features: countryFC });
+      map.getSource("regions").setData({ type: "FeatureCollection", features: regionFC });
+      map.getSource("outlines").setData({ type: "FeatureCollection", features: outlines });
+      map.getSource("counts").setData({ type: "FeatureCollection", features: counts });
+      highlight();
+    }
+  }
+
+  function point(c, count, rank, world, loose) {
+    return { type: "Feature", geometry: { type: "Point", coordinates: c },
+      properties: { count: count, rank: rank, world: world, loose: !!loose } };
+  }
+
+  // Places ---------------------------------------------------------------------------
+  function alertsOf(ids) {
+    return Object.keys(ids).map(function (id) { return state.byId[id]; })
+      .filter(function (f) { return f && matches(f); }).sort(bySeverity);
+  }
+
+  function regionPlace(rid) {
+    var info = state.admin1[rid].properties;
+    var r = state.regionAlerts[rid] || { alerts: {}, how: {} };
+    return { kind: "region", key: rid, name: info.name, country: (state.names || {})[info.cc] || info.cc,
+      cc: info.cc, alerts: alertsOf(r.alerts), how: r.how.name ? "name" : "code" };
+  }
+
+  function outlinePlace(oid) {
+    var a = state.areas.filter(function (x) { return x.id === oid; })[0];
+    var f = state.byId[a.properties.alert_id];
+    return { kind: "outline", key: oid, name: a.properties.area_name || f.properties.area || "Area not given",
+      country: f.properties.country, cc: f.properties.country_code, alerts: [f], how: "outline" };
+  }
+
+  function countryPlace(cc) {
+    var list = state.features.filter(function (f) {
+      var p = f.properties;
+      return p.country_code === cc && matches(f) && (p.placement === "none" || !p.placement && !p.area_shape);
+    }).sort(bySeverity);
+    var name = (state.names || {})[cc] || cc;
+    return { kind: "country", key: cc, name: name, country: "", cc: cc, alerts: list, how: "none" };
+  }
+
+  function placeTitle(place) { return place.country ? place.name + ", " + place.country : place.name; }
+
+  // A long title (often a raw CAP areaDesc) is clamped to two lines; the full text is
+  // shown once in the body as a .where line, so nothing is lost.
+  var LONG_TITLE = 60;
+  function isLongTitle(place) { return placeTitle(place).length > LONG_TITLE; }
+
+  // Splits an area name at commas that are not inside brackets:
+  // "Antioquia (San Francisco, Cocorná), Caldas" -> ["Antioquia (San Francisco, Cocorná)", "Caldas"].
+  function topLevelParts(text) {
+    var parts = [], depth = 0, cur = "";
+    String(text).split("").forEach(function (ch) {
+      if (ch === "(" || ch === "[") depth++;
+      if ((ch === ")" || ch === "]") && depth > 0) depth--;
+      if (ch === "," && depth === 0) { parts.push(cur.trim()); cur = ""; return; }
+      cur += ch;
+    });
+    parts.push(cur.trim());
+    return parts.filter(function (s) { return s; });
+  }
+
+  // Title that names the place in at most two lines: a long list of areas becomes
+  // "First area and N more, Country". The full name stays in placeTitle().
+  function shortTitle(place) {
+    var full = placeTitle(place);
+    if (full.length <= LONG_TITLE) return full;
+    var parts = topLevelParts(place.name);
+    if (parts.length < 2) return full;
+    return parts[0] + " and " + (parts.length - 1) + " more" + (place.country ? ", " + place.country : "");
+  }
+
+  function titleHtml(place) {
+    return '<h2 class="place-title' + (isLongTitle(place) ? " place-title-long" : "") + '" title="' +
+      esc(placeTitle(place)) + '">' + esc(shortTitle(place)) + "</h2>";
+  }
+
+  function whereHtml(text) {
+    return '<p class="where">' + icon("map-pin") + "<span>" + esc(text) + "</span></p>";
+  }
+
+  function otherAreas(f, place) {
+    var out = [];
+    state.areas.forEach(function (a) {
+      var p = a.properties;
+      if (p.alert_id !== f.properties.id) return;
+      (p.region_ids || []).forEach(function (rid) {
+        if (rid !== place.key && state.admin1[rid] && out.indexOf(rid) < 0) out.push(rid);
+      });
+    });
+    return out;
+  }
+
+  function matchNote(place, f) {
+    if (place.kind === "country") {
+      return '<p class="match-note">' + icon("map-pin") + "<span>These alerts do not give an area capF can place. They apply somewhere in " +
+        esc(place.name) + ": the area each authority names is shown with the alert.</span></p>";
+    }
+    if (place.kind === "outline") return "";
+    var how = place.how;
+    if (f) {
+      var hows = {};
+      state.areas.forEach(function (a) {
+        if (a.properties.alert_id === f.properties.id && (a.properties.region_ids || []).indexOf(place.key) >= 0) hows[a.properties.match] = true;
+      });
+      how = hows.code ? "code" : hows.name ? "name" : how;
+    }
+    return '<p class="match-note">' + icon("info") + "<span>" + (how === "name" ?
+      "Matched by capF from the place name in the alert. The border is approximate." :
+      "Matched by capF from the region code in the alert. The border is approximate.") + "</span></p>";
+  }
+
+  function untilText(p) {
+    if (!p.expires) return "No expiry given";
+    var d = new Date(p.expires);
+    return "Until " + d.toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" }) +
+      " (" + relTime(p.expires) + ")";
+  }
+
+  function listHtml(place) {
+    var html = titleHtml(place) +
+      '<p class="place-count">' + plural(place.alerts.length, "active alert", "active alerts") +
+      (place.alerts.length > 1 ? ", most severe first" : "") + "</p>" + '<ul class="alert-list">';
+    place.alerts.forEach(function (f, i) {
+      var p = f.properties;
+      html += '<li><button class="alert-row" type="button" data-index="' + i + '">' +
+        '<span class="alert-row-top">' + badge(p) + '<span class="hazard">' + esc(p.event) + "</span>" +
+        icon("chevron-left", "sm", "go") + "</span>" +
+        '<span class="until">' + icon("clock") + esc(untilText(p)) + "</span>" +
+        (place.kind === "country" && p.area ? '<span class="area">' + icon("map-pin") + " " + esc(String(p.area).slice(0, 160)) + "</span>" : "") +
+        "</button></li>";
+    });
+    html += '</ul><div class="links">';
+    var seen = {};
+    place.alerts.forEach(function (f) {
+      var p = f.properties, url = safeUrl(p.register_url) || safeUrl(p.link);
+      if (!p.authority || seen[p.authority] || !url) return;
+      seen[p.authority] = true;
+      html += '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + icon("external-link") +
+        "Official alerts: " + esc(p.authority) + "</a>";
+    });
+    html += "</div>";
+    if (isLongTitle(place)) html += whereHtml(placeTitle(place));
+    return html + '<div class="also">' + matchNote(place) + "</div>";
+  }
+
+  function detailHtml(place, f) {
+    var p = f.properties;
+    var link = safeUrl(p.link), web = safeUrl(p.web), reg = safeUrl(p.register_url);
+    var others = otherAreas(f, place);
+    var n = place.alerts.indexOf(f);
+    var html = titleHtml(place) +
+      '<p class="place-count">' + (place.alerts.length > 1 ? "Alert " + (n + 1) + " of " + place.alerts.length : "1 active alert") + "</p>" +
+      '<div class="place-alert"><div class="badge-row">' + badge(p) + '<span class="hazard">' + esc(p.event) + "</span>";
+    if (!isEnglish(p)) {
+      html += '<span class="lang-tag" title="The authority gives this alert in ' + esc(languageName(p.language)) +
+        ' only">' + icon("languages") + esc(languageName(p.language)) + "</span>";
+    }
+    html += '</div><h3 class="alert-title" id="alert-headline">' + esc(p.headline) + "</h3></div>" +
+      matchNote(place, f) +
+      '<dl class="facts">' +
+      "<dt>Issued</dt><dd>" + fmtTime(p.sent) + ' <span class="rel">(' + esc(relTime(p.sent)) + ")</span></dd>" +
+      "<dt>Expires</dt><dd>" + fmtTime(p.expires) + (p.expires ? ' <span class="rel">(' + esc(relTime(p.expires)) + ")</span>" : "") + "</dd>" +
+      "<dt>Urgency</dt><dd>" + esc(p.urgency) + "</dd>" +
+      "<dt>Certainty</dt><dd>" + esc(p.certainty) + "</dd></dl>";
+    // The area text comes after the facts, so the badge and Expires stay above the fold.
+    if (place.kind === "country" && p.area) html += whereHtml(p.area);
+    else if (isLongTitle(place)) html += whereHtml(placeTitle(place));
+    if (!isEnglish(p)) html += '<p class="note">Shown in the original language. capF does not translate alerts.</p>';
+    if (p.description) html += '<div class="text-block"><h3>What is happening</h3>' + esc(p.description) + "</div>";
+    if (p.instruction) html += '<div class="text-block"><h3>What to do</h3>' + esc(p.instruction) + "</div>";
+    html += '<p class="issuer">' + icon("building-2") + "<span><strong>Issued by " + esc(p.authority) + "</strong>" +
+      esc(p.country) + "</span></p>" + '<div class="links">';
+    if (link) html += '<a class="btn btn-primary btn-block" href="' + esc(link) + '" target="_blank" rel="noopener">' + icon("external-link") + "Official alert (original message)</a>";
+    if (web) html += '<a href="' + esc(web) + '" target="_blank" rel="noopener">' + icon("external-link") + "Issuing authority website</a>";
+    if (reg) html += '<a href="' + esc(reg) + '" target="_blank" rel="noopener">' + icon("external-link") + "Authority in the WMO register</a>";
+    html += "</div>";
+    if (others.length) {
+      html += '<div class="also"><button class="also-btn" type="button" aria-expanded="' + !!state.place.expanded +
+        '" aria-controls="also-list">' + icon("layers") + "Also affects " + plural(others.length, "other area", "other areas") +
+        icon("chevron-down", "sm", "chev") + "</button>" +
+        '<ul class="area-list" id="also-list"' + (state.place.expanded ? "" : " hidden") + ">" +
+        others.map(function (rid) {
+          return '<li><button type="button" data-region="' + esc(rid) + '">' + icon("map-pin") +
+            esc(state.admin1[rid].properties.name) + "</button></li>";
+        }).join("") + "</ul></div>";
+    }
+    return html;
+  }
+
+  function renderPlace(focus) {
+    var sp = state.place;
+    if (!sp) return;
+    var place = sp.place;
+    var body = el("detail-body");
+    if (sp.alert) {
+      body.innerHTML = detailHtml(place, sp.alert);
+      el("detail-back").hidden = place.alerts.length < 2;
+      el("detail-back-text").textContent = "All alerts in " + place.name;
+    } else {
+      body.innerHTML = listHtml(place);
+      el("detail-back").hidden = true;
+    }
+    el("detail-title").textContent = placeTitle(place);
+    if (el("detail-panel").hidden || focus) openPanel("detail-panel");
+    highlight();
+    if (sp.expanded && el("also-list")) el("also-list").scrollIntoView({ block: "nearest" });
+  }
+
+  function selectPlace(place, alert) {
+    if (!place.alerts.length) { closePanel("detail-panel"); return; }
+    state.lastCountry = place.cc;
+    state.place = { place: place, alert: alert || (place.alerts.length === 1 && place.kind !== "country" ? place.alerts[0] : null), expanded: false };
+    renderPlace(true);
+    fitPlace(place);
+  }
+
+  function placeBounds(place, extra) {
+    var b = [Infinity, Infinity, -Infinity, -Infinity];
+    function add(g) {
+      if (!g) return;
+      var x = bbox(g);
+      b = [Math.min(b[0], x[0]), Math.min(b[1], x[1]), Math.max(b[2], x[2]), Math.max(b[3], x[3])];
+    }
+    if (place.kind === "region") add(state.admin1[place.key].geometry);
+    if (place.kind === "outline") state.areas.forEach(function (a) { if (a.id === place.key) add(a.geometry); });
+    if (place.kind === "country" && state.admin0[place.key]) add(state.admin0[place.key].geometry);
+    (extra || []).forEach(function (rid) { add(state.admin1[rid].geometry); });
+    return b;
+  }
+
+  // Keep the place in view beside the panel (desktop) or above the sheet (phone).
+  function fitPlace(place, extra) {
+    if (!map) return;
+    var b = placeBounds(place, extra);
+    if (!isFinite(b[0])) return;
+    var panel = el("detail-panel").getBoundingClientRect();
+    var phone = window.matchMedia("(max-width: 767px)").matches;
+    var gap = px("--map-fit-gap"), top = px("--map-fit-top");
+    // Left: the info and filter cards are one panel width wide.
+    var pad = phone ?
+      { top: top, bottom: Math.round(panel.height) + gap, left: gap, right: gap } :
+      { top: top, bottom: px("--map-fit-bottom"), left: px("--panel-width") + 3 * gap,
+        right: Math.round(panel.width) + 3 * gap };
+    try {
+      map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: pad, maxZoom: 6, duration: CFG.data ? 0 : 600 });
+    } catch (e) {
+      map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: gap, maxZoom: 6, duration: 0 });
+    }
+  }
+
+  function highlight() {
+    if (!map || !map.getLayer("selected-region")) return;
+    var sp = state.place, place = sp && sp.place;
+    map.setFilter("selected-region", ["==", ["get", "rid"], place && place.kind === "region" ? place.key : ""]);
+    map.setFilter("selected-outline", ["==", ["get", "oid"], place && place.kind === "outline" ? place.key : ""]);
+    map.setFilter("selected-country", ["==", ["get", "cc"], place && place.kind === "country" ? place.key : ""]);
+    var rel = sp && sp.alert ? otherAreas(sp.alert, place) : [];
+    ["related-fill", "related-line"].forEach(function (id) { map.setFilter(id, ["in", ["get", "rid"], ["literal", rel]]); });
+  }
+
+  // Opens one alert: at its first drawn place (used by search results and tools).
+  function openAlert(f) {
+    var p = f.properties;
+    var areas = state.areas.filter(function (a) { return a.properties.alert_id === p.id; });
+    var outline = areas.filter(function (a) { return a.properties.match === "outline" && a.geometry; })[0];
+    var rid = null;
+    areas.some(function (a) { return (a.properties.region_ids || []).some(function (r) { if (state.admin1[r]) { rid = r; return true; } return false; }); });
+    var place = outline ? outlinePlace(outline.id) : rid ? regionPlace(rid) : countryPlace(p.country_code);
+    if (place.alerts.indexOf(f) < 0) place.alerts = [f].concat(place.alerts);
+    selectPlace(place, f);
+  }
+
+  function placesInView() {
+    if (!map) return;
+    var b = map.getBounds();
+    var inView = function (bb) { return !(bb[2] < b.getWest() || bb[0] > b.getEast() || bb[3] < b.getSouth() || bb[1] > b.getNorth()); };
+    var places = [];
+    Object.keys(state.regionAlerts || {}).forEach(function (rid) {
+      if (inView(bbox(state.admin1[rid].geometry))) places.push(regionPlace(rid));
+    });
+    state.areas.forEach(function (a) {
+      if (a.properties.match === "outline" && a.geometry && state.byId[a.properties.alert_id] &&
+          matches(state.byId[a.properties.alert_id]) && inView(bbox(a.geometry))) places.push(outlinePlace(a.id));
+    });
+    Object.keys(state.countryAlerts || {}).forEach(function (cc) {
+      var c = state.countryAlerts[cc];
+      if (c.loose && state.admin0[cc] && inView(bbox(state.admin0[cc].geometry))) places.push(countryPlace(cc));
+    });
+    places = places.filter(function (p) { return p.alerts.length; }).sort(function (a, b) {
+      return sevRank(a.alerts[0].properties.severity) - sevRank(b.alerts[0].properties.severity) || a.name.localeCompare(b.name);
+    }).slice(0, 60);
+    state.place = null;
+    highlight();
+    var body = el("detail-body");
+    body.innerHTML = '<h2 class="place-title">Places with alerts in view</h2>' +
+      '<p class="place-count">' + (places.length ? plural(places.length, "place", "places") + ", most severe first" : "No active alerts in this area.") + "</p>" +
+      '<ul class="alert-list">' + places.map(function (p, i) {
+        var top = p.alerts[0].properties;
+        return '<li><button class="alert-row" type="button" data-place="' + i + '"><span class="alert-row-top">' + badge(top) +
+          '<span class="hazard" title="' + esc(placeTitle(p)) + '">' + esc(shortTitle(p)) + "</span></span>" +
+          '<span class="until">' + esc(plural(p.alerts.length, "alert", "alerts")) + "</span></button></li>";
+      }).join("") + "</ul>";
+    state.inView = places;
+    el("detail-back").hidden = true;
+    el("detail-title").textContent = "Places with alerts in view";
+    openPanel("detail-panel");
+  }
+
+  var hovered = null;
+  function hover(h, pt) {
+    if (hovered) map.setFeatureState({ source: hovered.src, id: hovered.id }, { hover: false });
+    hovered = h;
+    var label = el("hover-label");
+    if (!h) { label.hidden = true; return; }
+    map.setFeatureState({ source: h.src, id: h.id }, { hover: true });
+    label.innerHTML = "<strong>" + esc(h.name) + '</strong><span class="sev">' +
+      icon(ICONS[h.sev], "sm", "sev-text-" + h.sev) + esc(h.sev) + "</span>";
+    label.style.left = pt.x + "px";
+    label.style.top = pt.y + "px";
+    label.hidden = false;
+  }
+
+  function wireMapPlaces() {
+    var fine = window.matchMedia("(hover: hover)").matches;
+    ["region-fill", "outline-fill", "stripe-fill", "country-fill"].forEach(function (id) {
+      map.on("mouseenter", id, function () { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", id, function () { map.getCanvas().style.cursor = ""; hover(null); });
+    });
+    map.on("mousemove", "region-fill", function (e) {
+      if (!fine) return;
+      var p = e.features[0].properties;
+      hover({ src: "regions", id: p.rid, name: state.admin1[p.rid].properties.name, sev: p.sev }, e.point);
+    });
+    map.on("mousemove", "outline-fill", function (e) {
+      if (!fine) return;
+      var p = e.features[0].properties;
+      hover({ src: "outlines", id: p.oid, name: p.name || "Alert area", sev: p.severity }, e.point);
+    });
+    map.on("click", function (e) {
+      // The most specific place wins: authority outline, then region, then country.
+      var layers = ["outline-fill", "region-fill", "stripe-fill", "country-fill"].filter(function (l) { return map.getLayer(l); });
+      var hit = map.queryRenderedFeatures(e.point, { layers: layers });
+      if (!hit.length) return;
+      var order = function (f) { return layers.indexOf(f.layer.id) * 10 + sevRank(f.properties.severity || f.properties.sev); };
+      hit.sort(function (a, b) { return order(a) - order(b); });
+      var f = hit[0], id = f.layer.id;
+      if (id === "outline-fill") selectPlace(outlinePlace(f.properties.oid));
+      else if (id === "region-fill") selectPlace(regionPlace(f.properties.rid));
+      else if (id === "stripe-fill") selectPlace(countryPlace(f.properties.cc));
+      else {
+        var b = bbox(state.admin0[f.properties.cc].geometry);
+        map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: px("--map-fit-search"), maxZoom: 6 });
+      }
+    });
   }
 
   function initMap() {
@@ -191,7 +766,10 @@
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,
-        attributionControl: { compact: true }
+        attributionControl: {
+          compact: true,
+          customAttribution: '<a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Boundaries: Natural Earth</a>'
+        }
       });
     } catch (e) {
       console.error(e);
@@ -216,32 +794,7 @@
       addAlertLayers();
     });
 
-    var hovered = null;
-    map.on("mousemove", "alert-fill", function (e) {
-      map.getCanvas().style.cursor = "pointer";
-      var id = e.features[0] && e.features[0].id;
-      if (hovered !== id) {
-        if (hovered != null) map.setFeatureState({ source: "alerts", id: hovered }, { hover: false });
-        hovered = id;
-        if (id != null) map.setFeatureState({ source: "alerts", id: id }, { hover: true });
-      }
-    });
-    map.on("mouseleave", "alert-fill", function () {
-      map.getCanvas().style.cursor = "";
-      if (hovered != null) map.setFeatureState({ source: "alerts", id: hovered }, { hover: false });
-      hovered = null;
-    });
-    map.on("click", "alert-fill", function (e) {
-      var seen = {};
-      var items = [];
-      e.features.forEach(function (f) {
-        if (!seen[f.id] && state.byId[f.id]) { seen[f.id] = true; items.push(state.byId[f.id]); }
-      });
-      if (!items.length) return;
-      items.sort(bySeverity);
-      if (items.length === 1) openAlert(items[0]);
-      else openList(plural(items.length, "alert", "alerts") + " here", items);
-    });
+    wireMapPlaces();
     map.on("moveend", checkEmptyView);
 
     el("zoom-in").addEventListener("click", function () { map.zoomIn(); });
@@ -334,12 +887,17 @@
   function render() {
     if (!state.ready) return;
     var shown = state.features.filter(matches);
-    var shaped = shown.filter(function (f) { return f.properties.area_shape; });
-    shaped.sort(function (a, b) { return bySeverity(b, a); }); // least severe first, Extreme on top
-    if (map && map.getSource("alerts")) {
-      map.getSource("alerts").setData({ type: "FeatureCollection", features: shaped });
+    drawPlaces(shown);
+    if (state.place && !el("detail-panel").hidden) {
+      var keep = state.place.place;
+      var fresh = keep.kind === "region" ? regionPlace(keep.key) : keep.kind === "country" ? countryPlace(keep.key) : keep;
+      if (!fresh.alerts.length) closePanel("detail-panel", true);
+      else {
+        state.place.place = fresh;
+        if (state.place.alert && fresh.alerts.indexOf(state.place.alert) < 0) state.place.alert = null;
+        renderPlace(false);
+      }
     }
-    drawCountryMarkers(shown.filter(function (f) { return !f.properties.area_shape; }));
 
     var total = state.features.length;
     el("result-line").textContent = "Showing " + shown.length.toLocaleString("en-GB") + " of " +
@@ -356,31 +914,6 @@
     } else {
       setState(null);
     }
-  }
-
-  function drawCountryMarkers(list) {
-    state.markers.forEach(function (m) { m.remove(); });
-    state.markers = [];
-    if (!map) return;
-    var groups = {};
-    list.forEach(function (f) { (groups[f.properties.country_code] = groups[f.properties.country_code] || []).push(f); });
-    Object.keys(groups).forEach(function (k) {
-      var items = groups[k].slice().sort(bySeverity);
-      var top = sevKey(items[0].properties.severity);
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "country-pin sev-" + top;
-      b.textContent = items.length;
-      b.setAttribute("aria-label", items[0].properties.country + ": " +
-        plural(items.length, "alert", "alerts") + " without an area shape, most severe " + top);
-      b.addEventListener("click", function (ev) {
-        ev.stopPropagation();
-        openList(items[0].properties.country + ": " + plural(items.length, "alert", "alerts"), items,
-          "These alerts name their areas by code or text only, so they are shown at the centre of the country.");
-      });
-      var c = items[0].geometry.coordinates;
-      state.markers.push(new maplibregl.Marker({ element: b }).setLngLat(c).addTo(map));
-    });
   }
 
   function clearFilters() {
@@ -491,105 +1024,13 @@
     document.querySelectorAll('[aria-controls="' + id + '"]').forEach(function (b) {
       if (b.hasAttribute("aria-expanded")) b.setAttribute("aria-expanded", "false");
     });
-    if (id === "detail-panel") selectFeature(null);
+    if (id === "detail-panel") { state.place = null; highlight(); }
     if (!quiet && state.opener && document.body.contains(state.opener)) state.opener.focus();
-  }
-
-  var selected = null;
-  function selectFeature(id) {
-    if (!map || !map.getSource("alerts")) return;
-    if (selected != null) map.setFeatureState({ source: "alerts", id: selected }, { selected: false });
-    selected = id;
-    if (id != null) map.setFeatureState({ source: "alerts", id: id }, { selected: true });
   }
 
   function badge(p) {
     var s = sevKey(p.severity);
     return '<span class="badge sev-' + s + '">' + icon(ICONS[s]) + s + "</span>";
-  }
-
-  function alertHtml(p) {
-    var link = safeUrl(p.link);
-    var web = safeUrl(p.web);
-    var reg = safeUrl(p.register_url);
-    var html = '<div class="badge-row">' + badge(p) + '<span class="hazard">' + esc(p.event) + "</span>";
-    if (!isEnglish(p)) {
-      html += '<span class="lang-tag" title="The authority gives this alert in ' + esc(languageName(p.language)) +
-        ' only">' + icon("languages") + esc(languageName(p.language)) + "</span>";
-    }
-    html += "</div>" +
-      '<h3 class="alert-title" id="alert-headline">' + esc(p.headline) + "</h3>" +
-      '<p class="where">' + icon("map-pin") + "<span>" + esc(p.area || "Area not given") + ", " + esc(p.country) + "</span></p>" +
-      '<dl class="facts">' +
-      "<dt>Issued</dt><dd>" + fmtTime(p.sent) + ' <span class="rel">(' + esc(relTime(p.sent)) + ")</span></dd>" +
-      "<dt>Expires</dt><dd>" + fmtTime(p.expires) + (p.expires ? ' <span class="rel">(' + esc(relTime(p.expires)) + ")</span>" : "") + "</dd>" +
-      "<dt>Urgency</dt><dd>" + esc(p.urgency) + "</dd>" +
-      "<dt>Certainty</dt><dd>" + esc(p.certainty) + "</dd>" +
-      "</dl>" +
-      '<p class="issuer">' + icon("building-2") + "<span><strong>Issued by " + esc(p.authority) + "</strong>" +
-      esc(p.country) + "</span></p>";
-    if (!p.area_shape) {
-      html += '<p class="note">This alert gives no area shape, so it is shown at the centre of the country.</p>';
-    }
-    if (!isEnglish(p)) {
-      html += '<p class="note">Shown in the original language. capF does not translate alerts.</p>';
-    }
-    if (p.description) html += '<div class="text-block"><h3>What is happening</h3>' + esc(p.description) + "</div>";
-    if (p.instruction) html += '<div class="text-block"><h3>What to do</h3>' + esc(p.instruction) + "</div>";
-    html += '<div class="links">';
-    if (link) html += '<a class="btn btn-primary btn-block" href="' + esc(link) + '" target="_blank" rel="noopener">' + icon("external-link") + "Official alert (original message)</a>";
-    if (web) html += '<a href="' + esc(web) + '" target="_blank" rel="noopener">' + icon("external-link") + "Issuing authority website</a>";
-    if (reg) html += '<a href="' + esc(reg) + '" target="_blank" rel="noopener">' + icon("external-link") + "Authority in the WMO register</a>";
-    return html + "</div>";
-  }
-
-  function openAlert(f, fromList) {
-    var p = f.properties;
-    state.lastCountry = p.country_code;
-    el("detail-body").innerHTML = alertHtml(p);
-    el("detail-title").textContent = "Alert details";
-    el("detail-back").hidden = !fromList;
-    selectFeature(p.area_shape ? p.id : null);
-    openPanel("detail-panel");
-    showFeature(f);
-  }
-
-  // Keep the selected area in view beside the panel (desktop) or above the sheet (phone).
-  function showFeature(f) {
-    if (!map || !f.properties.area_shape) return;
-    var bb = f.bbox || (f.bbox = bbox(f.geometry));
-    var panel = el("detail-panel").getBoundingClientRect();
-    var phone = window.matchMedia("(max-width: 767px)").matches;
-    var gap = px("--map-fit-gap"), top = px("--map-fit-top");
-    // Left: the info and filter cards are one panel width wide.
-    var pad = phone ?
-      { top: top, bottom: Math.round(panel.height) + gap, left: gap, right: gap } :
-      { top: top, bottom: px("--map-fit-bottom"), left: px("--panel-width") + 3 * gap,
-        right: Math.round(panel.width) + 3 * gap };
-    map.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: pad, maxZoom: 7, duration: CFG.data ? 0 : 600 });
-  }
-
-  function openList(title, items, note) {
-    state.list = { title: title, items: items, note: note };
-    var body = el("detail-body");
-    body.innerHTML = '<h3 class="alert-title">' + esc(title) + "</h3>" +
-      (note ? '<p class="note">' + esc(note) + "</p>" : "") + '<ul class="alert-list"></ul>';
-    var ul = body.querySelector("ul");
-    items.forEach(function (f) {
-      var p = f.properties;
-      var li = document.createElement("li");
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "alert-row";
-      b.innerHTML = '<span class="badge-row">' + badge(p) + '<span class="hazard">' + esc(p.event) + "</span></span>" +
-        "<span>" + esc(p.headline) + "</span>" + (p.area ? '<span class="area">' + esc(String(p.area).slice(0, 120)) + "</span>" : "");
-      b.addEventListener("click", function () { openAlert(f, true); });
-      li.appendChild(b);
-      ul.appendChild(li);
-    });
-    el("detail-back").hidden = true;
-    selectFeature(null);
-    openPanel("detail-panel");
   }
 
   function openSoon() {
@@ -690,8 +1131,30 @@
       b.addEventListener("click", function () { closePanel(b.closest(".panel").id); });
     });
     el("detail-back").addEventListener("click", function () {
-      if (state.list) openList(state.list.title, state.list.items, state.list.note);
+      if (state.place) { state.place.alert = null; state.place.expanded = false; renderPlace(true); }
     });
+    el("detail-body").addEventListener("click", function (e) {
+      var row = e.target.closest("[data-index]");
+      var also = e.target.closest(".also-btn");
+      var reg = e.target.closest("[data-region]");
+      var plc = e.target.closest("[data-place]");
+      if (plc && state.inView) { selectPlace(state.inView[+plc.dataset.place]); return; }
+      if (!state.place) return;
+      if (row) {
+        state.place.alert = state.place.place.alerts[+row.dataset.index];
+        state.place.expanded = false;
+        renderPlace(true);
+      } else if (also) {
+        state.place.expanded = !state.place.expanded;
+        renderPlace(false);
+        if (state.place.expanded) fitPlace(state.place.place, otherAreas(state.place.alert, state.place.place));
+        else fitPlace(state.place.place);
+        el("detail-body").querySelector(".also-btn").focus();
+      } else if (reg) {
+        selectPlace(regionPlace(reg.dataset.region));
+      }
+    });
+    el("places-toggle").addEventListener("click", placesInView);
     el("f-event").addEventListener("change", function () { state.event = this.value; render(); });
     el("f-country").addEventListener("change", function () {
       state.country = this.value;
@@ -723,18 +1186,32 @@
   }
 
   function loadData() {
-    if (CFG.data) return Promise.resolve([CFG.data, CFG.status || { generated: CFG.data.generated }]);
+    if (CFG.data) return Promise.resolve([CFG.data, CFG.status || { generated: CFG.data.generated }, CFG.areas || null]);
     return Promise.all([
       getJson("data/alerts.geojson"),
-      getJson("data/status.json").catch(function () { return null; })
+      getJson("data/status.json").catch(function () { return null; }),
+      getJson("data/areas.geojson").catch(function () { return null; })
     ]);
+  }
+
+  // Static boundaries (Natural Earth, public domain). Without them the map still
+  // shows authority outlines; matched regions then count as "somewhere in the country".
+  function loadBoundaries() {
+    return Promise.all([
+      getJson(BASE + "boundaries/admin1.geojson").catch(function () { return null; }),
+      getJson(BASE + "boundaries/admin0.geojson").catch(function () { return null; })
+    ]).then(function (r) {
+      indexBoundaries(r[0], r[1]);
+      if (!r[0] || !r[1]) showToast("Region outlines could not be loaded. Alerts are still listed.", "octagon-alert");
+    });
   }
 
   function load() {
     setState("loading", "Loading official alerts…", "Reading the latest alert file.", null);
     el("s-fresh-text").textContent = "Loading alerts…";
     if (CFG.view === "loading") return;
-    var p = CFG.view === "error" ? Promise.reject(new Error("mock-up error state")) : loadData();
+    var p = CFG.view === "error" ? Promise.reject(new Error("mock-up error state")) :
+      Promise.all([loadData(), loadBoundaries()]).then(function (r) { return r[0]; });
     p.then(function (res) {
       state.features = ((res[0] && res[0].features) || []).filter(function (f) { return f && f.geometry; });
       state.features.forEach(function (f, i) {
@@ -742,6 +1219,7 @@
         state.byId[f.properties.id] = f;
       });
       state.status = res[1] || { generated: res[0] && res[0].generated };
+      state.areas = res[2] && res[2].features ? res[2].features : areasFromAlerts(state.features);
       state.ready = true;
       buildFilters();
       updateFigures();
@@ -760,7 +1238,8 @@
   }
 
   var api = {
-    state: state, render: render, openAlert: openAlert, openList: openList, openSoon: openSoon,
+    state: state, render: render, openAlert: openAlert, openSoon: openSoon, selectPlace: selectPlace,
+    regionPlace: regionPlace, countryPlace: countryPlace, placesInView: placesInView, hover: hover,
     openPanel: openPanel, closePanel: closePanel, showToast: showToast, setLegend: setLegend,
     get map() { return map; }
   };

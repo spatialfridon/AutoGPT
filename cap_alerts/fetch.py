@@ -1,4 +1,8 @@
-"""Fetch all official CAP feeds and write data/alerts.geojson and data/status.json.
+"""Fetch all official CAP feeds and write the map data.
+
+Writes data/alerts.geojson (one feature per alert), data/areas.geojson (one
+feature per CAP area, with how it was placed), data/regions.json (highest
+severity and alert count per region and country) and data/status.json.
 
 Usage: python -m cap_alerts.fetch [--out data] [--sources URL_OR_FILE]
 
@@ -26,6 +30,7 @@ import requests
 
 from . import DEFAULT_SOURCE_LIST, USER_AGENT
 from .cap import alert_to_feature, iso, parse_cap, parse_time
+from .regions import default_index, summaries
 from .sources import Source, official_sources, parse_source_list
 
 log = logging.getLogger("cap_alerts")
@@ -284,6 +289,32 @@ def select_features(
     )
 
 
+def area_collection(features: list[dict]) -> list[dict]:
+    """One GeoJSON feature per CAP area. Areas without their own shape have no
+    geometry: the page draws their regions (region_ids) or the country."""
+    out = []
+    for f in features:
+        p = f["properties"]
+        for n, area in enumerate(p.get("areas", [])):
+            out.append(
+                {
+                    "type": "Feature",
+                    "id": f"{p['id']}#{n}",
+                    "geometry": area.get("_geometry"),
+                    "properties": {
+                        "alert_id": p["id"],
+                        "area_name": area["name"],
+                        "match": area["match"],
+                        "region_ids": area["region_ids"],
+                        "geocodes": area["geocodes"],
+                        "severity": p["severity"],
+                        "country_code": p["country_code"],
+                    },
+                }
+            )
+    return out
+
+
 def load_source_list(location: str, get: Getter) -> str:
     if location.startswith(("http://", "https://")):
         return get(location, "application/json", FEED_TIMEOUT)
@@ -360,15 +391,36 @@ def build(
             for r in results
         ],
     }
+    area_features = area_collection(features)
+    placed = [a["properties"]["match"] for a in area_features]
+    status["areas"] = {m: placed.count(m) for m in ("outline", "code", "name", "none")}
+    for f in features:
+        for area in f["properties"]["areas"]:
+            area.pop("_geometry", None)
     geojson = {
         "type": "FeatureCollection",
         "generated": status["generated"],
         "features": features,
     }
+    regions = {"generated": status["generated"]}
+    regions.update(summaries(features, default_index()))
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "alerts.geojson").write_text(
-        json.dumps(geojson, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
-    )
+    for name, data in (
+        ("alerts.geojson", geojson),
+        (
+            "areas.geojson",
+            {
+                "type": "FeatureCollection",
+                "generated": status["generated"],
+                "features": area_features,
+            },
+        ),
+        ("regions.json", regions),
+    ):
+        (out_dir / name).write_text(
+            json.dumps(data, ensure_ascii=False, separators=(",", ":")),
+            encoding="utf-8",
+        )
     (out_dir / "status.json").write_text(
         json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8"
     )

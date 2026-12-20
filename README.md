@@ -65,8 +65,11 @@ scripts/build-site.sh _site           # fetch live feeds and build the page
 python -m http.server -d _site 8000   # open http://localhost:8000
 ```
 
-`python -m cap_alerts.fetch --out data` only writes `data/alerts.geojson` and
-`data/status.json`. Use `--sources FILE` to read a saved source list.
+`python -m cap_alerts.fetch --out data` only writes the data files:
+`data/alerts.geojson` (one feature per alert), `data/areas.geojson` (one
+feature per CAP area, with how it was placed: outline, code, name or none),
+`data/regions.json` (highest severity and alert count per region and country)
+and `data/status.json`. Use `--sources FILE` to read a saved source list.
 
 How the site is built, published and rolled back:
 [docs/ops/DEPLOYMENT.md](docs/ops/DEPLOYMENT.md).
@@ -107,8 +110,10 @@ How the site is built, published and rolled back:
 - Icons: [Lucide](https://lucide.dev/) (ISC), in `site/assets/icons`.
 - CAP parsing: [capparselib](https://pypi.org/project/capparselib/) (MPL 1.1),
   feeds: [feedparser](https://pypi.org/project/feedparser/) (BSD-2-Clause).
-- Country centre points: [Natural Earth](https://www.naturalearthdata.com/)
-  (public domain), in `cap_alerts/country_points.json`.
+- Country centre points and region borders:
+  [Natural Earth](https://www.naturalearthdata.com/) (public domain), in
+  `cap_alerts/country_points.json`, `cap_alerts/admin1_index.json` and
+  `site/boundaries/` (made by `python -m cap_alerts.build_boundaries`).
 
 This repository started as a fork of
 [Significant-Gravitas/AutoGPT](https://github.com/Significant-Gravitas/AutoGPT)
