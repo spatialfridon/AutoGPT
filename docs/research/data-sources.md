@@ -1,0 +1,68 @@
+# Data sources, licences and terms
+
+Research for Jira epic AGPT-43 "Coverage, layers and people" (story AGPT-50),
+first draft 20 December 2026. Every dataset capF shows is listed here before it
+is used. A source whose terms do not allow public display or reuse is skipped.
+
+Rules that apply to every row:
+
+- Every layer and every figure names its source and its date or period.
+- Keys and app identifiers live only in GitHub secrets or repository variables,
+  never in code, commits, tickets or published site files.
+- Contact details sent to a service (User-Agent, app identifier) are the
+  owner's, kept in repository configuration, and never written into `site/` or
+  `data/`.
+- Requests are made by scheduled GitHub Actions jobs, cached, and kept well
+  under each service's limits. Visitors' browsers never call these APIs.
+
+## Summary
+
+| Source | Used for | Licence / terms | Account | Decision |
+| --- | --- | --- | --- | --- |
+| [Alert-Hub.org source list](https://alert-hub-sources.s3.amazonaws.com/json) and official CAP feeds | Official alerts (Phase 1) | Public domain list; feeds published by national authorities for public warning. See [cap-landscape.md](cap-landscape.md). | None | **Use** (already live) |
+| [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) admin-0 and admin-1 | Fallback region outlines (Phase 1) | Public domain. Credit appreciated. | None | **Use** where no COD-AB exists |
+| [HDX COD-AB](https://data.humdata.org/dataset/cod-ab-ukr) ("Global Subnational Administrative Boundaries") | Admin-1 outlines with P-codes (Phase 1) | Licence set per country dataset. Most are [CC BY-IGO](https://docs.humdata.org/about/data-licenses) (share and adapt, including commercially, with attribution). The build reads each country's licence and only uses open ones (CC BY-IGO, CC BY, ODC-BY, CC0, PDDL). | None (download) | **Use**, per-country licence check |
+| [HDX HAPI](https://docs.humdata.org/about/hdx-terms-of-service/hapi-terms-of-service) | Population, people in need, IPC food security, displaced people, operational presence, rainfall (Phases 3, 5) | API terms: app identifier on every request, about 1 request per second, max 10,000 rows per call, no disruption. Data licence is the licence of each underlying HDX dataset (`resource_hdx_id`); IPC country data is CC0, CODs are CC BY-IGO. The job stores the licence per dataset and skips any that is not open. | App identifier generated through the API from an app name ("capF") and an email. No password. | **Use** |
+| [MET Norway Locationforecast](https://docs.api.met.no/doc/TermsOfService) | Unofficial forecast signals (Phase 2) | Data CC BY 4.0 (credit "MET Norway", link to licence, say if changed). Identifying User-Agent with app name and contact email required; under 20 requests/s; honour `Expires` and `If-Modified-Since`; at most 4 decimals in coordinates; spread scheduled requests. | None | **Use** |
+| [GDACS](https://www.gdacs.org/About/termofuse.aspx) | Automatic alerts (Phase 2) | Disclaimer only: provided "as is", automatic notifications not reviewed by experts, not a substitute for official alerts, no liability. No restriction on reuse is stated; GDACS is run by the European Commission JRC with UN OCHA and UNOSAT. We show it as "Automatic, not reviewed by experts", credit GDACS and link each event to its GDACS page. | None | **Use**, with GDACS disclaimer wording |
+| [FEWS NET Data Warehouse](https://help.fews.net/fdp/data-and-information-use-and-attribution-policy) | Food security outlook CS / ML1 / ML2 (Phase 5) | Use requires attribution as given in each dataset's metadata and a link to FEWS NET; no implied endorsement; some series carry third-party restrictions. Each series' usage policy must be read before use (story AGPT-66). | Public data needs none | **Use**, per-series check in Phase 5 |
+| [IDMC](https://www.internal-displacement.org/terms-of-use/) | Displacement (Phase 5) | Content may be reproduced, adapted and publicly shown with attribution to IDMC and a note of changes, in line with CC BY 3.0 IGO. No IDMC logo, no implied endorsement. API access details to confirm in Phase 5. First check [HDX Signals](https://docs.humdata.org/about/hdx-signals/datasets/internal-displacements), which uses the same IDMC event data. | To confirm | **Use** |
+| [ReliefWeb API](https://apidoc.reliefweb.int/) | Ongoing disasters, epidemics, GLIDE numbers (Phase 5) | API needs a pre-approved `appname`. The [ReliefWeb Terms & Conditions](https://reliefweb.int/terms-conditions) grant only personal, non-commercial use, with no right to redistribute or create derivative works. | Appname request form, reviewed by email | **Hold: needs the owner's decision** before Phase 5. Options: ask ReliefWeb for written permission with the appname request; or link out only (no data shown); or use the GLIDE register instead. |
+| HDX HAPI rainfall (WFP, CHIRPS) | Rainfall anomaly (Phase 5) | Licence of the HDX "Rainfall Indicators at Subnational Level" datasets, read per country by the job. WFP boundaries do not exactly match COD boundaries; join by P-code and report mismatches. | HAPI app identifier | **Use**, per-dataset check |
+| [OpenAQ](https://docs.openaq.org/about/terms) | Air quality (Phase 5, only if capacity) | Free API key (name and email, one per person); attribution to OpenAQ and to each original provider; follow provider terms; no product that duplicates OpenAQ; higher limits are paid. | Free account and API key | **Optional**; only if capacity allows, free tier only |
+| [OpenFreeMap](https://openfreemap.org/) | Basemap (already live) | Free, no key; OpenStreetMap data under ODbL with "© OpenStreetMap contributors". | None | **Use** (already live) |
+
+## Not used
+
+- **WHO Disease Outbreak News**: the API returns report text that would need
+  parsing. Out of scope for this epic.
+- **WMO Severe Weather Information Centre site data**: WMO copyright does not
+  allow redistribution (see [cap-landscape.md](cap-landscape.md)). The WMO
+  Register of Alerting Authorities is used only to look for missing official
+  feeds (story AGPT-49).
+
+## Attribution lines shown on the site
+
+| Layer | Line |
+| --- | --- |
+| Official alerts | Issuing authority name, link to the original CAP message, "Source list: Alert-Hub.org" |
+| Region outlines | "Boundaries: OCHA COD-AB via HDX (CC BY-IGO)" or "Boundaries: Natural Earth", per country |
+| Automatic alerts | "GDACS (European Commission JRC, UN OCHA, UNOSAT). Automatic, not reviewed by experts." |
+| Forecast signals | "Forecast data: MET Norway (CC BY 4.0). Unofficial forecast signal, computed by capF." |
+| People layers | Dataset name and provider from HDX, licence, reference period, "via HDX HAPI" |
+| Food security outlook | "FEWS NET" with the series attribution from its metadata and a link to fews.net |
+| Displacement | "IDMC (CC BY 3.0 IGO), preliminary estimate" |
+| Air quality | Original provider and "OpenAQ" |
+
+## Accounts
+
+Accounts and identifiers created for capF are listed in each phase report and
+in [docs/ops/DEPLOYMENT.md](../ops/DEPLOYMENT.md) (where they are stored, never
+their values).
+
+| Service | Phase | Status |
+| --- | --- | --- |
+| HDX HAPI app identifier | 3 | Not created yet |
+| MET Norway (User-Agent contact only) | 2 | No account needed |
+| ReliefWeb appname | 5 | On hold (terms) |
+| OpenAQ API key | 5 | Only if capacity allows |

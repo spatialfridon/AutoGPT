@@ -7,7 +7,7 @@
 | Fetcher | `cap_alerts/` (`python -m cap_alerts.fetch`) |
 | Page | `site/` |
 | Build script | `scripts/build-site.sh` (copies `site/`, runs the fetcher into `data/`) |
-| Workflow | `.github/workflows/pages.yml` |
+| Workflow | `.github/workflows/pages.yml` (and `pages-preview.yml` for previews) |
 | Hosting | GitHub Pages, source "GitHub Actions", environment `github-pages` |
 | Public address | https://spatialfridon.github.io/AutoGPT/ |
 
@@ -31,9 +31,49 @@ The `pages` workflow job `build-site`:
 ## Staging (pull requests)
 
 Every pull request into `develop` or `master` runs `tests` (`./run-tests.sh`)
-and `build-site`. Nothing is published from a pull request. Merging into
+and `build-site`. The pull request itself publishes nothing. Merging into
 `develop` also needs review, QA and, for pipeline files, the owner's
 `owner-approved` label. `develop` is staging; `master` is production.
+
+## Pull request previews
+
+Every pull request from this repository (not from forks) gets a preview of its
+built site at
+`https://spatialfridon.github.io/AutoGPT/preview/pr-<number>/`.
+
+1. The pull request's `build-site` run keeps `_site` as the artifact
+   `preview-site` (14 days).
+2. When that run succeeds, `pages-preview.yml` (`workflow_run`) starts a
+   `pages` run on `master` (`gh workflow run`).
+   That run, like every master publish, builds the live site and then runs
+   `scripts/add-previews.sh _site`: for each open pull request it downloads the
+   newest successful `preview-site` artifact of its branch into
+   `_site/preview/pr-<number>/` and marks every page with
+   `scripts/mark-preview.py` (`noindex` and a banner "Preview of pull request
+   #N. Not the live capF site.").
+3. After the deploy, the `preview-links` job comments the preview address once
+   on each pull request.
+
+Only runs built from this repository are used (a fork pull request with the
+same branch name never supplies a preview), preferring the run of the pull
+request's current head. If the artifact has expired (after 14 days) or the
+newest run kept none, the pull request has no preview until its next
+successful build; there is no fallback to older artifacts.
+
+A preview is replaced on the next publish after a new successful build, and
+disappears at the first publish after the pull request closes. Its alert data
+is fetched when the pull request was built, not refreshed every 30 minutes.
+
+The publishing jobs never run pull request code; they only copy its built
+files. **Risk, accepted by the owner when merging this set-up:** a preview's
+page scripts run in visitors' browsers on the same address as the live site
+(`spatialfridon.github.io`), so they could read or change what the live page
+keeps in the browser (for example saved layer choices). That is why only pull
+requests from this repository whose author is the owner, a member or a
+collaborator (`author_association`) get a preview; fork pull requests and
+other authors never do. The preview set-up works from `master`'s copy of `pages.yml`, so it
+starts once this change is released to `master`: GitHub runs `workflow_run`
+workflows from the default branch only.
 
 ## Publish (production)
 
@@ -41,6 +81,7 @@ The `deploy` job runs only on `master`:
 
 - on every push to `master` (a release merge),
 - every 30 minutes (cron `7,37 * * * *`), to refresh the alerts,
+- after every successful pull request build, to update that preview,
 - on demand: Actions → pages → Run workflow (branch `master`).
 
 It deploys the artifact with `actions/deploy-pages`. GitHub may delay or skip
