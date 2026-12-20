@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:gdacs="http://www.gdacs.org" xmlns:geo="http://www.w3.org/2003/01/geo/wgs84_pos#">
+  <channel>
+    <title>GDACS sample</title>
+    <item>
+      <title>Orange earthquake in Testland</title>
+      <link>http://www.gdacs.org/report.aspx?eventtype=EQ&amp;eventid=1001</link>
+      <gdacs:iscurrent>true</gdacs:iscurrent>
+      <gdacs:fromdate>Sun, 20 Dec 2026 01:00:18 GMT</gdacs:fromdate>
+      <gdacs:todate>Sun, 20 Dec 2026 01:00:18 GMT</gdacs:todate>
+      <gdacs:datemodified>Sun, 20 Dec 2026 03:06:51 GMT</gdacs:datemodified>
+      <geo:Point><geo:lat>0.5</geo:lat><geo:long>0.5</geo:long></geo:Point>
+      <gdacs:eventtype>EQ</gdacs:eventtype>
+      <gdacs:alertlevel>Orange</gdacs:alertlevel>
+      <gdacs:eventid>1001</gdacs:eventid>
+      <gdacs:episodeid>91001</gdacs:episodeid>
+      <gdacs:severity unit="M" value="5.8">Magnitude 6.1M, Depth:10km</gdacs:severity>
+      <gdacs:iso3>TST</gdacs:iso3>
+      <gdacs:country>Testland</gdacs:country>
+      <gdacs:glide>EQ-2026-000001-TST</gdacs:glide>
+    </item>
+    <item>
+      <title>Green earthquake at sea</title>
+      <link>http://www.gdacs.org/report.aspx?eventtype=EQ&amp;eventid=1002</link>
+      <gdacs:iscurrent>true</gdacs:iscurrent>
+      <gdacs:fromdate>Sun, 20 Dec 2026 02:00:00 GMT</gdacs:fromdate>
+      <gdacs:todate>Sun, 20 Dec 2026 02:00:00 GMT</gdacs:todate>
+      <gdacs:datemodified>Sun, 20 Dec 2026 02:30:00 GMT</gdacs:datemodified>
+      <geo:Point><geo:lat>-60.9</geo:lat><geo:long>-23.2</geo:long></geo:Point>
+      <gdacs:eventtype>EQ</gdacs:eventtype>
+      <gdacs:alertlevel>Green</gdacs:alertlevel>
+      <gdacs:eventid>1002</gdacs:eventid>
+      <gdacs:episodeid>91002</gdacs:episodeid>
+      <gdacs:severity unit="M" value="5.8">Magnitude 5.0M</gdacs:severity>
+      <gdacs:iso3></gdacs:iso3>
+      <gdacs:country>Ocean</gdacs:country>
+      <gdacs:glide></gdacs:glide>
+    </item>
+    <item>
+      <title>Green flood ended yesterday</title>
+      <link>http://www.gdacs.org/report.aspx?eventtype=FL&amp;eventid=1003</link>
+      <gdacs:iscurrent>false</gdacs:iscurrent>
+      <gdacs:fromdate>Mon, 14 Dec 2026 00:00:00 GMT</gdacs:fromdate>
+      <gdacs:todate>Sat, 19 Dec 2026 18:00:00 GMT</gdacs:todate>
+      <gdacs:datemodified>Sat, 19 Dec 2026 20:00:00 GMT</gdacs:datemodified>
+      <geo:Point><geo:lat>1.5</geo:lat><geo:long>0.5</geo:long></geo:Point>
+      <gdacs:eventtype>FL</gdacs:eventtype>
+      <gdacs:alertlevel>Green</gdacs:alertlevel>
+      <gdacs:eventid>1003</gdacs:eventid>
+      <gdacs:episodeid>91003</gdacs:episodeid>
+      <gdacs:severity unit="M" value="5.8"></gdacs:severity>
+      <gdacs:iso3>TST</gdacs:iso3>
+      <gdacs:country>Testland</gdacs:country>
+      <gdacs:glide></gdacs:glide>
+    </item>
+    <item>
+      <title>Old drought, over</title>
+      <link>http://www.gdacs.org/report.aspx?eventtype=DR&amp;eventid=1004</link>
+      <gdacs:iscurrent>false</gdacs:iscurrent>
+      <gdacs:fromdate>Mon, 01 Jun 2026 00:00:00 GMT</gdacs:fromdate>
+      <gdacs:todate>Tue, 01 Dec 2026 00:00:00 GMT</gdacs:todate>
+      <gdacs:datemodified>Tue, 01 Dec 2026 00:00:00 GMT</gdacs:datemodified>
+      <geo:Point><geo:lat>0.5</geo:lat><geo:long>0.5</geo:long></geo:Point>
+      <gdacs:eventtype>DR</gdacs:eventtype>
+      <gdacs:alertlevel>Orange</gdacs:alertlevel>
+      <gdacs:eventid>1004</gdacs:eventid>
+      <gdacs:episodeid>91004</gdacs:episodeid>
+      <gdacs:severity unit="M" value="5.8"></gdacs:severity>
+      <gdacs:iso3>TST</gdacs:iso3>
+      <gdacs:country>Testland</gdacs:country>
+      <gdacs:glide></gdacs:glide>
+    </item>
+    <item>
+      <title>Current wildfire</title>
+      <link>http://www.gdacs.org/report.aspx?eventtype=WF&amp;eventid=1005</link>
+      <gdacs:iscurrent>true</gdacs:iscurrent>
+      <gdacs:fromdate>Fri, 18 Dec 2026 00:00:00 GMT</gdacs:fromdate>
+      <gdacs:todate>Sun, 20 Dec 2026 00:00:00 GMT</gdacs:todate>
+      <gdacs:datemodified>Sun, 20 Dec 2026 06:00:00 GMT</gdacs:datemodified>
+      <geo:Point><geo:lat>1.5</geo:lat><geo:long>0.5</geo:long></geo:Point>
+      <gdacs:eventtype>WF</gdacs:eventtype>
+      <gdacs:alertlevel>Green</gdacs:alertlevel>
+      <gdacs:eventid>1005</gdacs:eventid>
+      <gdacs:episodeid>91005</gdacs:episodeid>
+      <gdacs:severity unit="M" value="5.8"></gdacs:severity>
+      <gdacs:iso3>TST</gdacs:iso3>
+      <gdacs:country>Testland</gdacs:country>
+      <gdacs:glide></gdacs:glide>
+    </item>
+    <item>
+      <title>Unknown type</title>
+      <link>http://www.gdacs.org/report.aspx?eventtype=XX&amp;eventid=1006</link>
+      <gdacs:iscurrent>true</gdacs:iscurrent>
+      <gdacs:fromdate>Sun, 20 Dec 2026 00:00:00 GMT</gdacs:fromdate>
+      <gdacs:todate>Sun, 20 Dec 2026 00:00:00 GMT</gdacs:todate>
+      <gdacs:datemodified>Sun, 20 Dec 2026 00:00:00 GMT</gdacs:datemodified>
+      <geo:Point><geo:lat>0.5</geo:lat><geo:long>0.5</geo:long></geo:Point>
+      <gdacs:eventtype>XX</gdacs:eventtype>
+      <gdacs:alertlevel>Green</gdacs:alertlevel>
+      <gdacs:eventid>1006</gdacs:eventid>
+      <gdacs:episodeid>91006</gdacs:episodeid>
+      <gdacs:severity unit="M" value="5.8"></gdacs:severity>
+      <gdacs:iso3></gdacs:iso3>
+      <gdacs:country></gdacs:country>
+      <gdacs:glide></gdacs:glide>
+    </item>
+    <item>
+      <title>Duplicate of the earthquake</title>
+      <link>http://www.gdacs.org/report.aspx?eventtype=EQ&amp;eventid=1001</link>
+      <gdacs:iscurrent>true</gdacs:iscurrent>
+      <gdacs:fromdate>Sun, 20 Dec 2026 01:00:18 GMT</gdacs:fromdate>
+      <gdacs:todate>Sun, 20 Dec 2026 01:00:18 GMT</gdacs:todate>
+      <gdacs:datemodified>Sun, 20 Dec 2026 03:06:51 GMT</gdacs:datemodified>
+      <geo:Point><geo:lat>0.5</geo:lat><geo:long>0.5</geo:long></geo:Point>
+      <gdacs:eventtype>EQ</gdacs:eventtype>
+      <gdacs:alertlevel>Orange</gdacs:alertlevel>
+      <gdacs:eventid>1001</gdacs:eventid>
+      <gdacs:episodeid>91001</gdacs:episodeid>
+      <gdacs:severity unit="M" value="5.8"></gdacs:severity>
+      <gdacs:iso3>TST</gdacs:iso3>
+      <gdacs:country>Testland</gdacs:country>
+      <gdacs:glide></gdacs:glide>
+    </item>
+  </channel>
+</rss>
