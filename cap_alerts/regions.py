@@ -4,8 +4,9 @@ Each CAP area is placed in one of four ways (docs/design/capf-map.md,
 "Alert areas"):
 
 - ``outline``: the authority gave a polygon or circle; that shape is drawn.
-- ``code``: a geocode value is a known region code (ISO 3166-2, HASC, FIPS or
-  Natural Earth's own code) of the alert's country.
+- ``code``: a geocode whose valueName is a region scheme (ISO 3166-2, HASC,
+  FIPS or NUTS) has a value that is a known region code of the alert's
+  country. Other schemes (SAME, UGC, warning cells, postcodes) never match.
 - ``name``: the area name matches a region name of the alert's country.
 - ``none``: none of the above; the map shows it as "somewhere in this country".
 
@@ -69,7 +70,34 @@ CITY_TYPES = {
     "capital city",
     "city county",
 }
-SPLIT = re.compile(r"\s*(?:[,;/]|\band\b|\bund\b|\bet\b|\by\b|\bi\b)\s*", re.I)
+PUNCT_SPLIT = re.compile(r"\s*[,;/]\s*")
+WORD_SPLIT = re.compile(r"\s+(?:and|und|et|y|i)\s+", re.I)
+
+
+# Geocode schemes whose values are first-level region codes. Others (SAME, UGC,
+# WARNCELLID, postcodes, national cell or district ids ...) must never match a
+# region code by accident, for example a numeric district id equal to a FIPS
+# region number.
+REGION_SCHEMES = re.compile(
+    r"iso[ _-]?3166|iso\.org/iso/country_codes|\bhasc\b|\bfips\b|\bnuts ?[12]?\b",
+    re.I,
+)
+
+
+def is_region_scheme(value_name: str) -> bool:
+    """True if a CAP geocode valueName names a region code scheme we index
+    (ISO 3166-2, HASC, FIPS or NUTS)."""
+    return bool(REGION_SCHEMES.search(value_name or ""))
+
+
+def is_region_code(cc: str, geocode: dict) -> bool:
+    """A geocode may be matched to a region code: its scheme is a region
+    scheme, or its value is written as an ISO 3166-2 code of the alert's own
+    country (for example "DE-BY"), which no cell or postcode scheme uses."""
+    if is_region_scheme(geocode.get("name", "")):
+        return True
+    value = (geocode.get("value") or "").strip().upper()
+    return bool(cc) and bool(re.fullmatch(rf"{re.escape(cc)}-[A-Z0-9]{{1,3}}", value))
 
 
 def normalize(name: str) -> str:
@@ -134,19 +162,31 @@ class RegionIndex:
         return None
 
     def by_name(self, cc: str, name: str) -> list[str]:
-        """Region ids for an area name, or [] if any part is unknown or unclear."""
+        """Region ids for an area name, or [] if any part is unknown or unclear.
+
+        Lists are split on punctuation first and on list words ("and", "und",
+        "et", "y", "i") only inside a part that is not itself a region name, so
+        "Castilla y León" stays one region."""
         whole = self._one(cc, name)
         if whole:
             return [whole]
-        parts = [p for p in SPLIT.split(name or "") if normalize(p)]
-        if len(parts) < 2:
-            return []
+        parts = [p for p in PUNCT_SPLIT.split(name or "") if normalize(p)]
         found = []
         for part in parts:
             rid = self._one(cc, part)
-            if not rid:
+            if rid:
+                found.append(rid)
+                continue
+            words = [w for w in WORD_SPLIT.split(part) if normalize(w)]
+            if len(words) < 2:
                 return []
-            found.append(rid)
+            for word in words:
+                rid = self._one(cc, word)
+                if not rid:
+                    return []
+                found.append(rid)
+        if len(found) < 2:
+            return []
         return sorted(set(found))
 
     def place(self, cc: str, area: dict) -> dict:
@@ -156,6 +196,8 @@ class RegionIndex:
             return {"match": "outline", "region_ids": []}
         ids = []
         for geocode in area.get("geocodes", []):
+            if not is_region_code(cc, geocode):
+                continue
             rid = self.by_code(cc, geocode.get("value", ""))
             if rid and rid not in ids:
                 ids.append(rid)
