@@ -219,3 +219,22 @@ def test_status_shows_items_and_alerts_read_per_feed(tmp_path):
     assert bh["items"] == 2
     assert bh["items_older_than_window"] == 1
     assert bh["alerts_read"] == 1
+
+
+def test_web_page_instead_of_feed_is_a_failure_not_an_empty_feed(tmp_path):
+    page = (
+        "<!DOCTYPE html><html><head><title>Access denied</title></head><body/></html>"
+    )
+    pages = {"https://feeds.test/bh.xml": page, "https://feeds.test/down.xml": rss([])}
+    status, _, _ = run(tmp_path, pages)
+    failed = {f["source_id"]: f["error"] for f in status["failed"]}
+    assert failed["bh-meteo-en"] == "web page instead of a feed: Access denied"
+
+
+def test_empty_feed_is_still_ok(tmp_path):
+    pages = {
+        "https://feeds.test/bh.xml": rss([]),
+        "https://feeds.test/down.xml": rss([]),
+    }
+    status, _, _ = run(tmp_path, pages)
+    assert status["feeds_failed"] == 0
