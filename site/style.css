@@ -36,6 +36,18 @@ a:hover { color: var(--color-accent-hover); }
   white-space: nowrap;
 }
 
+/* In a single-filter dropdown the panel title already names the field, so the
+   field label is kept for screen readers only. */
+.panel-left[data-only] .field-label,
+.panel-left[data-only] .filter-group legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 :focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 .skip-link {
@@ -267,8 +279,29 @@ button:disabled, input:disabled, select:disabled, .is-disabled {
   padding: var(--space-3) var(--space-4);
   font-size: var(--text-sm);
 }
-.legend-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) var(--space-1) 0; }
-.legend-head h2 { font-size: var(--text-sm); }
+.legend-head { margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) var(--space-1); font-size: var(--text-sm); }
+/* The whole head is the minimize/expand button: the legend never disappears. */
+.legend-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.legend-toggle:hover { background: var(--color-surface-3); }
+.legend-toggle:focus-visible { box-shadow: var(--focus-ring); outline: none; }
+.legend-toggle .chev { margin-left: auto; transition: transform var(--motion-fast) var(--ease-standard); }
+.legend-toggle[aria-expanded="false"] .chev { transform: rotate(180deg); }
+.legend.is-min { padding-top: var(--space-2); padding-bottom: var(--space-2); }
+.legend.is-min .legend-head { margin-bottom: calc(-1 * var(--space-2)); }
 .legend-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
 .legend-list li { display: flex; align-items: center; gap: var(--space-2); }
 .line-sample { display: inline-block; width: var(--icon-lg); border-top-style: solid; }
@@ -329,6 +362,14 @@ button:disabled, input:disabled, select:disabled, .is-disabled {
 .panel-right { top: var(--panel-top); right: var(--space-4); width: var(--detail-width); }
 .panel-left { top: var(--filters-panel-top); left: var(--space-4); width: var(--panel-width); max-height: calc(100% - var(--filters-panel-top) - var(--space-6)); }
 [data-panel="filters-panel"] .legend { visibility: hidden; }
+/* Desktop: one filter at a time, as a dropdown under its own button. */
+@media (min-width: 768px) {
+  .panel-left[data-only] { left: var(--pop-left, var(--space-4)); width: var(--filter-pop-width); }
+  .panel-left[data-only="country"] .filter-group:not([data-group="country"]),
+  .panel-left[data-only="event"] .filter-group:not([data-group="event"]),
+  .panel-left[data-only="severity"] .filter-group:not([data-group="severity"]),
+  .panel-left[data-only] .result-line { display: none; }
+}
 /* The detail panel's foot carries the trust line, so the map's copy is hidden under it. */
 [data-panel="detail-panel"] .trust-line { visibility: hidden; }
 .panel-head {
@@ -781,7 +822,10 @@ dialog::backdrop { background: var(--color-overlay); }
   .zoom-group { display: none; }
   .legend { left: var(--space-2); padding: var(--space-2) var(--space-3); font-size: var(--text-xs); }
   .legend-pin { display: none !important; }
-  .maplibregl-ctrl-bottom-right { bottom: calc(var(--phone-bar-height) + var(--space-2)); }
+  .legend { bottom: var(--phone-legend-bottom); }
+  /* The attribution must stay readable: nothing may cover it (licence). */
+  .maplibregl-ctrl-bottom-right { bottom: var(--phone-attrib-bottom); }
+  .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { margin: 0 var(--space-2) 0 0; }
   .legend-open-btn { left: var(--space-2); }
   .trust-line { display: none; }
   .trust-phone { display: block !important; }
