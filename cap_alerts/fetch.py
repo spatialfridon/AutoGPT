@@ -27,6 +27,7 @@ from urllib.parse import urljoin, urlparse
 
 import feedparser
 import requests
+from lxml import etree
 
 from . import DEFAULT_SOURCE_LIST, USER_AGENT
 from .cap import alert_to_feature, iso, parse_cap, parse_time
@@ -36,8 +37,10 @@ from .sources import Source, official_sources, parse_source_list
 log = logging.getLogger("cap_alerts")
 
 WINDOW = timedelta(hours=24)
-FEED_TIMEOUT = 30
-ALERT_TIMEOUT = 20
+FEED_TIMEOUT = 45
+ALERT_TIMEOUT = 30
+RETRIES = 2  # extra attempts after the first, for network errors and 5xx
+RETRY_BACKOFF = 2.0  # seconds; doubled after every failed attempt
 MAX_ITEMS_PER_FEED = 600
 ACCEPT_FEED = (
     "application/atom+xml, application/rss+xml, application/xml;q=0.9, */*;q=0.5"
@@ -61,10 +64,111 @@ def http_getter() -> Getter:
         resp.raise_for_status()
         return decode_xml(resp.content)
 
-    return get
+    return retrying(get)
+
+
+def is_transient(exc: Exception) -> bool:
+    """Worth trying again: connection problems, timeouts and server errors."""
+    if isinstance(exc, requests.HTTPError):
+        status = exc.response.status_code if exc.response is not None else 0
+        return status >= 500 or status == 429
+    return isinstance(
+        exc, (requests.ConnectionError, requests.Timeout, TimeoutError, OSError)
+    ) and not isinstance(exc, requests.exceptions.SSLError)
+
+
+def retrying(
+    get: Getter,
+    retries: int = RETRIES,
+    backoff: float = RETRY_BACKOFF,
+    sleep: Callable[[float], None] = time.sleep,
+) -> Getter:
+    """Wrap a getter so transient failures are retried with growing pauses."""
+
+    def wrapped(url: str, accept: str, timeout: int) -> str:
+        delay = backoff
+        for attempt in range(retries + 1):
+            try:
+                return get(url, accept, timeout)
+            except Exception as exc:
+                if attempt == retries or not is_transient(exc):
+                    raise
+                log.info("retrying %s after %s", url, exc.__class__.__name__)
+                sleep(delay)
+                delay *= 2
+        raise AssertionError("unreachable")
+
+    return wrapped
 
 
 XML_DECL = re.compile(rb"^\s*<\?xml[^>]*?encoding=[\"']([A-Za-z0-9._-]+)[\"'][^>]*\?>")
+
+
+CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
+BARE_AMP = re.compile(r"&(?!#\d+;|#x[0-9A-Fa-f]+;|[A-Za-z][A-Za-z0-9]*;)")
+
+
+def repair_xml(text: str) -> str:
+    """Best effort fix of a broken feed: drop characters XML forbids, escape
+    bare ampersands and let lxml's recovering parser close mismatched tags."""
+    text = CONTROL_CHARS.sub("", text.lstrip("\ufeff"))
+    text = BARE_AMP.sub("&amp;", text)
+    parser = etree.XMLParser(recover=True, huge_tree=True, resolve_entities=False)
+    try:
+        root = etree.fromstring(text.encode("utf-8"), parser)
+    except (etree.XMLSyntaxError, ValueError):
+        return text
+    if root is None:
+        return text
+    return etree.tostring(root, encoding="unicode")
+
+
+ITEM_BLOCK = re.compile(r"<(item|entry)\b.*?</\1\s*>", re.S | re.I)
+
+
+def salvage_items(text: str) -> str:
+    """Rebuild a feed from its <item>/<entry> blocks alone, each repaired on
+    its own, so a broken channel header cannot swallow the items."""
+    matches = list(ITEM_BLOCK.finditer(text))
+    blocks = "".join(repair_xml(m.group(0)) for m in matches)
+    if matches and matches[0].group(1).lower() == "entry":
+        return f'<feed xmlns="http://www.w3.org/2005/Atom">{blocks}</feed>'
+    return f'<rss version="2.0"><channel><title>-</title>{blocks}</channel></rss>'
+
+
+CAP_NAMESPACES = (
+    "urn:oasis:names:tc:emergency:cap:1.2",
+    "urn:oasis:names:tc:emergency:cap:1.1",
+    "urn:oasis:names:tc:emergency:cap:1.0",
+)
+
+
+def embedded_alerts(text: str) -> list[etree._Element] | None:
+    """CAP <alert> elements written inside the entries of a feed.
+
+    Some feeds (for example Brazil's civil protection) put the whole CAP
+    message in each Atom entry instead of linking to it. Returns None when the
+    feed has no embedded alerts, so the normal link-following path is used.
+    """
+    if not any(ns in text for ns in CAP_NAMESPACES):
+        return None
+    parser = etree.XMLParser(recover=True, huge_tree=True, resolve_entities=False)
+    try:
+        root = etree.fromstring(CONTROL_CHARS.sub("", text).encode("utf-8"), parser)
+    except (etree.XMLSyntaxError, ValueError):
+        return None
+    if root is None or etree.QName(root).localname == "alert":
+        return None
+    found = []
+    for ns in CAP_NAMESPACES:
+        found.extend(root.iter(f"{{{ns}}}alert"))
+    return found or None
+
+
+def _cap_child(alert: etree._Element, name: str) -> str:
+    ns = etree.QName(alert).namespace
+    child = alert.find(f"{{{ns}}}{name}")
+    return (child.text or "").strip() if child is not None else ""
 
 
 def decode_xml(raw: bytes) -> str:
@@ -143,11 +247,27 @@ def process_feed(
         result.error = f"{exc.__class__.__name__}: {exc}"[:300]
         return result
 
-    # Some sources publish a single CAP message instead of a feed.
+    # Some sources publish a single CAP message instead of a feed, and some
+    # put whole CAP messages inside their feed entries.
+    embedded = None if _looks_like_cap(text) else embedded_alerts(text)
     if _looks_like_cap(text):
         documents = [(url, text)]
+    elif embedded is not None:
+        documents = []
+        for element in embedded:
+            result.items += 1
+            sent = parse_time(_cap_child(element, "sent"))
+            if sent is not None and sent < now - WINDOW - timedelta(hours=1):
+                result.skipped_old += 1
+                continue
+            if len(documents) < MAX_ITEMS_PER_FEED:
+                documents.append((url, etree.tostring(element, encoding="unicode")))
     else:
         parsed = feedparser.parse(text)
+        if parsed.bozo and not parsed.entries:
+            parsed = feedparser.parse(repair_xml(text))
+        if not parsed.entries and ITEM_BLOCK.search(text):
+            parsed = feedparser.parse(salvage_items(text))
         if parsed.bozo and not parsed.entries:
             result.error = f"not a feed: {parsed.get('bozo_exception', 'unknown')}"[
                 :300
