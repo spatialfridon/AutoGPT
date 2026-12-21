@@ -361,7 +361,7 @@ button:disabled, input:disabled, select:disabled, .is-disabled {
 }
 .panel-right { top: var(--panel-top); right: var(--space-4); width: var(--detail-width); }
 .panel-left { top: var(--filters-panel-top); left: var(--space-4); width: var(--panel-width); max-height: calc(100% - var(--filters-panel-top) - var(--space-6)); }
-@media (max-width: 767px) { [data-panel="filters-panel"] .legend { visibility: hidden; } }
+[data-panel="filters-panel"] .legend { visibility: hidden; }
 /* Desktop: one filter at a time, as a dropdown under its own button. */
 @media (min-width: 768px) {
   .panel-left[data-only] { left: var(--pop-left, var(--space-4)); width: var(--filter-pop-width); }
