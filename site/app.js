@@ -796,7 +796,7 @@
     wireSignalLayers(fine);
     map.on("click", function (e) {
       // A hazard symbol wins over the areas under it.
-      var symbols = SIGNAL_SOURCES.map(function (id) { return "src-" + id + "-symbol"; })
+      var symbols = SIGNAL_SOURCES.reduce(function (all, id) { return all.concat(symbolLayers(id)); }, [])
         .filter(function (l) { return map.getLayer(l); });
       var sym = symbols.length ? map.queryRenderedFeatures(e.point, { layers: symbols }) : [];
       if (sym.length) {
@@ -1650,7 +1650,7 @@
       var k = rows.filter(function (r) { return state.sourcesReady && state.sources[r.id]; }).length;
       if (g === "hazard") hz = k;
       var c = el("sources-groups").querySelector('[data-count="' + g + '"]');
-      if (c) c.textContent = state.sourcesReady ? k + " of " + rows.length + " ticked" : "";
+      if (c) c.textContent = !state.sourcesReady ? "" : rows.length ? k + " of " + rows.length + " ticked" : "None available yet";
     });
     var nHz = SOURCE_ROWS.filter(function (r) {
       return r.group === "hazard" && state.sourcesReady && offered(r.id);
@@ -2554,6 +2554,7 @@
       visible("src-" + id + "-fill", isTicked(id) && state.mode === "hazards");
       visible("src-" + id + "-line", isTicked(id));
       visible("src-" + id + "-symbol", isTicked(id));
+      visible("src-" + id + "-symbol-free", isTicked(id));
     });
     drawSignalChips();
     // People: the group picked in the main card is filled, if its source is ticked.
@@ -2685,12 +2686,16 @@
         if (map.getLayer("src-" + id + "-symbol")) return;
         // Zoomed out, symbols in a country show as that country's chip (src-chips);
         // a symbol outside every region (at sea) is always drawn.
-        map.addLayer({ id: "src-" + id + "-symbol", type: "symbol", source: "src-" + id,
-          filter: ["any", [">=", ["zoom"], Z], ["!", ["has", "cc"]]],
-          layout: {
-            "icon-image": ["get", "img"], "icon-allow-overlap": true, "icon-ignore-placement": true,
-            "symbol-sort-key": ["match", ["get", "sev"], "Extreme", 2, "Severe", 1, 0]
-          } });
+        // Two layers, because a zoom test in a filter only changes at whole zoom levels:
+        // symbols in a country from the regions zoom on, symbols at sea at every zoom.
+        var layout = {
+          "icon-image": ["get", "img"], "icon-allow-overlap": true, "icon-ignore-placement": true,
+          "symbol-sort-key": ["match", ["get", "sev"], "Extreme", 2, "Severe", 1, 0]
+        };
+        map.addLayer({ id: "src-" + id + "-symbol", type: "symbol", source: "src-" + id, minzoom: Z,
+          filter: ["has", "cc"], layout: layout });
+        map.addLayer({ id: "src-" + id + "-symbol-free", type: "symbol", source: "src-" + id,
+          filter: ["!", ["has", "cc"]], layout: layout });
       });
       if (!map.getLayer("src-chips")) {
         map.addLayer({ id: "src-chips", type: "symbol", source: "src-chips", maxzoom: Z,
@@ -2857,9 +2862,11 @@
     map.getSource("src-chips").setData(fc(feats));
   }
 
+  // A signal source's symbols: in a country (from the regions zoom on) and at sea (always).
+  function symbolLayers(id) { return ["src-" + id + "-symbol", "src-" + id + "-symbol-free"]; }
+
   function wireSignalLayers(fine) {
-    SIGNAL_SOURCES.forEach(function (id) {
-      var layer = "src-" + id + "-symbol";
+    SIGNAL_SOURCES.reduce(function (all, id) { return all.concat(symbolLayers(id)); }, []).forEach(function (layer) {
       map.on("mouseenter", layer, function () { map.getCanvas().style.cursor = "pointer"; });
       map.on("mouseleave", layer, function () { map.getCanvas().style.cursor = ""; el("hover-label").hidden = true; });
       map.on("mousemove", layer, function (e) {
