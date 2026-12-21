@@ -1164,12 +1164,11 @@ dialog::backdrop { background: var(--color-overlay); }
   /* Two lines per source (name, then type and time on one line); a source that is
      not available yet is one line. Rows keep the 44 px touch target. */
   .sources-panel .source-row { padding-top: var(--space-1); padding-bottom: var(--space-1); }
-  .sources-panel .source-meta { flex-wrap: nowrap; white-space: nowrap; min-width: 0; overflow: hidden; }
+  /* Tags stay whole; the time moves to the next line when it does not fit, never cut. */
+  .sources-panel .source-meta { flex-wrap: wrap; min-width: 0; }
   .sources-panel .source-meta .type-tag { flex: none; }
-  .sources-panel .source-meta .when { overflow: hidden; text-overflow: ellipsis; }
-  .sources-panel .source-row.is-unavailable > span:nth-child(2) { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
-  .sources-panel .source-row.is-unavailable .source-name { white-space: nowrap; }
-  .sources-panel .source-row.is-unavailable .when { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sources-panel .source-meta .when { white-space: nowrap; }
+  .sources-panel .source-row.is-unavailable > span:nth-child(2) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); min-width: 0; }
   .sources-panel .source-row.is-unavailable .source-meta { margin-top: 0; }
 }
 /* Only the body scrolls: the header and "Tick all sources" stay fully visible. */
