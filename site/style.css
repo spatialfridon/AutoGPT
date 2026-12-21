@@ -1258,7 +1258,8 @@ dialog::backdrop { background: var(--color-overlay); }
    the actions above the filter bar (owner layout, 21 Dec 2026). app.js measures
    --cards-top, --filterbar-top and --panel-top. */
 .topbar .main-card, .topbar .hazard-strip { pointer-events: auto; }
-.topbar .hazard-strip { flex: 1 1 auto; align-self: flex-start; }
+.topbar .hazard-strip { flex: 1 1 auto; }
+@media (max-width: 767px) { .topbar .hazard-strip { align-self: flex-start; } }
 @media (min-width: 768px) {
   /* Hazard cards fill the strip in as many columns as fit at a readable width
      (visual QA 21 Dec: one squeezed row made words overflow their cards). */
@@ -1279,12 +1280,14 @@ dialog::backdrop { background: var(--color-overlay); }
     white-space: nowrap;
   }
 }
-/* Tablet and small laptop: the hazard strip takes its own row under the
-   brand and main cards, so nothing is squeezed and the page never scrolls sideways. */
+/* Tablet and small laptop: the logo card spans two rows on the left; the main card
+   and the hazard strip stack on the right. Nothing is squeezed, the page never
+   scrolls sideways, and the logo card and the hazard strip end on one bottom line
+   (owner, 21 Dec 2026; review of PR 75). */
 @media (min-width: 768px) and (max-width: 1279px) {
-  .topbar { flex-wrap: wrap; }
-  .topbar .main-card { flex: 1 1 auto; min-width: 0; }
-  .topbar .hazard-strip { flex: 1 1 100%; min-width: 0; }
+  .topbar { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .topbar .brand-card { grid-row: 1 / span 2; }
+  .topbar .main-card, .topbar .hazard-strip { grid-column: 2; min-width: 0; }
 }
 /* Tablet: all hazard cards in one row, the two page links wrap under the search. */
 @media (min-width: 768px) and (max-width: 1023px) {
@@ -1392,12 +1395,11 @@ dialog::backdrop { background: var(--color-overlay); }
 @media (max-width: 767px) {
   .mode-switch { margin-top: var(--space-1); }
 }
-/* Desktop and tablet: the top boxes (logo, main number, hazard strip) share one
-   height so their bottoms line up, and the search row with "Get alerts for my city"
-   and "About and sources" sits one gap under that line (owner, 21 Dec 2026). */
+/* Desktop: the top boxes (logo, main number, hazard strip) share one height so their
+   bottoms line up; tablet gets the same bottom line from the grid above. The search
+   row sits one --left-col-gap under that line (owner, 21 Dec 2026). */
 @media (min-width: 768px) {
   .topbar { align-items: stretch; }
-  .topbar .hazard-strip { align-self: stretch; }
 }
 @media (max-width: 767px) {
   .screen-top { top: var(--space-2); left: var(--space-2); right: var(--space-2); align-items: stretch; }
