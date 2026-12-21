@@ -31,11 +31,12 @@ def test_logo_files_are_labelled_zarzari():
         assert 'aria-label="Zarzari"' in svg and "<title>Zarzari</title>" in svg, f.name
 
 
-def test_wordmark_is_wider_for_zarzari_and_keeps_the_ripple_symbol():
+def test_wordmark_is_wider_for_zarzari_and_shows_the_chosen_bell():
     for name in ("capf-logo.svg", "capf-logo-mono.svg"):
         svg = (SITE / "assets" / "brand" / name).read_text(encoding="utf-8")
         assert 'viewBox="0 0 190 48"' in svg
-        assert 'clip-path="url(#capf-clip)"' in svg  # the current mark stays
+        assert "capf-clip" not in svg  # the ripple mark is gone
+        assert "M14 33 V23 A10 10 0 0 1 34 23 V33 L37 37 H11 Z" in svg  # the bell
         # seven letters: z a r z a r i (two "a" bowls drawn as circles of r=9)
         assert len(re.findall(r'<circle cx="[\d.]+" cy="28" r="9"/>', svg)) == 2
 
@@ -50,3 +51,11 @@ def test_readme_uses_zarzari():
     assert readme.startswith("# Zarzari: CAP alert map")
     assert "Zarzari (formerly capF)" in readme
     assert readme.count("capF") == 1
+
+
+def test_bell_is_used_for_the_symbol_and_tab_icon():
+    for f in ("capf-symbol.svg", "capf-symbol-mono.svg", "capf-symbol-small.svg"):
+        svg = (SITE / "assets" / "brand" / f).read_text(encoding="utf-8")
+        assert "V23 A10 10 0 0 1 34 23" in svg, f
+    favicon = (SITE / "favicon.svg").read_text(encoding="utf-8")
+    assert "V23 A10 10 0 0 1 34 23" in favicon and 'rx="11"' in favicon
