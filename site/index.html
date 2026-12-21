@@ -15,6 +15,8 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <!-- The cards need only this file: fetch it while the map library downloads. -->
+  <link rel="preload" href="data/situation.json" as="fetch" crossorigin="anonymous">
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="style.css">
@@ -29,6 +31,10 @@
       <div class="brand-row">
         <a class="brand" href="./"><img src="assets/brand/capf-logo.svg" alt="Zarzari" width="111" height="28"></a>
         <p class="brand-tag">Warnings and hazard signals · with their sources</p>
+        <button class="btn btn-secondary share-btn" type="button" id="share-btn" aria-label="Share this view">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-share-2"></use></svg>
+          <span class="share-label">Share</span>
+        </button>
       </div>
       <p class="figures" id="summary" aria-live="polite">
         <span class="fig"><strong class="num" id="s-alerts">–</strong> active alerts</span>
@@ -41,23 +47,74 @@
       <p class="trust-phone">Zarzari combines official warnings with automatic and model-based signals. Every item shows its source. Always check the official source before acting. <a href="about.html">About</a></p>
     </div>
 
-    <form class="search card" id="search" role="search">
-      <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-search"></use></svg>
-      <label class="visually-hidden" for="search-input">Search for a place</label>
-      <input id="search-input" type="search" placeholder="Search a place" autocomplete="off" enterkeyhint="search">
-      <button class="icon-btn" type="submit" aria-label="Search">
-        <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-search"></use></svg>
-      </button>
-    </form>
-
-    <div class="top-actions">
-      <button class="btn btn-secondary" type="button" data-open="soon-panel">
-        <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-bell"></use></svg>
-        Get alerts for my city
-      </button>
-      <a class="btn btn-secondary" href="about.html">About and sources</a>
+    <!-- Cards next to the logo (docs/design/AGPT-97.md, "Cards"; owner layout 21 Dec 2026).
+         app.js fills them from data/situation.json with the rules of count() in cap_alerts/situation.py. -->
+    <div class="main-card card" id="main-card" role="region" aria-labelledby="main-kicker" aria-live="polite" aria-busy="true">
+      <div class="main-head">
+        <div class="group-switch" id="group-switch" role="radiogroup" aria-label="People group">
+          <button class="group-opt" type="button" role="radio" data-people="in_need" aria-checked="true">People in need</button>
+          <button class="group-opt" type="button" role="radio" data-people="ipc3" aria-checked="false" tabindex="-1">Food crisis</button>
+          <button class="group-opt" type="button" role="radio" data-people="displaced" aria-checked="false" tabindex="-1">Displaced</button>
+        </div>
+        <button class="icon-btn collapse-btn" type="button" id="cards-collapse" aria-label="Hide figures" aria-expanded="true" aria-controls="main-card">
+          <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-chevron-up"></use></svg>
+        </button>
+      </div>
+      <p class="main-kicker" id="main-kicker">People in need</p>
+      <p class="main-num" id="main-num"><span class="skeleton is-num"></span></p>
+      <p class="main-line" id="main-line">Loading figures…</p>
+      <p class="main-sub" id="main-sub"></p>
+      <p class="main-source" id="main-source"></p>
+      <button class="btn btn-secondary" type="button" id="main-tick-all" hidden>Tick all sources</button>
+    </div>
+    <div class="hazard-strip card" role="region" aria-labelledby="hz-title">
+      <h2 id="hz-title">How many of them live where each hazard is active</h2>
+      <div class="hazard-cards" id="hazard-cards">
+        <span class="hazard-card" aria-hidden="true"><span class="skeleton is-short"></span><span class="skeleton"></span></span>
+        <span class="hazard-card" aria-hidden="true"><span class="skeleton is-short"></span><span class="skeleton"></span></span>
+        <span class="hazard-card" aria-hidden="true"><span class="skeleton is-short"></span><span class="skeleton"></span></span>
+      </div>
+      <p class="filter-note" id="filter-note" hidden>
+        <span id="filter-note-text"></span>
+        <button class="btn btn-text" type="button" id="filter-clear">Show all hazards</button>
+      </p>
+      <p class="hazard-note" id="hazard-note" hidden>
+        <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-info"></use></svg>
+        A region can have more than one hazard, so these do not add up to the total.
+      </p>
     </div>
   </header>
+
+
+  <!-- Under the cards: countries line, then search and the actions above the filter bar. -->
+  <div class="cards-under" id="cards">
+    <nav class="countries-line card" id="countries-line" aria-label="Countries"><span class="label">Loading countries…</span></nav>
+    <div class="search-row">
+      <form class="search card" id="search" role="search">
+        <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-search"></use></svg>
+        <label class="visually-hidden" for="search-input">Search for a place</label>
+        <input id="search-input" type="search" placeholder="Search a place" autocomplete="off" enterkeyhint="search">
+        <button class="icon-btn" type="submit" aria-label="Search">
+          <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-search"></use></svg>
+        </button>
+      </form>
+
+      <div class="top-actions">
+        <button class="btn btn-secondary" type="button" data-open="soon-panel">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-bell"></use></svg>
+          Get alerts for my city
+        </button>
+        <a class="btn btn-secondary" href="about.html">About and sources</a>
+      </div>
+    </div>
+    <div class="cards-summary card">
+      <span id="cards-summary-text"></span>
+      <button class="btn btn-text" type="button" id="cards-expand" aria-expanded="false" aria-controls="main-card">
+        Show figures
+        <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-chevron-down"></use></svg>
+      </button>
+    </div>
+  </div>
 
   <div class="filterbar card" role="group" aria-label="Filters">
     <button class="filter-btn" type="button" data-filter="country" aria-expanded="false" aria-controls="filters-panel">
@@ -218,6 +275,17 @@
     </div>
   </aside>
 
+  <aside class="panel panel-right card countries-pop" id="countries-panel" aria-labelledby="countries-title" hidden>
+    <span class="grabber" aria-hidden="true"></span>
+    <div class="panel-head">
+      <h2 id="countries-title">All countries</h2>
+      <button class="icon-btn" type="button" data-close="countries-panel" id="countries-close" aria-label="Close the country list">
+        <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-x"></use></svg>
+      </button>
+    </div>
+    <div class="panel-body" id="countries-body" tabindex="-1"></div>
+  </aside>
+
   <aside class="panel panel-right card" id="detail-panel" aria-labelledby="detail-title" hidden>
     <span class="grabber" aria-hidden="true"></span>
     <div class="panel-head">
@@ -232,6 +300,21 @@
     </div>
     <div class="panel-body" id="detail-body" tabindex="-1"></div>
     <p class="panel-trust">Zarzari combines official warnings with automatic and model-based signals. Every item shows its source. Always check the official source before acting.</p>
+  </aside>
+
+  <aside class="panel panel-right card" id="share-panel" aria-labelledby="share-title" hidden>
+    <span class="grabber" aria-hidden="true"></span>
+    <div class="panel-head">
+      <h2 id="share-title">Copy this link</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close">
+        <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-x"></use></svg>
+      </button>
+    </div>
+    <div class="panel-body" tabindex="-1">
+      <p class="hidden-note">It opens the map as you see it now.</p>
+      <label class="visually-hidden" for="share-link">Link to this view</label>
+      <input class="share-link" id="share-link" type="text" readonly>
+    </div>
   </aside>
 
   <aside class="panel panel-right card" id="soon-panel" aria-labelledby="soon-title" hidden>

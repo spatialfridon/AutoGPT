@@ -25,14 +25,16 @@
   var state = {
     features: [], status: null, byId: {}, sev: {}, event: "", country: "",
     areas: [], admin1: {}, admin0: {}, regionAlerts: {}, countryAlerts: {}, place: null, inView: null,
-    lastCountry: "", opener: null, ready: false,
+    lastCountry: "", opener: null, ready: false, alertError: false,
     // Sources panel (AGPT-51). sources: the one tick state every part reads
     // ({source id: true/false}); sourceInfo: type, availability and date per source;
     // group: the people group the map fills (the main card will set it).
     sources: {}, sourceInfo: {}, sourcesReady: false, group: "in_need",
     situation: null, signals: {},
     // "Show less severe items (not counted)": on by default (owner decision, 21 Dec 2026).
-    lessSevere: true
+    lessSevere: true,
+    // Cards: the hazard type the map shows alone (a pressed hazard card), or "".
+    hazardType: ""
   };
 
   // Helpers -----------------------------------------------------------------
@@ -142,6 +144,34 @@
     });
   }
 
+  // The basemap hides claimed borders only at low zoom; hide them at every zoom,
+  // so it never draws a border our own boundary files do not have.
+  function hideClaimedBorders() {
+    map.getStyle().layers.forEach(function (layer) {
+      if (layer["source-layer"] !== "boundary" || !/^boundary_country/.test(layer.id)) return;
+      var f = map.getFilter(layer.id);
+      map.setFilter(layer.id, ["all", f || true, ["!", ["has", "claimed_by"]]]);
+    });
+  }
+
+  // Ukraine's border, Crimea included: a thick line split lengthwise, blue on
+  // the outside and yellow on the inside (outer rings run counter-clockwise).
+  function ukraineBorderData() {
+    var ua = state.admin0 && state.admin0.UA;
+    return ua ? { type: "FeatureCollection", features: [{ type: "Feature", geometry: ua.geometry, properties: {} }] } : EMPTY;
+  }
+
+  function addUkraineBorder(before) {
+    var half = num("--map-line-ua-half", 2.5);
+    map.addSource("ua-border", { type: "geojson", data: ukraineBorderData() });
+    [["ua-border-blue", "--map-ua-blue", half / 2], ["ua-border-yellow", "--map-ua-yellow", -half / 2]].forEach(function (l) {
+      map.addLayer({
+        id: l[0], type: "line", source: "ua-border", layout: { "line-join": "round" },
+        paint: { "line-color": token(l[1]), "line-width": half, "line-offset": l[2] }
+      }, before);
+    });
+  }
+
   function englishLabels() {
     // Place labels in English where OpenStreetMap has an English name, else Latin script.
     var field = ["coalesce", ["get", "name:en"], ["get", "name_en"], ["get", "name:latin"], ["get", "name"]];
@@ -202,9 +232,10 @@
     return g.getImageData(0, 0, size, size);
   }
 
-  function chipImage(pin) {
+  function chipImage(pin, dashed) {
     // Neutral count chip: never coloured, colour means severity only. The pin variant
-    // (Lucide map-pin before the number) marks "somewhere in this country".
+    // (Lucide map-pin before the number) marks "somewhere in this country"; the dashed
+    // variant counts automatic signals, with the dash of the "Automatic" line.
     var r = num("--map-chip-radius", 12), b = num("--map-chip-border", 1), w = b * 2;
     var extra = pin ? r : 0;
     var c = document.createElement("canvas");
@@ -220,6 +251,7 @@
     g.fill();
     g.lineWidth = b;
     g.strokeStyle = token("--color-border-strong");
+    if (dashed) g.setLineDash(dashOf("automatic").map(function (d) { return d * b; }));
     g.stroke();
     if (pin) pinGlyph(g, w + r * 0.8, r + w, r);
     return g.getImageData(0, 0, c.width, c.height);
@@ -254,6 +286,7 @@
     });
     if (!map.hasImage("count-chip")) map.addImage("count-chip", chipImage(false), { pixelRatio: 2 });
     if (!map.hasImage("count-chip-pin")) map.addImage("count-chip-pin", chipImage(true), { pixelRatio: 2 });
+    if (!map.hasImage("count-chip-signal")) map.addImage("count-chip-signal", chipImage(false, true), { pixelRatio: 2 });
     map.addSource("countries", { type: "geojson", data: EMPTY, promoteId: "cc" });
     map.addSource("regions", { type: "geojson", data: EMPTY, promoteId: "rid" });
     map.addSource("outlines", { type: "geojson", data: EMPTY, promoteId: "oid" });
@@ -290,6 +323,8 @@
       { id: "selected-country", type: "line", source: "countries", filter: ["==", ["get", "cc"], ""],
         paint: { "line-color": token("--color-text"), "line-width": num("--map-line-place-selected", 3) } }
     ].forEach(function (l) { map.addLayer(l, before); });
+    addPlaceFocusLayers();
+    addUkraineBorder(before);
     // Counts sit above the basemap labels; they hide each other instead of overlapping.
     map.addLayer({
       id: "count-chips", type: "symbol", source: "counts",
@@ -326,6 +361,7 @@
 
   function indexBoundaries(admin1, admin0) {
     state.admin1 = {};
+    state.boxes = null;
     ((admin1 && admin1.features) || []).forEach(function (f) { state.admin1[f.properties.id] = f; });
     state.admin0 = {};
     ((admin0 && admin0.features) || []).forEach(function (f) {
@@ -339,6 +375,7 @@
       f.properties.centre = best ? [(best[0] + best[2]) / 2, (best[1] + best[3]) / 2] : null;
       state.admin0[f.properties.cc] = f;
     });
+    if (map && map.getSource && map.getSource("ua-border")) map.getSource("ua-border").setData(ukraineBorderData());
   }
 
   function worse(a, b) { return a && sevRank(a) <= sevRank(b) ? a : b; }
@@ -436,7 +473,7 @@
 
   function regionPlace(rid) {
     var info = state.admin1[rid].properties;
-    var r = state.regionAlerts[rid] || { alerts: {}, how: {} };
+    var r = (state.regionAlerts || {})[rid] || { alerts: {}, how: {} };
     return { kind: "region", key: rid, name: info.name, country: (state.names || {})[info.cc] || info.cc,
       cc: info.cc, alerts: alertsOf(r.alerts), how: r.how.name ? "name" : "code" };
   }
@@ -616,10 +653,13 @@
     var body = el("detail-body");
     delete el("detail-panel").dataset.signal;
     delete el("detail-panel").dataset.counted;
-    if (sp.alert) {
+    if (sp.view && !sp.alert) {
+      body.innerHTML = placeViewHtml(place.key);
+      el("detail-back").hidden = true;
+    } else if (sp.alert) {
       body.innerHTML = detailHtml(place, sp.alert);
-      el("detail-back").hidden = place.alerts.length < 2;
-      el("detail-back-text").textContent = "All alerts in " + place.name;
+      el("detail-back").hidden = !sp.view && place.alerts.length < 2;
+      el("detail-back-text").textContent = sp.view ? "Back to " + place.name : "All alerts in " + place.name;
     } else {
       body.innerHTML = listHtml(place);
       el("detail-back").hidden = true;
@@ -653,22 +693,47 @@
     if (!map) return;
     var b = placeBounds(place, extra);
     if (!isFinite(b[0])) return;
-    var panel = el("detail-panel").getBoundingClientRect();
-    var phone = window.matchMedia("(max-width: 767px)").matches;
-    var gap = px("--map-fit-gap"), top = px("--map-fit-top");
+    var bounds = [[b[0], b[1]], [b[2], b[3]]];
+    var panelEl = el("detail-panel"), duration = CFG.data ? 0 : 600;
+    if (window.matchMedia("(max-width: 767px)").matches) { fitPlacePhone(bounds, panelEl, duration); return; }
+    var panel = panelEl.getBoundingClientRect(), gap = px("--map-fit-gap");
     // Left: the info and filter cards are one panel width wide.
-    var pad = phone ?
-      { top: top, bottom: Math.round(panel.height) + gap, left: gap, right: gap } :
-      { top: top, bottom: px("--map-fit-bottom"), left: px("--panel-width") + 3 * gap,
-        right: Math.round(panel.width) + 3 * gap };
+    var pad = { top: px("--map-fit-top"), bottom: px("--map-fit-bottom"),
+      left: px("--panel-width") + 3 * gap, right: Math.round(panel.width) + 3 * gap };
     try {
-      map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: pad, maxZoom: 6, duration: CFG.data ? 0 : 600 });
+      map.fitBounds(bounds, { padding: pad, maxZoom: 6, duration: duration });
     } catch (e) {
-      map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: gap, maxZoom: 6, duration: 0 });
+      map.fitBounds(bounds, { padding: gap, maxZoom: 6, duration: 0 });
     }
   }
 
+  // Phone: fit the place into the strip between the summary bar and the sheet.
+  // The sheet's top comes from its layout height (it is pinned to the screen's bottom edge), not from
+  // its rect, so the slide-up animation does not change the measurement.
+  function fitPlacePhone(bounds, panelEl, duration) {
+    var gap = px("--map-fit-gap-phone"), h = window.innerHeight, w = window.innerWidth;
+    var under = el("cards");
+    var stripTop = under ? Math.max(0, Math.round(under.getBoundingClientRect().bottom)) : 0;
+    var stripBottom = panelEl.hidden ? h : h - panelEl.offsetHeight;
+    var pad = { top: stripTop + gap, bottom: h - stripBottom + gap, left: gap, right: gap };
+    var cam = null;
+    if (pad.top + pad.bottom < h && 2 * gap < w) {
+      try { cam = map.cameraForBounds(bounds, { padding: pad, maxZoom: 6 }); } catch (e) { cam = null; }
+    }
+    if (cam && isFinite(cam.zoom)) {
+      map.fitBounds(bounds, { padding: pad, maxZoom: 6, duration: duration });
+      return;
+    }
+    // Strip too small to fit the place: put its centre in the middle of the strip.
+    map.easeTo({
+      center: [(bounds[0][0] + bounds[1][0]) / 2, (bounds[0][1] + bounds[1][1]) / 2],
+      zoom: 6, offset: [0, Math.round((stripTop + stripBottom) / 2 - h / 2)], duration: duration,
+    });
+  }
+
   function highlight() {
+    drawPlaceFocus();
+    syncUrl();
     if (!map || !map.getLayer("selected-region")) return;
     var sp = state.place, place = sp && sp.place;
     map.setFilter("selected-region", ["==", ["get", "rid"], place && place.kind === "region" ? place.key : ""]);
@@ -761,19 +826,24 @@
     wireSignalLayers(fine);
     map.on("click", function (e) {
       // A hazard symbol wins over the areas under it.
-      var symbols = SIGNAL_SOURCES.map(function (id) { return "src-" + id + "-symbol"; })
+      var symbols = SIGNAL_SOURCES.reduce(function (all, id) { return all.concat(symbolLayers(id)); }, [])
         .filter(function (l) { return map.getLayer(l); });
       var sym = symbols.length ? map.queryRenderedFeatures(e.point, { layers: symbols }) : [];
-      if (sym.length) { openSignal(sym[0].properties); return; }
+      if (sym.length) {
+        // A symbol inside a region opens that place; one outside every region opens alone.
+        var sp0 = sym[0].properties;
+        if (sp0.rid && state.admin1[sp0.rid]) openPlaceView(sp0.rid); else openSignal(sp0);
+        return;
+      }
       // The most specific place wins: authority outline, then region, then country.
       var layers = ["outline-fill", "region-fill", "stripe-fill", "country-fill"].filter(function (l) { return map.getLayer(l); });
       var hit = map.queryRenderedFeatures(e.point, { layers: layers });
-      if (!hit.length) return;
+      if (!hit.length) { openPlaceView(regionAt(e.lngLat)); return; }
       var order = function (f) { return layers.indexOf(f.layer.id) * 10 + sevRank(f.properties.severity || f.properties.sev); };
       hit.sort(function (a, b) { return order(a) - order(b); });
       var f = hit[0], id = f.layer.id;
       if (id === "outline-fill") selectPlace(outlinePlace(f.properties.oid));
-      else if (id === "region-fill") selectPlace(regionPlace(f.properties.rid));
+      else if (id === "region-fill") openPlaceView(f.properties.rid);
       else if (id === "stripe-fill") selectPlace(countryPlace(f.properties.cc));
       // World zoom: one click opens the whole country, every alert in it, and zooms to it.
       else selectPlace(countryPlace(f.properties.cc, true));
@@ -785,8 +855,8 @@
       map = new maplibregl.Map({
         container: "map",
         style: CFG.style || STYLE_URL,
-        center: WORLD.center,
-        zoom: WORLD.zoom,
+        center: state.share && state.share.map ? state.share.map.center : WORLD.center,
+        zoom: state.share && state.share.map ? state.share.map.zoom : WORLD.zoom,
         minZoom: 1,
         maxZoom: 14,
         dragRotate: false,
@@ -817,13 +887,16 @@
       }
     });
     map.on("style.load", function () {
-      if (!fellBack) { englishLabels(); waterColour(); }
+      if (!fellBack) { englishLabels(); waterColour(); hideClaimedBorders(); }
       addAlertLayers();
       addSourceLayers();
     });
 
     wireMapPlaces();
     map.on("moveend", checkEmptyView);
+    map.on("moveend", syncUrl);
+    map.on("dragstart", foldCardsOnPhone);
+    map.on("zoomstart", function (e) { if (e.originalEvent) foldCardsOnPhone(); });
 
     el("zoom-in").addEventListener("click", function () { map.zoomIn(); });
     el("zoom-out").addEventListener("click", function () { map.zoomOut(); });
@@ -851,7 +924,8 @@
     return (!anySeverity() || state.sev[sevKey(p.severity)]) &&
       (state.lessSevere || isCounted(p.severity)) &&
       (!state.event || p.event === state.event) &&
-      (!state.country || p.country_code === state.country);
+      (!state.country || p.country_code === state.country) &&
+      (!state.hazardType || capHazard(p) === state.hazardType);
   }
 
   function countriesOf(list) {
@@ -920,7 +994,7 @@
     if (state.place && !el("detail-panel").hidden) {
       var keep = state.place.place;
       var fresh = keep.kind === "region" ? regionPlace(keep.key) : keep.kind === "country" ? countryPlace(keep.key, keep.all) : keep;
-      if (!fresh.alerts.length) closePanel("detail-panel", true);
+      if (!fresh.alerts.length && !state.place.view) closePanel("detail-panel", true);
       else {
         state.place.place = fresh;
         if (state.place.alert && fresh.alerts.indexOf(state.place.alert) < 0) state.place.alert = null;
@@ -1056,7 +1130,7 @@
   }
 
   // Panels ---------------------------------------------------------------------
-  var PANELS = ["filters-panel", "detail-panel", "soon-panel", "sources-panel"];
+  var PANELS = ["filters-panel", "detail-panel", "soon-panel", "sources-panel", "countries-panel", "share-panel"];
 
   function isPhone() { return window.matchMedia("(max-width: 767px)").matches; }
 
@@ -1067,6 +1141,7 @@
   function openPanel(id, focusEl) {
     PANELS.forEach(function (p) { if (p !== id && !keepsOpen(p)) closePanel(p, true); });
     if (el(id).hidden) state.opener = document.activeElement;
+    foldCardsOnPhone();
     el(id).hidden = false;
     document.body.dataset.panel = id;
     document.querySelectorAll('[aria-controls="' + id + '"]').forEach(function (b) {
@@ -1264,6 +1339,7 @@
       var reg = e.target.closest("[data-region]");
       var plc = e.target.closest("[data-place]");
       if (plc && state.inView) { selectPlace(state.inView[+plc.dataset.place]); return; }
+      if (e.target.closest("[data-show-hidden]")) { showHiddenSources(); return; }
       if (!state.place) return;
       if (row) {
         state.place.alert = state.place.place.alerts[+row.dataset.index];
@@ -1303,6 +1379,8 @@
     });
     initialLegend();
     wireSources();
+    wireCards();
+    el("share-btn").addEventListener("click", shareView);
   }
 
   // Sources panel and source layers (docs/design/AGPT-97.md, AGPT-51) ----------------
@@ -1374,6 +1452,15 @@
   // Before situation.json has loaded every layer counts as ticked, so CAP shows as today.
   function isTicked(id) { return !state.sourcesReady || !!state.sources[id]; }
 
+  // CAP while the alert file is still loading: not counted yet, but not "not available" either.
+  function capPending() { return !state.ready && !state.alertError; }
+
+  // Sources the visitor can tick now or once the alert file is in (CAP while it loads).
+  function offered(id) {
+    var info = state.sourceInfo[id];
+    return !!info && (info.available || !!info.pending);
+  }
+
   function sourceInfo(situation) {
     var byId = {};
     ((situation && situation.sources) || []).forEach(function (s) { if (s && s.id) byId[s.id] = s; });
@@ -1383,7 +1470,10 @@
       // CAP is drawn from alerts.geojson, which this page has read once state.ready is set.
       var available = s.available === true || (r.id === "cap" && state.ready);
       var date = s.data_date || (r.id === "cap" && state.status && state.status.generated) || "";
-      out[r.id] = { type: TYPE_LABEL[s.type] ? s.type : r.type, available: available, date: date };
+      out[r.id] = {
+        type: TYPE_LABEL[s.type] ? s.type : r.type, available: available, date: date,
+        pending: r.id === "cap" && !available && capPending()
+      };
     });
     return out;
   }
@@ -1396,7 +1486,9 @@
     var out = {};
     SOURCE_ROWS.forEach(function (r) {
       var on = saved && typeof saved[r.id] === "boolean" ? saved[r.id] : true;
-      out[r.id] = state.sourceInfo[r.id].available && on;
+      // CAP counts as available here while the alert file loads, so its tick is held.
+      var available = offered(r.id);
+      out[r.id] = available && on;
     });
     state.lessSevere = saved && typeof saved[LESS_KEY] === "boolean" ? saved[LESS_KEY] : true;
     return out;
@@ -1404,7 +1496,7 @@
 
   function saveTicks() {
     var keep = {};
-    SOURCE_ROWS.forEach(function (r) { if (state.sourceInfo[r.id].available) keep[r.id] = !!state.sources[r.id]; });
+    SOURCE_ROWS.forEach(function (r) { if (offered(r.id)) keep[r.id] = !!state.sources[r.id]; });
     keep[LESS_KEY] = state.lessSevere;
     try { localStorage.setItem(TICKS_KEY, JSON.stringify(keep)); } catch (e) { /* private mode */ }
   }
@@ -1427,9 +1519,13 @@
     saveTicks();
     applySourceLayers();
     syncSources();
+    renderCards();
     // An open place or event from a source that is now unticked closes with it.
     var detail = el("detail-panel");
-    if (!on && !detail.hidden && (detail.dataset.signal === id || (id === "cap" && state.place))) {
+    if (state.place && state.place.view && !detail.hidden) {
+      if (state.place.alert && id === "cap" && !on) state.place.alert = null;
+      renderPlace(false);
+    } else if (!on && !detail.hidden && (detail.dataset.signal === id || (id === "cap" && state.place))) {
       closePanel("detail-panel", true);
     }
   }
@@ -1439,6 +1535,8 @@
     saveTicks();
     applySourceLayers();
     syncSources();
+    renderCards();
+    if (state.place && state.place.view && !el("detail-panel").hidden) renderPlace(false);
   }
 
   // Panel ----------------------------------------------------------------------
@@ -1450,12 +1548,10 @@
   }
 
   function whenText(r, info) {
-    if (!state.sourcesReady) return "Checking…";
+    if (!state.sourcesReady || info.pending) return "Checking…";
     if (!info.available) return "Not available yet";
-    // EONET has no severity levels, so it is never counted (owner decision).
-    var note = r.id === "eonet" ? " · not counted" : "";
-    if (!info.date) return "Update time unknown" + note;
-    return (r.group === "hazard" && info.type === "model" ? "Model run " : "Updated ") + shortDate(info.date) + note;
+    if (!info.date) return "Update time unknown";
+    return (r.group === "hazard" && info.type === "model" ? "Model run " : "Updated ") + shortDate(info.date);
   }
 
   // The sample beside each row is drawn from the same tokens and shapes as the map.
@@ -1488,10 +1584,15 @@
   function rowHtml(r) {
     var info = state.sourceInfo[r.id] || { type: r.type, available: false, date: "" };
     var off = !state.sourcesReady || !info.available;
-    return '<label class="source-row' + (state.sourcesReady && !info.available ? " is-unavailable" : "") + '" data-row="' + r.id + '">' +
-      '<input type="checkbox" data-source="' + r.id + '"' + (off ? " disabled" : "") + (!off && state.sources[r.id] ? " checked" : "") + ">" +
+    // CAP while the alert file loads: the visitor's tick stays, the box is locked until it is in.
+    var held = state.sourcesReady && !!info.pending;
+    return '<label class="source-row' + (state.sourcesReady && !info.available && !held ? " is-unavailable" : "") + '" data-row="' + r.id + '">' +
+      '<input type="checkbox" data-source="' + r.id + '"' + (off ? ' disabled aria-disabled="true"' : "") +
+      ((!off || held) && state.sources[r.id] ? " checked" : "") + ">" +
       '<span><span class="source-name">' + esc(r.name) + "</span>" +
-      '<span class="source-meta">' + typeTag(info.type) + '<span class="when">' + esc(whenText(r, info)) + "</span></span></span>" +
+      // EONET has no severity levels, so it is never counted (owner decision): a tag says so.
+      '<span class="source-meta">' + typeTag(info.type) +
+      (r.id === "eonet" ? '<span class="type-tag not-counted-tag">Not counted</span>' : "") + '<span class="when">' + esc(whenText(r, info)) + "</span></span></span>" +
       sampleHtml(r, info.type) + "</label>";
   }
 
@@ -1535,28 +1636,39 @@
     SOURCE_ROWS.forEach(function (r) {
       var box = el("sources-groups").querySelector('[data-source="' + r.id + '"]');
       var ok = state.sourcesReady && state.sourceInfo[r.id].available;
-      if (box) box.checked = ok && !!state.sources[r.id];
+      if (box) {
+        box.checked = state.sourcesReady && offered(r.id) && !!state.sources[r.id];
+        box.disabled = !ok;
+        if (ok) box.removeAttribute("aria-disabled"); else box.setAttribute("aria-disabled", "true");
+      }
       if (ok && !state.sources[r.id]) all = false;
     });
     var less = el("sources-groups").querySelector("[data-less-severe]");
     if (less) { less.disabled = !state.sourcesReady; less.checked = state.sourcesReady && state.lessSevere; }
     var hz = 0;
     ["hazard", "people"].forEach(function (g) {
-      var rows = SOURCE_ROWS.filter(function (r) { return r.group === g; });
+      // Count against the sources available now (and CAP while it loads), so a first visit
+      // reads k of k and the count does not drop and rise again when the alert file is in.
+      var rows = SOURCE_ROWS.filter(function (r) {
+        return r.group === g && state.sourcesReady && offered(r.id);
+      });
       var k = rows.filter(function (r) { return state.sourcesReady && state.sources[r.id]; }).length;
       if (g === "hazard") hz = k;
       var c = el("sources-groups").querySelector('[data-count="' + g + '"]');
-      if (c) c.textContent = state.sourcesReady ? k + " of " + rows.length + " ticked" : "";
+      if (c) c.textContent = !state.sourcesReady ? "" : rows.length ? k + " of " + rows.length + " ticked" : "None available yet";
     });
-    var nHz = SOURCE_ROWS.filter(function (r) { return r.group === "hazard"; }).length;
+    var nHz = SOURCE_ROWS.filter(function (r) {
+      return r.group === "hazard" && state.sourcesReady && offered(r.id);
+    }).length;
     el("sources-all").disabled = !state.sourcesReady || all;
     el("sources-phone-count").textContent = state.sourcesReady ? hz + "/" + nHz : "–";
-    el("sources-phone-label").textContent = state.sourcesReady ? " · " + hz + " of " + nHz + " hazard sources ticked" : "";
+    el("sources-phone-label").textContent = state.sourcesReady ? " · " + hz + " of " + nHz + " available hazard sources ticked" : "";
   }
 
   function openSources() {
     if (isPhone()) { openPanel("sources-panel"); return; }
     el("sources-panel").hidden = false;
+    setLegend(false);
     el("sources-open").hidden = true;
     document.querySelectorAll('[aria-controls="sources-panel"]').forEach(function (b) {
       if (b.hasAttribute("aria-expanded")) b.setAttribute("aria-expanded", "true");
@@ -1580,7 +1692,9 @@
       if (el("sources-panel").hidden) openSources(); else closePanel("sources-panel");
     });
     // Desktop: open on first load. Phone: closed, opened from the bottom bar.
-    if (!isPhone()) el("sources-panel").hidden = false;
+    // The sources panel is the legend (spec): while it is open the old legend card
+    // starts minimized; the user can still open it.
+    if (!isPhone()) { el("sources-panel").hidden = false; setLegend(false); }
     watchLegend();
   }
 
@@ -1591,6 +1705,603 @@
     new ResizeObserver(function () {
       document.documentElement.style.setProperty("--legend-height", legend.offsetHeight + "px");
     }).observe(legend);
+  }
+
+  // Cards ------------------------------------------------------------------------
+  // The same rules as count() in cap_alerts/situation.py: people of the picked group
+  // in regions with at least one active severe hazard from a ticked hazard source.
+  // Each region once, the whole region's figure; a region without a figure adds
+  // nothing and is never 0. Spec: docs/design/AGPT-97.md, "Cards".
+  var HAZARD_SOURCE_IDS = SOURCE_ROWS.filter(function (r) { return r.group === "hazard"; })
+    .map(function (r) { return r.id; });
+  var GROUP_KICKER = {
+    in_need: "People in need", ipc3: "Food crisis (IPC Phase 3 or worse)", displaced: "Displaced in the last 180 days"
+  };
+  var GROUP_SOURCE = {
+    in_need: "HDX HAPI, humanitarian needs", ipc3: "IPC via HDX HAPI", displaced: "IDMC, preliminary estimates"
+  };
+  var HZ_ORDER = ["flood", "storm", "fire", "earthquake", "heat", "cold", "volcano", "other"];
+
+  // Hazard sources available in this update, so the cards count the same way as the sources panel.
+  function availableHazardSources() {
+    return HAZARD_SOURCE_IDS.filter(function (id) {
+      return state.sourcesReady && state.sourceInfo[id].available;
+    });
+  }
+
+  function tickedHazardSources() {
+    return HAZARD_SOURCE_IDS.filter(function (id) {
+      return state.sourcesReady && state.sourceInfo[id].available && state.sources[id];
+    });
+  }
+
+  function cardCounts(group, sources) {
+    var wanted = {};
+    (sources || tickedHazardSources()).forEach(function (id) { wanted[id] = true; });
+    var out = { total: 0, byType: {}, byCountry: {}, groupTotal: 0, countriesWithData: 0, names: {}, regions: 0 };
+    var withData = {};
+    var regions = (state.situation && state.situation.regions) || {};
+    Object.keys(regions).forEach(function (rid) {
+      var r = regions[rid] || {};
+      var fig = (r.people || {})[group];
+      var v = fig && typeof fig.value === "number" ? fig.value : null;
+      var cc = r.country_code || "";
+      if (cc && r.country) out.names[cc] = r.country;
+      if (v !== null) { out.groupTotal += v; withData[cc] = true; }
+      var types = {};
+      (r.hazards || []).forEach(function (h) {
+        if (wanted[h.source] && h.active === true && h.severe === true) types[h.type] = true;
+      });
+      if (!Object.keys(types).length) return;
+      out.regions += 1;
+      if (v === null) return;
+      out.total += v;
+      out.byCountry[cc] = (out.byCountry[cc] || 0) + v;
+      Object.keys(types).forEach(function (t) { out.byType[t] = (out.byType[t] || 0) + v; });
+    });
+    out.countriesWithData = Object.keys(withData).length;
+    return out;
+  }
+
+  // Rounded figures (spec "Numbers"): {about: true|false, text}.
+  function roundFigure(n) {
+    if (!n) return { about: false, text: "0" };
+    if (n < 10) return { about: false, text: "fewer than 10" };
+    if (n < 1000) return { about: true, text: String(Math.round(n / 10) * 10) };
+    if (n < 1e6) {
+      var p = Math.pow(10, Math.floor(Math.log10(n)) - 1);
+      var r = Math.round(n / p) * p;
+      if (r >= 1e6) return { about: true, text: "1.0 million" };
+      return { about: true, text: r.toLocaleString("en-GB") };
+    }
+    if (n < 1e7) return { about: true, text: (Math.round(n / 1e5) / 10).toFixed(1) + " million" };
+    return { about: true, text: Math.round(n / 1e6).toLocaleString("en-GB") + " million" };
+  }
+  function figureHtml(n) {
+    var f = roundFigure(n);
+    return (f.about ? '<span class="about">about</span> ' : "") + esc(f.text);
+  }
+  function figureText(n) { var f = roundFigure(n); return (f.about ? "about " : "") + f.text; }
+  function shortFigure(n) {
+    if (n < 10) return n ? "<10" : "0";
+    if (n < 1000) return String(Math.round(n / 10) * 10);
+    if (n < 1e6) return Math.round(n / 1000) + " k";
+    return (Math.round(n / 1e5) / 10).toFixed(1) + " M";
+  }
+
+  function groupAvailable(g) {
+    return state.sourcesReady && state.sourceInfo[g].available && !!state.sources[g];
+  }
+
+  function setGroup(g) {
+    if (PEOPLE.indexOf(g) < 0 || (state.sourcesReady && !groupAvailable(g))) return;
+    state.group = g;
+    applySourceLayers();
+    if (state.sourcesReady) renderSources();
+    renderCards();
+  }
+
+  function setHazardType(t) {
+    state.hazardType = state.hazardType === t ? "" : (t || "");
+    render();
+    drawSources();
+    renderCards();
+  }
+
+  function cardsBusy(on) { el("main-card").setAttribute("aria-busy", on ? "true" : "false"); }
+
+  function cardsError() {
+    if (!el("main-card")) return;
+    cardsBusy(false);
+    el("main-num").innerHTML = "";
+    el("main-line").innerHTML = '<span class="card-state is-error">' + icon("octagon-alert") +
+      "<span><strong>The figures could not be loaded.</strong> The map still works. Try again in a moment.</span></span>";
+    el("main-sub").textContent = "";
+    el("main-source").textContent = "";
+    el("hazard-cards").innerHTML = '<p class="hazard-empty">' + icon("info") + "<span>Not available while the figures cannot be loaded.</span></p>";
+    el("countries-line").innerHTML = '<span class="label">Countries: no data</span>';
+  }
+
+  // The first number can come before the alert file: say so, rather than let it jump unexplained.
+  function capNote() {
+    var info = state.sourceInfo.cap;
+    if (!info || info.available) return "";
+    if (info.pending) return state.sources.cap ? " · Official alerts still loading…" : "";
+    return state.alertError ? " · Official alerts could not be loaded" : "";
+  }
+
+  function renderCards() {
+    syncUrl();
+    if (!el("main-card")) return;
+    // If the picked group's source is unticked, move to the first group still offered.
+    if (state.sourcesReady && !groupAvailable(state.group)) {
+      var next = PEOPLE.filter(groupAvailable)[0];
+      if (next && next !== state.group) { state.group = next; applySourceLayers(); renderSources(); }
+    }
+    el("group-switch").querySelectorAll(".group-opt").forEach(function (b) {
+      var on = b.dataset.people === state.group;
+      b.setAttribute("aria-checked", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+      b.disabled = state.sourcesReady && !groupAvailable(b.dataset.people);
+    });
+    el("main-kicker").textContent = GROUP_KICKER[state.group];
+    if (!state.sourcesReady) return;
+    if (!state.situation) { cardsError(); return; }
+    cardsBusy(false);
+    var ticked = tickedHazardSources();
+    var c = cardCounts(state.group, ticked);
+    var card = el("main-card");
+    var noData = c.countriesWithData === 0;
+    var noTicks = !noData && !ticked.length;
+    var nHz = availableHazardSources().length;
+    // No figure when nothing is ticked or there is no data: a bare 0 would read as "nobody".
+    card.classList.toggle("is-nodata", noData || noTicks);
+    card.classList.toggle("is-zero", !noData && !noTicks && c.total === 0);
+    el("main-num").hidden = noTicks;
+    el("main-tick-all").hidden = ticked.length > 0;
+    var noun = GROUP_TEXT[state.group];
+    if (noData) {
+      el("main-num").textContent = "no data";
+      el("main-line").innerHTML = '<span class="card-state">' + icon("info") + "<span>There are no " + esc(noun) +
+        " figures in this update, so we cannot count. This is not zero.</span></span>";
+    } else if (noTicks) {
+      el("main-num").textContent = "";
+      el("main-line").textContent = "No hazard source is ticked";
+    } else if (!c.total) {
+      el("main-num").textContent = "0";
+      el("main-line").textContent = "No overlap with the selected sources right now";
+    } else {
+      el("main-num").innerHTML = figureHtml(c.total);
+      el("main-line").textContent = "live in a region with an active severe hazard";
+    }
+    // No people data: nothing was counted, so no "based on" line under it.
+    el("main-sub").textContent = noData ? "" : "of " + figureText(c.groupTotal) + " " + noun + " in " +
+      plural(c.countriesWithData, "country", "countries") + " with data · " +
+      "based on " + ticked.length + " of " + nHz + " hazard sources" + capNote();
+    var info = state.sourceInfo[state.group];
+    var tried = state.status && state.status.generated;
+    el("main-source").innerHTML = "<span>Source: " + esc(GROUP_SOURCE[state.group]) + "</span>" +
+      (noData
+        ? (tried ? "<span>Last tried " + esc(shortDate(tried)) + "</span>" : "")
+        : (info && info.date ? "<span>Updated " + esc(shortDate(info.date)) + "</span>" : ""));
+    renderHazardCards(c, noData);
+    renderCountries(c, noData);
+    // "{k} of {n} sources" never breaks inside; the line may only wrap before it.
+    var srcCount = ' · <span class="nowrap">' + ticked.length + " of " + nHz + " sources</span>";
+    el("cards-summary-text").innerHTML = noTicks
+      ? "<strong>No hazard source ticked</strong>" + srcCount
+      : noData
+        ? "<strong>No figures</strong> for " + esc(noun) + srcCount
+        : "<strong>" + esc(figureText(c.total)) + "</strong> " + esc(noun) + srcCount;
+    if (capNote()) el("cards-summary-text").insertAdjacentText("beforeend", capNote());
+    measureCards();
+  }
+
+  function renderHazardCards(c, noData) {
+    var types = HZ_ORDER.filter(function (t) { return c.byType[t] > 0; })
+      .sort(function (a, b) { return c.byType[b] - c.byType[a]; });
+    var box = el("hazard-cards");
+    box.classList.toggle("has-pressed", !!state.hazardType);
+    if (noData) box.innerHTML = '<p class="hazard-empty">' + icon("info") + "<span>no data: there are no figures for this group in this update.</span></p>";
+    else if (!types.length) box.innerHTML = '<p class="hazard-empty">' + icon("info") + "<span>No hazard type overlaps this group right now.</span></p>";
+    else {
+      var max = isPhone() ? 4 : 8, open = box.dataset.more === "open";
+      box.innerHTML = types.map(function (t, i) {
+        var hidden = !open && types.length > max && i >= max - 1;
+        var article = /^[aeiou]/.test(t) ? "an " : "a ";
+        return '<button class="hazard-card" type="button" data-kind="' + esc(t) + '" aria-pressed="' +
+          (state.hazardType === t ? "true" : "false") + '"' + (hidden ? " hidden" : "") + ">" +
+          '<span class="hz-name">' + icon(HZ_ICON[t] || "circle-dot") + esc(HZ_NAME[t] || "Other") + "</span>" +
+          '<span class="hz-num">' + figureHtml(c.byType[t]) + "</span>" +
+          '<span class="hz-line">live where ' + (t === "other" ? "another" : article + t) + " hazard is active</span>" +
+          icon("check", "sm", "check") + "</button>";
+      }).join("") + (!open && types.length > max ?
+        '<button class="hazard-card is-more" type="button" data-more>+' + (types.length - max + 1) + " more</button>" : "");
+    }
+    el("hazard-note").hidden = noData || !types.length;
+    el("filter-note").hidden = !state.hazardType;
+    if (state.hazardType) el("filter-note-text").textContent = "Map shows " + (HZ_NAME[state.hazardType] || "Other").toLowerCase() + " only.";
+  }
+
+  function countryName(c, cc) {
+    return c.names[cc] || (state.admin0[cc] && state.admin0[cc].properties.name) || cc;
+  }
+
+  function renderCountries(c, noData) {
+    var line = el("countries-line");
+    var ccs = Object.keys(c.byCountry).filter(function (cc) { return c.byCountry[cc] > 0; })
+      .sort(function (a, b) { return c.byCountry[b] - c.byCountry[a]; });
+    if (noData) { line.innerHTML = '<span class="label">Countries: no data</span>'; return; }
+    if (!ccs.length) { line.innerHTML = '<span class="label">Mostly in: no country right now</span>'; return; }
+    var top = isPhone() ? 3 : 5;
+    var link = function (cc) {
+      return '<button class="country-link" type="button" data-cc="' + esc(cc) + '">' + esc(countryName(c, cc)) +
+        ' <span class="num">' + esc(shortFigure(c.byCountry[cc])) + "</span></button>";
+    };
+    line.innerHTML = '<span class="label">Mostly in:</span>' + ccs.slice(0, top).map(link).join("") +
+      (ccs.length > top ? '<span class="label">and</span><button class="country-link" type="button" data-all ' +
+        'aria-haspopup="dialog" aria-controls="countries-panel">' + (ccs.length - top) + " more</button>" : "");
+    el("countries-title").textContent = "All " + ccs.length + " countries";
+    el("countries-body").innerHTML = '<table class="countries-table"><thead><tr><th scope="col">Country</th>' +
+      '<th scope="col">' + esc(GROUP_KICKER[state.group]) + "</th></tr></thead><tbody>" +
+      ccs.map(function (cc) {
+        return '<tr><td><button class="country-link" type="button" data-cc="' + esc(cc) + '">' +
+          esc(countryName(c, cc)) + "</button></td><td>" + esc(figureText(c.byCountry[cc])) + "</td></tr>";
+      }).join("") + "</tbody></table>";
+  }
+
+  function zoomCountry(cc) {
+    var f = state.admin0[cc];
+    if (!f || !map) return;
+    var b = bbox(f.geometry);
+    map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: px("--map-fit-gap"), maxZoom: 6 });
+  }
+
+  // Owner layout (21 Dec 2026): the cards sit in the top line next to the logo;
+  // under them the countries line, then search; the filter bar and the panels start
+  // under that block (measured, the same pattern as --attrib-height).
+  function measureCards() {
+    var top = document.querySelector(".topbar"), under = el("cards");
+    if (!top || !under) return;
+    var root = document.documentElement.style, gap = px("--space-2");
+    root.setProperty("--cards-top", Math.round(top.getBoundingClientRect().bottom + gap) + "px");
+    if (isPhone()) { root.removeProperty("--filterbar-top"); root.removeProperty("--panel-top"); return; }
+    var bottom = Math.round(under.getBoundingClientRect().bottom + gap) + "px";
+    root.setProperty("--filterbar-top", bottom);
+    root.setProperty("--panel-top", bottom);
+  }
+
+  function setCollapsed(on) {
+    document.body.classList.toggle("cards-collapsed", on);
+    el("cards-collapse").setAttribute("aria-expanded", on ? "false" : "true");
+    el("cards-expand").setAttribute("aria-expanded", on ? "false" : "true");
+    measureCards();
+  }
+
+  function wireCards() {
+    var sw = el("group-switch");
+    sw.addEventListener("click", function (e) {
+      var b = e.target.closest(".group-opt");
+      if (b && !b.disabled) setGroup(b.dataset.people);
+    });
+    sw.addEventListener("keydown", function (e) {
+      var step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      var opts = Array.prototype.slice.call(sw.querySelectorAll(".group-opt:not(:disabled)"));
+      var i = opts.findIndex(function (b) { return b.dataset.people === state.group; });
+      var next = opts[(i + step + opts.length) % opts.length];
+      if (next) { setGroup(next.dataset.people); next.focus(); }
+    });
+    el("hazard-cards").addEventListener("click", function (e) {
+      var more = e.target.closest("[data-more]");
+      if (more) { el("hazard-cards").dataset.more = "open"; renderCards(); return; }
+      var b = e.target.closest(".hazard-card[data-kind]");
+      if (b) setHazardType(b.dataset.kind);
+    });
+    el("filter-clear").addEventListener("click", function () { setHazardType(""); });
+    el("main-tick-all").addEventListener("click", tickAll);
+    var onCountry = function (e) {
+      var b = e.target.closest(".country-link");
+      if (!b) return;
+      if (b.hasAttribute("data-all")) { openPanel("countries-panel"); return; }
+      zoomCountry(b.dataset.cc);
+      if (!el("countries-panel").hidden) closePanel("countries-panel", true);
+    };
+    el("countries-line").addEventListener("click", onCountry);
+    el("countries-body").addEventListener("click", onCountry);
+    el("cards-collapse").addEventListener("click", function () { setCollapsed(true); el("cards-expand").focus(); });
+    el("cards-expand").addEventListener("click", function () { setCollapsed(false); el("cards-collapse").focus(); });
+    // Phone: start folded to the one-line summary, so the map stays visible.
+    if (isPhone()) setCollapsed(true);
+    renderCards();
+    measureCards();
+    window.addEventListener("resize", measureCards);
+    if (window.ResizeObserver) {
+      var ro = new ResizeObserver(measureCards);
+      ro.observe(document.querySelector(".topbar"));
+      ro.observe(el("cards"));
+    }
+  }
+
+  // Phone: the figures fold away when the user moves the map or opens a sheet.
+  function foldCardsOnPhone() {
+    if (isPhone() && el("main-card") && !document.body.classList.contains("cards-collapsed")) setCollapsed(true);
+  }
+
+  // Place view (spec "Place view"): one region only, its people figures from the
+  // ticked people sources and its hazards from the ticked hazard sources.
+  var TYPE_ORDER = { official: 0, automatic: 1, model: 2 };
+  var PEOPLE_LABEL = {
+    in_need: "People in need", ipc3: "Food crisis (IPC Phase 3 or worse)", displaced: "Displaced in the last 180 days"
+  };
+  var NO_FIG = {
+    in_need: "No people in need figure for this region", ipc3: "No IPC figure for this region",
+    displaced: "No displacement figure for this region"
+  };
+
+  // The admin-1 region that holds a point (bounding box first, then the rings).
+  function inRing(x, y, ring) {
+    var inside = false;
+    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      var xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+  function inGeometry(x, y, g) {
+    if (!g) return false;
+    var polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+    return polys.some(function (poly) {
+      if (!inRing(x, y, poly[0])) return false;
+      for (var k = 1; k < poly.length; k++) if (inRing(x, y, poly[k])) return false;
+      return true;
+    });
+  }
+  state.boxes = null;
+  function regionAt(lngLat) {
+    var x = lngLat.lng, y = lngLat.lat;
+    if (!state.boxes) {
+      state.boxes = Object.keys(state.admin1 || {}).map(function (rid) { return [rid, bbox(state.admin1[rid].geometry)]; });
+    }
+    var hit = null;
+    state.boxes.some(function (b) {
+      var bb = b[1];
+      if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) return false;
+      if (inGeometry(x, y, state.admin1[b[0]].geometry)) { hit = b[0]; return true; }
+      return false;
+    });
+    return hit;
+  }
+
+  function regionSituation(rid) { return ((state.situation && state.situation.regions) || {})[rid] || null; }
+
+  function peopleHtml(rid) {
+    var r = regionSituation(rid) || {};
+    var groups = PEOPLE.filter(function (g) { return state.sourceInfo[g] && state.sourceInfo[g].available && isTicked(g); });
+    if (!groups.length) return '<p class="hidden-note">No people source is ticked.</p>';
+    return '<dl class="people-figs">' + groups.map(function (g) {
+      var fig = (r.people || {})[g];
+      var has = fig && typeof fig.value === "number";
+      var src = has ? [fig.source || rowOf(g).credit, fig.period].filter(Boolean).join(", ") : NO_FIG[g];
+      return "<dt>" + esc(PEOPLE_LABEL[g]) + "</dt>" +
+        "<dd" + (has ? "" : ' class="is-nodata"') + ">" + (has ? esc(figureText(fig.value)) : "no data") + "</dd>" +
+        '<dd class="fig-src">' + esc(src) + "</dd>";
+    }).join("") + "</dl>";
+  }
+
+  // Every hazard item in the region, ticked or not: {source, type, sev, html}.
+  function placeHazards(rid) {
+    var items = [];
+    (regionPlace(rid).alerts || []).forEach(function (f, i) {
+      var p = f.properties, url = safeUrl(p.link);
+      var sev = sevKey(p.severity);
+      items.push({ source: "cap", type: "official", sev: sev, html:
+        '<li class="hazard-item sev-' + esc(sev) + '">' +
+        '<span class="hazard-item-top">' + icon(HZ_ICON[capHazard(p)] || "circle-dot") +
+        '<button class="hazard-item-title link-btn" type="button" data-index="' + i + '">' + esc(p.event || "Alert") + "</button>" +
+        typeTag("official") + "</span>" +
+        '<span class="meta">' + esc(sevText(isCounted(sev) || sev === "Unknown" ? sev : "Muted") + " · issued by " +
+          (p.authority || "the authority") + " (CAP alerts)") + "</span>" +
+        '<span class="meta">From ' + fmtTime(p.onset || p.effective || p.sent) + (p.expires ? " until " + fmtTime(p.expires) : "") + "</span>" +
+        (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + icon("external-link") + "Open the original alert</a>" : "") +
+        "</li>" });
+    });
+    SIGNAL_SOURCES.forEach(function (id) {
+      var row = rowOf(id);
+      (state.signals[id] || []).forEach(function (f) {
+        var p = f.properties;
+        if (p.rid !== rid) return;
+        if (!state.lessSevere && p.sev === "Muted") return;
+        var type = typeOf(id), url = safeUrl(p.url);
+        var linkText = type === "model" ? "Open the forecast at " + row.site : "Open the event at " + row.site;
+        items.push({ source: id, type: type, sev: p.sev, html:
+          '<li class="hazard-item sev-' + esc(p.sev) + '">' +
+          '<span class="hazard-item-top">' + icon(HZ_ICON[p.htype] || "circle-dot") +
+          '<span class="hazard-item-title">' + esc(p.title || HZ_NAME[p.htype] || "Event") + "</span>" + typeTag(type) + "</span>" +
+          '<span class="meta">' + esc(sevText(p.sev) + " · " + row.name) + "</span>" +
+          (p.when ? '<span class="meta">' + esc(p.when) + "</span>" : "") +
+          (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + icon("external-link") + esc(linkText) + "</a>" : "") +
+          "</li>" });
+      });
+    });
+    return items;
+  }
+
+  function placeViewHtml(rid) {
+    var info = state.admin1[rid].properties;
+    var country = (state.names || {})[info.cc] || (regionSituation(rid) || {}).country || info.cc;
+    var all = placeHazards(rid);
+    var shown = all.filter(function (h) { return isTicked(h.source); });
+    var hidden = all.filter(function (h) { return !isTicked(h.source) && state.sourceInfo[h.source] && state.sourceInfo[h.source].available; });
+    shown.sort(function (a, b) {
+      return (TYPE_ORDER[a.type] || 0) - (TYPE_ORDER[b.type] || 0) || sevRank(a.sev) - sevRank(b.sev);
+    });
+    var html = '<p class="place-kicker">' + esc(country) + "</p>" +
+      '<h2 class="place-title">' + esc(info.name) + "</h2>" +
+      '<section class="place-section" aria-labelledby="people-here"><h3 id="people-here">People here</h3>' + peopleHtml(rid) + "</section>" +
+      '<section class="place-section" aria-labelledby="hazards-here"><h3 id="hazards-here">Hazards here (' + shown.length + ")</h3>";
+    if (shown.length) html += '<ul class="hazard-list">' + shown.map(function (h) { return h.html; }).join("") + "</ul>";
+    else html += '<p class="hidden-note">No active severe hazard here from the ticked sources.</p>';
+    if (hidden.length) {
+      html += '<p class="hidden-note">' + esc(hidden.length === 1 ? "1 more from sources you have unticked." :
+        hidden.length + " more from sources you have unticked.") +
+        ' <button class="btn btn-text" type="button" data-show-hidden>Show them</button></p>';
+    }
+    return html + "</section>";
+  }
+
+  function openPlaceView(rid, focus) {
+    if (!rid || !state.admin1[rid]) return;
+    var place = regionPlace(rid);
+    state.lastCountry = place.cc;
+    state.place = { place: place, alert: null, expanded: false, view: true };
+    renderPlace(focus !== false);
+    fitPlace(place);
+  }
+
+  // Tick every available source that has a hazard in the open place.
+  function showHiddenSources() {
+    var sp = state.place;
+    if (!sp || !sp.view) return;
+    placeHazards(sp.place.key).forEach(function (h) {
+      var info = state.sourceInfo[h.source];
+      if (info && info.available) state.sources[h.source] = true;
+    });
+    saveTicks();
+    applySourceLayers();
+    syncSources();
+    renderCards();
+    renderPlace(false);
+  }
+
+  // Dim everything outside the open place and outline it.
+  function drawPlaceFocus() {
+    if (!map || !map.getSource || !map.getSource("place-focus")) return;
+    var sp = state.place, rid = sp && sp.view ? sp.place.key : null;
+    var g = rid && state.admin1[rid] ? state.admin1[rid].geometry : null;
+    if (!g) { map.getSource("place-focus").setData(EMPTY); return; }
+    var polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+    var world = [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]];
+    var holes = polys.map(function (p) { return p[0].slice().reverse(); });
+    // On top of the hazard and people layers, so everything outside the place dims.
+    ["place-dim", "place-line"].forEach(function (l) { if (map.getLayer(l)) map.moveLayer(l); });
+    map.getSource("place-focus").setData(fc([
+      { type: "Feature", geometry: { type: "Polygon", coordinates: [world].concat(holes) }, properties: { part: "dim" } },
+      { type: "Feature", geometry: g, properties: { part: "place" } }
+    ]));
+  }
+
+  function addPlaceFocusLayers() {
+    if (map.getSource("place-focus")) return;
+    map.addSource("place-focus", { type: "geojson", data: EMPTY });
+    map.addLayer({ id: "place-dim", type: "fill", source: "place-focus", filter: ["==", ["get", "part"], "dim"],
+      paint: { "fill-color": token("--color-bg"), "fill-opacity": 1 - num("--map-dim-opacity", 0.3) } });
+    map.addLayer({ id: "place-line", type: "line", source: "place-focus", filter: ["==", ["get", "part"], "place"],
+      paint: { "line-color": token("--color-text"), "line-width": num("--map-line-place-selected", 3) } });
+    drawPlaceFocus();
+  }
+
+  // Share link (spec "Share button"): the view lives in the URL hash, nothing is stored.
+  // #g=<group>&s=<ticked source ids>&l=<less severe 1|0>&h=<hazard type>&p=<region>&m=<zoom>/<lat>/<lon>
+  var SHARE_TEXT = "Zarzari combines official warnings with automatic and model-based signals. Every item shows its source.";
+
+  function readShare() {
+    var out = {}, hash = (window.location.hash || "").replace(/^#/, "");
+    if (!hash || hash.indexOf("=") < 0) return null;
+    hash.split("&").forEach(function (kv) {
+      var i = kv.indexOf("=");
+      if (i > 0) {
+        try { out[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } catch (e) { /* bad escape: ignored */ }
+      }
+    });
+    if (out.m) {
+      var m = out.m.split("/").map(Number);
+      out.map = m.length === 3 && m.every(isFinite) && Math.abs(m[1]) <= 85 && Math.abs(m[2]) <= 180 ?
+        { zoom: Math.min(14, Math.max(1, m[0])), center: [m[2], m[1]] } : null;
+    }
+    return out;
+  }
+  state.share = readShare();
+
+  function shareHash() {
+    var parts = ["g=" + state.group];
+    if (state.sourcesReady) {
+      parts.push("s=" + SOURCE_ROWS.filter(function (r) {
+        return state.sourceInfo[r.id].available && state.sources[r.id];
+      }).map(function (r) { return r.id; }).join(","));
+      parts.push("l=" + (state.lessSevere ? 1 : 0));
+    }
+    if (state.hazardType) parts.push("h=" + encodeURIComponent(state.hazardType));
+    if (state.place && state.place.view) parts.push("p=" + encodeURIComponent(state.place.place.key));
+    if (map) {
+      var c = map.getCenter();
+      parts.push("m=" + map.getZoom().toFixed(2) + "/" + c.lat.toFixed(4) + "/" + c.lng.toFixed(4));
+    }
+    return parts.join("&");
+  }
+
+  // The address bar follows the view (ticks, group, hazard card, place, map), without reloading.
+  var urlTimer = null;
+  function syncUrl() {
+    if (state.share || !state.sourcesReady || !state.ready || !window.history || !history.replaceState) return;
+    clearTimeout(urlTimer);
+    urlTimer = setTimeout(function () {
+      try { history.replaceState(null, "", "#" + shareHash()); } catch (e) { /* file:// or sandboxed */ }
+    }, 300);
+  }
+
+  function shareUrl() {
+    var loc = window.location;
+    return loc.origin + loc.pathname + loc.search + "#" + shareHash();
+  }
+
+  // Ticks, group and hazard card from a shared link; unknown or unavailable sources are ignored.
+  function applyShareSources() {
+    var sh = state.share;
+    if (!sh) return;
+    if (typeof sh.s === "string") {
+      var want = {};
+      sh.s.split(",").forEach(function (id) { want[id] = true; });
+      SOURCE_ROWS.forEach(function (r) {
+        // Same rule as offered(), inlined so this function stands on its own.
+        var info = state.sourceInfo[r.id];
+        state.sources[r.id] = !!info && (info.available || !!info.pending) && !!want[r.id];
+      });
+    }
+    if (sh.l === "0" || sh.l === "1") state.lessSevere = sh.l === "1";
+  }
+
+  function applyShareView() {
+    var sh = state.share;
+    if (!sh) return;
+    state.share = null;
+    if (sh.g) setGroup(sh.g);
+    if (sh.h && HZ_NAME[sh.h]) setHazardType(sh.h);
+    if (sh.p && state.admin1[sh.p]) openPlaceView(sh.p, false);
+    if (sh.map && map) map.jumpTo(sh.map);
+    syncUrl();
+  }
+
+  function shareView() {
+    var url = shareUrl();
+    var phone = window.matchMedia("(max-width: 767px)").matches;
+    var line = (el("cards-summary-text") && el("cards-summary-text").textContent || "").trim();
+    if (phone && navigator.share) {
+      navigator.share({ title: "Zarzari", text: (line ? line + ". " : "") + SHARE_TEXT, url: url }).catch(function () {});
+      return;
+    }
+    var fallback = function () {
+      el("share-link").value = url;
+      openPanel("share-panel");
+      el("share-link").focus();
+      el("share-link").select();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () {
+        showToast("Link copied. It opens the map as you see it now.", "link");
+      }, fallback);
+    } else fallback();
   }
 
   // Data -----------------------------------------------------------------------
@@ -1652,23 +2363,74 @@
     return out;
   }
 
+  // Starts once, at the very start of load(): the cards need only situation.json, so they
+  // do not wait for the alert file, the areas or the boundaries (first view under 3 s on a phone).
   function loadSources() {
+    if (state.sourcesLoading) return state.sourcesLoading;
     var nul = function () { return null; };
     var p = CFG.data ?
       Promise.resolve([CFG.situation || null].concat(SIGNAL_SOURCES.map(function (id) { return (CFG.signals || {})[id] || null; }))) :
-      Promise.all([getJson("data/situation.json").catch(nul)].concat(SIGNAL_SOURCES.map(function (id) {
+      Promise.all([getJson("data/situation.json", "default").catch(nul)].concat(SIGNAL_SOURCES.map(function (id) {
         return getJson("data/" + rowOf(id).file).catch(nul);
       })));
-    return p.then(function (r) {
+    state.sourcesLoading = p.then(function (r) {
       state.situation = r[0];
       var now = Date.now();
       SIGNAL_SOURCES.forEach(function (id, i) { state.signals[id] = signalsOf(id, r[i + 1], now); });
       state.sourceInfo = sourceInfo(state.situation);
       state.sources = initialTicks();
+      applyShareSources();
       state.sourcesReady = true;
       renderSources();
       drawSources();
+      renderCards();
+      if (state.ready) sourcesAfterAlerts();
+    }).catch(function (err) {
+      console.error("Could not load the figures:", err);
+      // Forget the failed load so "Try again" asks for the figures again.
+      state.sourcesLoading = null;
+      cardsError();
+      // A shared link still opens its place and map view without the figures.
+      if (state.ready) applyShareView();
     });
+    return state.sourcesLoading;
+  }
+
+  // Once both the figures and the alert file (with the boundaries) are in: CAP's
+  // availability, the region outlines of the other hazards and a shared view.
+  function sourcesAfterAlerts() {
+    if (!state.ready) return;
+    if (!state.sourcesReady) {
+      // The figures failed before the alerts came in: a shared link still opens its
+      // place and map view (the figures' own parts wait for "Try again").
+      if (!state.sourcesLoading) applyShareView();
+      return;
+    }
+    var capWas = offered("cap");
+    state.sourceInfo = sourceInfo(state.situation);
+    if (!capWas && state.sourceInfo.cap.available) capTick();
+    renderSources();
+    drawSources();
+    renderCards();
+    applyShareView();
+  }
+
+  // CAP's tick once it is offered again: the saved tick (ticked on a first visit) or the shared link's.
+  function capTick() {
+    var less = state.lessSevere;
+    state.sources.cap = initialTicks().cap;
+    state.lessSevere = less;
+    if (state.share && typeof state.share.s === "string") state.sources.cap = state.share.s.split(",").indexOf("cap") >= 0;
+  }
+
+  // The alert file failed or is being tried again: CAP's row and the cards' note follow.
+  function capStateChanged() {
+    if (!state.sourcesReady) return;
+    var capWas = offered("cap");
+    state.sourceInfo = sourceInfo(state.situation);
+    if (!capWas && offered("cap")) capTick();
+    renderSources();
+    renderCards();
   }
 
   // Map layers -------------------------------------------------------------------
@@ -1704,7 +2466,9 @@
     SIGNAL_SOURCES.forEach(function (id) {
       visible("src-" + id + "-line", isTicked(id));
       visible("src-" + id + "-symbol", isTicked(id));
+      visible("src-" + id + "-symbol-free", isTicked(id));
     });
+    drawSignalChips();
     // People: the group picked in the main card is filled, if its source is ticked.
     PEOPLE.forEach(function (g) {
       var on = state.sourcesReady && isTicked(g) && state.group === g;
@@ -1814,6 +2578,7 @@
         paint: { "line-color": token("--color-border"), "line-width": num("--map-people-line") } }, underAlerts);
     });
     styleCapLayers();
+    map.addSource("src-chips", { type: "geojson", data: EMPTY });
     SIGNAL_SOURCES.forEach(function (id) {
       map.addSource("src-" + id, { type: "geojson", data: EMPTY, attribution: rowOf(id).credit });
       map.addSource("src-" + id + "-areas", { type: "geojson", data: EMPTY });
@@ -1825,14 +2590,41 @@
       if (!map.getSource("src-gdacs")) return;
       Object.keys(imgs).forEach(function (k) { if (!map.hasImage(k)) map.addImage(k, imgs[k], { pixelRatio: num("--map-symbol-raster") }); });
       addCapSymbolLayer();
+      var Z = num("--map-zoom-regions", 3.5);
       SIGNAL_SOURCES.forEach(function (id) {
         if (map.getLayer("src-" + id + "-symbol")) return;
-        map.addLayer({ id: "src-" + id + "-symbol", type: "symbol", source: "src-" + id,
-          layout: {
-            "icon-image": ["get", "img"], "icon-allow-overlap": true, "icon-ignore-placement": true,
-            "symbol-sort-key": ["match", ["get", "sev"], "Extreme", 2, "Severe", 1, 0]
-          } });
+        // Zoomed out, symbols in a country show as that country's chip (src-chips);
+        // a symbol outside every region (at sea) is always drawn.
+        // Two layers, because a zoom test in a filter only changes at whole zoom levels:
+        // symbols in a country from the regions zoom on, symbols at sea at every zoom.
+        var layout = {
+          "icon-image": ["get", "img"], "icon-allow-overlap": true, "icon-ignore-placement": true,
+          "symbol-sort-key": ["match", ["get", "sev"], "Extreme", 2, "Severe", 1, 0]
+        };
+        map.addLayer({ id: "src-" + id + "-symbol", type: "symbol", source: "src-" + id, minzoom: Z,
+          filter: ["has", "cc"], layout: layout });
+        map.addLayer({ id: "src-" + id + "-symbol-free", type: "symbol", source: "src-" + id,
+          filter: ["!", ["has", "cc"]], layout: layout });
       });
+      if (!map.getLayer("src-chips")) {
+        map.addLayer({ id: "src-chips", type: "symbol", source: "src-chips", maxzoom: Z,
+          layout: {
+            // Dashed chip beside the CAP chip at the same country centre, so both show.
+            "icon-image": "count-chip-signal", "text-field": ["to-string", ["get", "count"]],
+            "icon-offset": signalChipOffset(true), "text-offset": signalChipOffset(false),
+            "text-font": ["Noto Sans Bold"], "text-size": num("--map-chip-text-size", 12),
+            "icon-allow-overlap": false, "text-allow-overlap": false
+          },
+          paint: { "text-color": token("--color-text") } });
+        map.on("click", "src-chips", function (e) {
+          var f = state.admin0[e.features[0].properties.cc];
+          if (!f) return;
+          var b = bbox(f.geometry);
+          map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: px("--map-fit-list"), maxZoom: Z + 1 });
+        });
+        map.on("mouseenter", "src-chips", function () { map.getCanvas().style.cursor = "pointer"; });
+        map.on("mouseleave", "src-chips", function () { map.getCanvas().style.cursor = ""; });
+      }
       applySourceLayers();
     });
     drawSources();
@@ -1898,7 +2690,8 @@
     SIGNAL_SOURCES.forEach(function (id) {
       var type = typeOf(id), regions = {};
       var shown = (state.signals[id] || []).filter(function (f) {
-        return state.lessSevere || f.properties.sev !== "Muted";
+        return (state.lessSevere || f.properties.sev !== "Muted") &&
+          (!state.hazardType || f.properties.htype === state.hazardType);
       });
       var feats = shown.map(function (f) {
         var p = f.properties;
@@ -1907,6 +2700,11 @@
         // The region that holds the point gets the outline: it is the region the count uses.
         // EONET events get no region outline (owner decision).
         if (id !== "eonet" && p.rid && state.admin1[p.rid]) regions[p.rid] = worse(regions[p.rid], p.sev);
+        // cc only when that country has a centre for its chip; otherwise the symbol
+        // stays drawn at every zoom instead of vanishing behind a chip that never shows.
+        var cc = p.rid && state.admin1[p.rid] ? state.admin1[p.rid].properties.cc : "";
+        if (cc && state.admin0[cc] && state.admin0[cc].properties.centre) p.cc = cc;
+        else delete p.cc;
         return f;
       });
       var areas = Object.keys(regions).map(function (rid) {
@@ -1933,9 +2731,40 @@
     applySourceLayers();
   }
 
-  function wireSignalLayers(fine) {
+  // --map-signal-chip-offset is in ems of the chip text (lower right of the country
+  // centre). text-offset takes ems; icon-offset takes px, so it is scaled by the text size.
+  function signalChipOffset(icon) {
+    var em = num("--map-signal-chip-offset", 1.6) * (icon ? num("--map-chip-text-size", 12) : 1);
+    return [em, em];
+  }
+
+  // One chip per country with the number of ticked, shown signal symbols in it.
+  function drawSignalChips() {
+    if (!map || !map.getSource || !map.getSource("src-chips")) return;
+    var per = {};
     SIGNAL_SOURCES.forEach(function (id) {
-      var layer = "src-" + id + "-symbol";
+      if (!isTicked(id)) return;
+      (state.signals[id] || []).forEach(function (f) {
+        var p = f.properties;
+        if (!p.cc || (!state.lessSevere && p.sev === "Muted")) return;
+        if (state.hazardType && p.htype !== state.hazardType) return;
+        per[p.cc] = (per[p.cc] || 0) + 1;
+      });
+    });
+    var feats = Object.keys(per).filter(function (cc) {
+      return state.admin0[cc] && state.admin0[cc].properties.centre;
+    }).map(function (cc) {
+      return { type: "Feature", geometry: { type: "Point", coordinates: state.admin0[cc].properties.centre },
+        properties: { cc: cc, count: per[cc] } };
+    });
+    map.getSource("src-chips").setData(fc(feats));
+  }
+
+  // A signal source's symbols: in a country (from the regions zoom on) and at sea (always).
+  function symbolLayers(id) { return ["src-" + id + "-symbol", "src-" + id + "-symbol-free"]; }
+
+  function wireSignalLayers(fine) {
+    SIGNAL_SOURCES.reduce(function (all, id) { return all.concat(symbolLayers(id)); }, []).forEach(function (layer) {
       map.on("mouseenter", layer, function () { map.getCanvas().style.cursor = "pointer"; });
       map.on("mouseleave", layer, function () { map.getCanvas().style.cursor = ""; el("hover-label").hidden = true; });
       map.on("mousemove", layer, function (e) {
@@ -1979,8 +2808,10 @@
   }
 
   // Load ---------------------------------------------------------------------------
-  function getJson(url) {
-    return fetch(url, { cache: "no-cache" }).then(function (r) {
+  // "no-cache" revalidates every file. situation.json uses the "default" mode instead, so
+  // the browser reuses the <link rel="preload"> response and requests the file only once.
+  function getJson(url, cacheMode) {
+    return fetch(url, { cache: cacheMode || "no-cache" }).then(function (r) {
       if (!r.ok) throw new Error(url + ": HTTP " + r.status);
       return r.json();
     });
@@ -2011,6 +2842,8 @@
     setState("loading", "Loading alerts…", "Reading the latest alert file.", null);
     el("s-fresh-text").textContent = "Loading alerts…";
     if (CFG.view === "loading") return;
+    if (state.alertError) { state.alertError = false; capStateChanged(); }
+    loadSources();
     var p = CFG.view === "error" ? Promise.reject(new Error("mock-up error state")) :
       Promise.all([loadData(), loadBoundaries()]).then(function (r) { return r[0]; });
     p.then(function (res) {
@@ -2025,7 +2858,7 @@
       buildFilters();
       updateFigures();
       render();
-      loadSources();
+      sourcesAfterAlerts();
       if (CFG.onReady) CFG.onReady(api);
     }).catch(function (err) {
       console.error("Could not load alerts:", err);
@@ -2036,6 +2869,8 @@
       el("s-fresh-text").textContent = "Not available";
       setState("error", "Alerts could not be loaded",
         "The alert file may be updating. Try again in a minute.", { label: "Try again", run: load });
+      state.alertError = true;
+      capStateChanged();
       // The other sources do not depend on the alert file: the panel still shows them.
       loadSources();
     });
@@ -2046,6 +2881,7 @@
     regionPlace: regionPlace, countryPlace: countryPlace, placesInView: placesInView, hover: hover,
     openPanel: openPanel, closePanel: closePanel, showToast: showToast, setLegend: setLegend,
     setSource: setSource, isTicked: isTicked, tickAll: tickAll, openSources: openSources,
+    shareUrl: shareUrl, counts: cardCounts, setGroup: setGroup, setHazardType: setHazardType, openPlace: openPlaceView,
     get map() { return map; }
   };
   window.capMap = api; // for tests, mock-ups and debugging only
