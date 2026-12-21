@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Zarzari">
-<!-- Zarzari logo (mark kept from capF until the new logo is chosen), drawn in code. Usage: docs/design/brand.md. Not the mark of any warning authority. -->
+<!-- Zarzari logo (bell, concept A, chosen by the owner on 21 Dec 2026), drawn in code. Usage: docs/design/brand.md. Not the mark of any warning authority. -->
 <title>Zarzari</title>
-<defs><clipPath id="capf-clip"><circle cx="24" cy="24" r="17.25"/></clipPath></defs><circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="3.5"/><g clip-path="url(#capf-clip)" fill="none" stroke="currentColor" stroke-width="3"><circle cx="19" cy="29" r="7"/><circle cx="19" cy="29" r="13.5"/></g><circle cx="19" cy="29" r="3" fill="currentColor"/>
+<g fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"><path d="M14 33 V23 A10 10 0 0 1 34 23 V33 L37 37 H11 Z"/><path d="M24 9 V13"/></g><circle cx="24" cy="42" r="3" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M39 13 A13 13 0 0 1 43 23"/><path d="M9 13 A13 13 0 0 0 5 23"/></g>
 </svg>
