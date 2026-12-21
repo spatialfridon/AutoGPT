@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- AGPT-97: every state of the three card types. SAMPLE DATA ONLY. -->
+  <base href="../../../../site/">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Mock-up: Zarzari cards and their states (AGPT-97)</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../docs/design/mockups/AGPT-97/mock97.css">
+</head>
+<body class="sheet-page">
+  <h1>Cards and their states</h1>
+  <p class="sheet-lead">Mock-up · sample data, not real figures. Spec: docs/design/AGPT-97.md, "Cards".</p>
+
+  <!-- ===================================================== Main card -->
+  <h2 class="sheet-h">1. Main card</h2>
+  <div class="sheet-grid">
+
+    <div class="sheet-item">
+      <p class="sheet-label">Success · People in need</p>
+      <section class="main-card card">
+        <div class="group-switch" role="radiogroup" aria-label="People group">
+          <button class="group-opt" type="button" role="radio" aria-checked="true">People in need</button>
+          <button class="group-opt" type="button" role="radio" aria-checked="false">Food crisis</button>
+          <button class="group-opt" type="button" role="radio" aria-checked="false">Displaced</button>
+        </div>
+        <p class="main-kicker">People in need</p>
+        <p class="main-num"><span class="about">about</span>4.2 million</p>
+        <p class="main-line">live in a region with an active severe hazard</p>
+        <p class="main-sub">of about 300 million people in need in 72 countries with data · based on 5 of 7 hazard sources</p>
+        <p class="main-source"><span>Source: HDX HAPI, humanitarian needs, 2026</span><span>Updated 18 Dec</span></p>
+      </section>
+    </div>
+
+    <div class="sheet-item">
+      <p class="sheet-label">Success · Food crisis</p>
+      <section class="main-card card">
+        <div class="group-switch" role="radiogroup" aria-label="People group">
+          <button class="group-opt" type="button" role="radio" aria-checked="false">People in need</button>
+          <button class="group-opt" type="button" role="radio" aria-checked="true">Food crisis</button>
+          <button class="group-opt" type="button" role="radio" aria-checked="false">Displaced</button>
+        </div>
+        <p class="main-kicker">Food crisis (IPC Phase 3 or worse)</p>
+        <p class="main-num"><span class="about">about</span>6.8 million</p>
+        <p class="main-line">live in a region with an active severe hazard</p>
+        <p class="main-sub">of about 295 million people in food crisis in 41 countries with data · based on 5 of 7 hazard sources</p>
+        <p class="main-source"><span>Source: IPC via HDX HAPI, Oct 2026</span><span>Updated 18 Dec</span></p>
+      </section>
+    </div>
+
+    <div class="sheet-item">
+      <p class="sheet-label">Success · Displaced</p>
+      <section class="main-card card">
+        <div class="group-switch" role="radiogroup" aria-label="People group">
+          <button class="group-opt" type="button" role="radio" aria-checked="false">People in need</button>
+          <button class="group-opt" type="button" role="radio" aria-checked="false">Food crisis</button>
+          <button class="group-opt" type="button" role="radio" aria-checked="true">Displaced</button>
+        </div>
+        <p class="main-kicker">Displaced in the last 180 days</p>
+        <p class="main-num"><span class="about">about</span>180,000</p>
+        <p class="main-line">live in a region with an active severe hazard</p>
+        <p class="main-sub">of about 9.1 million people displaced in the last 180 days in 79 countries with data · based on 5 of 7 hazard sources</p>
+        <p class="main-source"><span>Source: IDMC, preliminary estimates, Jun to Dec 2026</span><span>Updated 20 Dec</span></p>
+      </section>
+    </div>
+
+    <div class="sheet-item">
+      <p class="sheet-label">Loading</p>
+      <section class="main-card card" aria-busy="true">
+        <div class="group-switch" role="radiogroup" aria-label="People group">
+          <button class="group-opt" type="button" role="radio" aria-checked="true">People in need</button>
+          <button class="group-opt" type="button" role="radio" aria-checked="false">Food crisis</button>
+          <button class="group-opt" type="button" role="radio" aria-checked="false">Displaced</button>
+        </div>
+        <p class="main-kicker">People in need</p>
+        <span class="skeleton is-num"></span>
+        <p class="main-line">Loading figures…</p>
+        <span class="skeleton"></span>
+        <span class="skeleton is-short"></span>
+      </section>
+    </div>
+
+    <div class="sheet-item">
+      <p class="sheet-label">Zero</p>
+      <section class="main-card card is-zero">
+        <div class="group-switch" role="radiogroup" aria-label="People group">
+          <button class="group-opt" type="button" role="radio" aria-checked="true">People in need</button>
+          <button class="group-opt" type="button" role="radio" aria-checked="false">Food crisis</button>
+          <button class="group-opt" type="button" role="radio" aria-checked="false">Displaced</button>
+        </div>
+        <p class="main-kicker">People in need</p>
+        <p class="main-num">0</p>
+        <p class="main-line">No overlap with the selected sources right now</p>
+        <p class="main-sub">of about 300 million people in need in 72 countries with data · based on 2 of 7 hazard sources</p>
+        <p class="main-source"><span>Source: HDX HAPI, humanitarian needs, 2026</span><span>Updated 18 Dec</span></p>
+      </section>
+    </div>
+
+    <div class="sheet-item">
+      <p class="sheet-label">No hazard source ticked</p>
+      <section class="main-card card is-zero">
+        <div class="group-switch" role="radiogroup" aria-label="People group">
+          <button class="group-opt" type="button" role="radio" aria-checked="true">People in need</button>
+          <button class="group-opt" type="button" role="radio" aria-checked="false">Food crisis</button>
+          <button class="group-opt" type="button" role="radio" aria-checked="false">Displaced</button>
+        </div>
+        <p class="main-kicker">People in need</p>
+        <p class="main-num">0</p>
+        <p class="main-line">No hazard source is ticked</p>
+        <p class="main-sub">of about 300 million people in need in 72 countries with data · based on 0 of 7 hazard sources</p>
+        <button class="btn btn-secondary" type="button">Tick all sources</button>
+      </section>
+    </div>
+
+    <div class="sheet-item">
+      <p class="sheet-label">No people data</p>
+      <section class="main-card card is-nodata">
+        <div class="group-switch" role="radiogroup" aria-label="People group">
+          <button class="group-opt" type="button" role="radio" aria-checked="false">People in need</button>
+          <button class="group-opt" type="button" role="radio" aria-checked="true">Food crisis</button>
+          <button class="group-opt" type="button" role="radio" aria-checked="false">Displaced</button>
+        </div>
+        <p class="main-kicker">Food crisis (IPC Phase 3 or worse)</p>
+        <p class="main-num">no data</p>
+        <p class="card-state">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-info"></use></svg>
+          <span>There are no food crisis figures in this update, so we cannot count. This is not zero.</span>
+        </p>
+        <p class="main-source"><span>Source: IPC via HDX HAPI</span><span>Last tried 14:05 UTC</span></p>
+      </section>
+    </div>
+
+    <div class="sheet-item">
+      <p class="sheet-label">Error</p>
+      <section class="main-card card">
+        <div class="group-switch" role="radiogroup" aria-label="People group">
+          <button class="group-opt" type="button" role="radio" aria-checked="true" disabled>People in need</button>
+          <button class="group-opt" type="button" role="radio" aria-checked="false" disabled>Food crisis</button>
+          <button class="group-opt" type="button" role="radio" aria-checked="false" disabled>Displaced</button>
+        </div>
+        <p class="main-kicker">People in need</p>
+        <p class="card-state is-error">
+          <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-octagon-alert"></use></svg>
+          <span><strong>The figures could not be loaded.</strong><br>The map still works. Try again in a moment.</span>
+        </p>
+        <button class="btn btn-secondary" type="button">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-rotate-ccw"></use></svg>
+          Try again
+        </button>
+      </section>
+    </div>
+  </div>
+
+  <!-- ===================================================== Hazard cards -->
+  <h2 class="sheet-h">2. Hazard cards</h2>
+  <div class="sheet-grid">
+    <div class="sheet-item">
+      <p class="sheet-label">Success · sorted largest first</p>
+      <section class="hazard-strip card">
+        <h2>How many of them live where each hazard is active</h2>
+        <div class="hazard-cards">
+          <button class="hazard-card" type="button" aria-pressed="false">
+            <span class="hz-name"><svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-waves"></use></svg>Flood</span>
+            <span class="hz-num"><span class="about">about </span>2.1 million</span>
+            <span class="hz-line">live where a flood hazard is active</span>
+            <svg class="icon icon-sm check" aria-hidden="true"><use href="assets/icons/sprite.svg#i-check"></use></svg>
+          </button>
+          <button class="hazard-card" type="button" aria-pressed="false">
+            <span class="hz-name"><svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-cloud-lightning"></use></svg>Storm</span>
+            <span class="hz-num"><span class="about">about </span>1.6 million</span>
+            <span class="hz-line">live where a storm hazard is active</span>
+            <svg class="icon icon-sm check" aria-hidden="true"><use href="assets/icons/sprite.svg#i-check"></use></svg>
+          </button>
+          <button class="hazard-card" type="button" aria-pressed="false">
+            <span class="hz-name"><svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-snowflake"></use></svg>Cold</span>
+            <span class="hz-num"><span class="about">about </span>900,000</span>
+            <span class="hz-line">live where a cold hazard is active</span>
+            <svg class="icon icon-sm check" aria-hidden="true"><use href="assets/icons/sprite.svg#i-check"></use></svg>
+          </button>
+          <button class="hazard-card" type="button" aria-pressed="false">
+            <span class="hz-name"><svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-flame"></use></svg>Fire</span>
+            <span class="hz-num"><span class="about">about </span>310,000</span>
+            <span class="hz-line">live where a fire hazard is active</span>
+            <svg class="icon icon-sm check" aria-hidden="true"><use href="assets/icons/sprite.svg#i-check"></use></svg>
+          </button>
+          <button class="hazard-card" type="button" aria-pressed="false">
+            <span class="hz-name"><svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-activity"></use></svg>Earthquake</span>
+            <span class="hz-num"><span class="about">about </span>45,000</span>
+            <span class="hz-line">live where an earthquake hazard is active</span>
+            <svg class="icon icon-sm check" aria-hidden="true"><use href="assets/icons/sprite.svg#i-check"></use></svg>
+          </button>
+          <button class="hazard-card is-more" type="button" aria-expanded="false">+2 more</button>
+        </div>
+        <p class="hazard-note">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-info"></use></svg>
+          A region can have more than one hazard, so these do not add up to the total.
+        </p>
+      </section>
+    </div>
+
+    <div class="sheet-item">
+      <p class="sheet-label">One hazard picked (map shows only flood)</p>
+      <section class="hazard-strip card">
+        <h2>How many of them live where each hazard is active</h2>
+        <div class="hazard-cards has-pressed">
+          <button class="hazard-card" type="button" aria-pressed="true">
+            <span class="hz-name"><svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-waves"></use></svg>Flood</span>
+            <span class="hz-num"><span class="about">about </span>2.1 million</span>
+            <span class="hz-line">live where a flood hazard is active</span>
+            <svg class="icon icon-sm check" aria-hidden="true"><use href="assets/icons/sprite.svg#i-check"></use></svg>
+          </button>
+          <button class="hazard-card" type="button" aria-pressed="false">
+            <span class="hz-name"><svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-cloud-lightning"></use></svg>Storm</span>
+            <span class="hz-num"><span class="about">about </span>1.6 million</span>
+            <span class="hz-line">live where a storm hazard is active</span>
+            <svg class="icon icon-sm check" aria-hidden="true"><use href="assets/icons/sprite.svg#i-check"></use></svg>
+          </button>
+        </div>
+        <p class="filter-note">Map shows flood only. <button class="btn btn-text" type="button">Show all hazards</button></p>
+        <p class="hazard-note">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-info"></use></svg>
+          A region can have more than one hazard, so these do not add up to the total.
+        </p>
+      </section>
+    </div>
+
+    <div class="sheet-item">
+      <p class="sheet-label">Loading</p>
+      <section class="hazard-strip card" aria-busy="true">
+        <h2>How many of them live where each hazard is active</h2>
+        <div class="hazard-cards">
+          <span class="hazard-card" aria-hidden="true"><span class="skeleton is-short"></span><span class="skeleton"></span></span>
+          <span class="hazard-card" aria-hidden="true"><span class="skeleton is-short"></span><span class="skeleton"></span></span>
+          <span class="hazard-card" aria-hidden="true"><span class="skeleton is-short"></span><span class="skeleton"></span></span>
+        </div>
+      </section>
+    </div>
+
+    <div class="sheet-item">
+      <p class="sheet-label">Zero</p>
+      <section class="hazard-strip card">
+        <h2>How many of them live where each hazard is active</h2>
+        <p class="hazard-empty">No hazard type overlaps this group right now.</p>
+      </section>
+    </div>
+
+    <div class="sheet-item">
+      <p class="sheet-label">No people data</p>
+      <section class="hazard-strip card">
+        <h2>How many of them live where each hazard is active</h2>
+        <p class="hazard-empty">no data: there are no figures for this group in this update.</p>
+      </section>
+    </div>
+
+    <div class="sheet-item">
+      <p class="sheet-label">Error</p>
+      <section class="hazard-strip card">
+        <h2>How many of them live where each hazard is active</h2>
+        <p class="hazard-empty">Not available while the figures cannot be loaded.</p>
+      </section>
+    </div>
+  </div>
+
+  <!-- ===================================================== Countries line -->
+  <h2 class="sheet-h">3. Countries line</h2>
+  <div class="sheet-grid">
+    <div class="sheet-item">
+      <p class="sheet-label">Success</p>
+      <nav class="countries-line card" aria-label="Countries">
+        <span class="label">Mostly in:</span>
+        <button class="country-link" type="button">Ukraine <span class="num">1.4 M</span></button>
+        <button class="country-link" type="button">Sudan <span class="num">0.9 M</span></button>
+        <button class="country-link" type="button">Myanmar <span class="num">0.6 M</span></button>
+        <button class="country-link" type="button">Somalia <span class="num">0.4 M</span></button>
+        <button class="country-link" type="button">Afghanistan <span class="num">0.3 M</span></button>
+        <span class="label">and</span>
+        <button class="country-link" type="button" aria-haspopup="dialog">9 more</button>
+      </nav>
+    </div>
+    <div class="sheet-item">
+      <p class="sheet-label">Three or fewer countries</p>
+      <nav class="countries-line card" aria-label="Countries">
+        <span class="label">Mostly in:</span>
+        <button class="country-link" type="button">Ukraine <span class="num">1.4 M</span></button>
+        <button class="country-link" type="button">Sudan <span class="num">0.9 M</span></button>
+      </nav>
+    </div>
+    <div class="sheet-item">
+      <p class="sheet-label">Loading</p>
+      <p class="countries-line card"><span class="label">Loading countries…</span></p>
+    </div>
+    <div class="sheet-item">
+      <p class="sheet-label">Zero</p>
+      <p class="countries-line card"><span class="label">Mostly in: no country right now</span></p>
+    </div>
+    <div class="sheet-item">
+      <p class="sheet-label">No data and error</p>
+      <p class="countries-line card"><span class="label">Countries: no data</span></p>
+    </div>
+  </div>
+
+  <!-- ===================================================== Source type labels -->
+  <h2 class="sheet-h">4. Source type labels</h2>
+  <div class="sheet-grid">
+    <span class="type-tag">Official</span>
+    <span class="type-tag type-automatic">Automatic</span>
+    <span class="type-tag type-model">Model</span>
+  </div>
+</body>
+</html>
