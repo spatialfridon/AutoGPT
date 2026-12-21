@@ -1146,8 +1146,19 @@ dialog::backdrop { background: var(--color-overlay); }
 @media (min-width: 768px) {
   .sources-panel {
     max-height: calc(100% - var(--sources-top) - var(--controls-bottom) - var(--legend-height) - var(--space-4));
-    /* Never shrinks below its header, lead text and the first group. */
+    /* Never shrinks below its header and the first group. */
     min-height: min(var(--sources-panel-min-height), calc(100% - var(--sources-top) - var(--controls-bottom)));
+  }
+  /* The lead repeats the trust line shown under the map on desktop. Hidden visually
+     only (visually-hidden pattern), so screen readers still get it. */
+  .sources-panel .sources-lead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }
 /* Only the body scrolls: the header and "Tick all sources" stay fully visible. */

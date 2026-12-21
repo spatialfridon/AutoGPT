@@ -202,9 +202,10 @@
     return g.getImageData(0, 0, size, size);
   }
 
-  function chipImage(pin) {
+  function chipImage(pin, dashed) {
     // Neutral count chip: never coloured, colour means severity only. The pin variant
-    // (Lucide map-pin before the number) marks "somewhere in this country".
+    // (Lucide map-pin before the number) marks "somewhere in this country"; the dashed
+    // variant counts automatic signals, with the dash of the "Automatic" line.
     var r = num("--map-chip-radius", 12), b = num("--map-chip-border", 1), w = b * 2;
     var extra = pin ? r : 0;
     var c = document.createElement("canvas");
@@ -220,6 +221,7 @@
     g.fill();
     g.lineWidth = b;
     g.strokeStyle = token("--color-border-strong");
+    if (dashed) g.setLineDash(dashOf("automatic").map(function (d) { return d * b; }));
     g.stroke();
     if (pin) pinGlyph(g, w + r * 0.8, r + w, r);
     return g.getImageData(0, 0, c.width, c.height);
@@ -254,6 +256,7 @@
     });
     if (!map.hasImage("count-chip")) map.addImage("count-chip", chipImage(false), { pixelRatio: 2 });
     if (!map.hasImage("count-chip-pin")) map.addImage("count-chip-pin", chipImage(true), { pixelRatio: 2 });
+    if (!map.hasImage("count-chip-signal")) map.addImage("count-chip-signal", chipImage(false, true), { pixelRatio: 2 });
     map.addSource("countries", { type: "geojson", data: EMPTY, promoteId: "cc" });
     map.addSource("regions", { type: "geojson", data: EMPTY, promoteId: "rid" });
     map.addSource("outlines", { type: "geojson", data: EMPTY, promoteId: "oid" });
@@ -1850,7 +1853,9 @@
       if (!map.getLayer("src-chips")) {
         map.addLayer({ id: "src-chips", type: "symbol", source: "src-chips", maxzoom: Z,
           layout: {
-            "icon-image": "count-chip", "text-field": ["to-string", ["get", "count"]],
+            // Dashed chip beside the CAP chip at the same country centre, so both show.
+            "icon-image": "count-chip-signal", "text-field": ["to-string", ["get", "count"]],
+            "icon-offset": signalChipOffset(true), "text-offset": signalChipOffset(false),
             "text-font": ["Noto Sans Bold"], "text-size": num("--map-chip-text-size", 12),
             "icon-allow-overlap": false, "text-allow-overlap": false
           },
@@ -1938,7 +1943,11 @@
         // The region that holds the point gets the outline: it is the region the count uses.
         // EONET events get no region outline (owner decision).
         if (id !== "eonet" && p.rid && state.admin1[p.rid]) regions[p.rid] = worse(regions[p.rid], p.sev);
-        if (p.rid && state.admin1[p.rid]) p.cc = state.admin1[p.rid].properties.cc;
+        // cc only when that country has a centre for its chip; otherwise the symbol
+        // stays drawn at every zoom instead of vanishing behind a chip that never shows.
+        var cc = p.rid && state.admin1[p.rid] ? state.admin1[p.rid].properties.cc : "";
+        if (cc && state.admin0[cc] && state.admin0[cc].properties.centre) p.cc = cc;
+        else delete p.cc;
         return f;
       });
       var areas = Object.keys(regions).map(function (rid) {
@@ -1963,6 +1972,13 @@
       map.getSource("people-" + g).setData(fc(feats));
     });
     applySourceLayers();
+  }
+
+  // --map-signal-chip-offset is in ems of the chip text (lower right of the country
+  // centre). text-offset takes ems; icon-offset takes px, so it is scaled by the text size.
+  function signalChipOffset(icon) {
+    var em = num("--map-signal-chip-offset", 1.6) * (icon ? num("--map-chip-text-size", 12) : 1);
+    return [em, em];
   }
 
   // One chip per country with the number of ticked, shown signal symbols in it.

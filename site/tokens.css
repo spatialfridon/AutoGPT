@@ -77,6 +77,7 @@
   --map-chip-radius: 12;            /* px: neutral count chip */
   --map-chip-border: 1;             /* px chip border, in --color-border-strong */
   --map-chip-text-size: 12;         /* px count in the chip */
+  --map-signal-chip-offset: 1.6;    /* em: signal chip to the lower right of the CAP chip */
   --map-line-country: 1;            /* country border at world zoom */
   --map-line-region: 1.25;
   --map-line-matched-dash: 2 1.5;   /* dashed border: area matched by us, approximate */
@@ -192,7 +193,7 @@
   --hazard-card-min-height: 6.5rem;
   --cards-top: calc(var(--space-4) + var(--header-height) + var(--space-3));
   --sources-panel-width: var(--panel-width);
-  --sources-panel-min-height: 360px; /* desktop: header, lead text and the Hazards group */
+  --sources-panel-min-height: 360px; /* desktop: header and the Hazards group (lead is visually hidden there) */
   --place-width: var(--detail-width);
   --countries-pop-width: 22rem;
   --skeleton-line: 0.75rem;
