@@ -1420,8 +1420,8 @@
 
   // The sample beside each row is drawn from the same tokens and shapes as the map.
   function sampleHtml(r, type) {
-    var s = num("--map-symbol-size", 28), w = num("--map-symbol-stroke", 2);
-    var o = '<svg class="style-sample" viewBox="0 0 ' + s + " " + s + '" aria-hidden="true">';
+    var s = num("--map-symbol-size"), w = num("--map-symbol-stroke");
+    var o ='<svg class="style-sample" viewBox="0 0 ' + s + " " + s + '" aria-hidden="true">';
     if (r.group === "people" || r.id === "cap") {
       var cls = r.group === "people" ? "people-sample" : "area-sample-shade";
       return o + '<rect x="' + w + '" y="' + w + '" width="' + (s - 2 * w) + '" height="' + (s - 2 * w) +
@@ -1654,9 +1654,6 @@
   function imageName(type, sev, htype) { return "hz-" + SHAPE[type] + "-" + sev + "-" + htype; }
 
   var ICON_BOX = 24;        // viewBox of every icon in the sprite
-  var ICON_SHARE = 0.5;     // part of the symbol the hazard icon fills
-  var RASTER_SCALE = 2;     // symbol images are drawn at 2x (pixelRatio 2)
-  var MODEL_INSET = 1;      // extra gap so the model square's corners stay inside the box
 
   // One shape per source type, from the tokens: circle official, diamond automatic,
   // rounded square model; solid, dashed or dotted line as --map-dash-<type> says.
@@ -1672,14 +1669,14 @@
         '" transform="rotate(45 ' + c + " " + c + ')"' + paint + "/>";
     }
     if (type === "model") {
-      var o = w + MODEL_INSET;
+      var o = w + num("--map-symbol-inset");
       return '<rect x="' + o + '" y="' + o + '" width="' + (s - 2 * o) + '" height="' + (s - 2 * o) + '" rx="' + 2 * w + '"' + paint + "/>";
     }
     return '<circle cx="' + c + '" cy="' + c + '" r="' + r + '"' + paint + "/>";
   }
 
   function symbolSvg(type, sev, htype, doc) {
-    var s = num("--map-symbol-size", 28), w = num("--map-symbol-stroke", 2), c = s / 2;
+    var s = num("--map-symbol-size"), w = num("--map-symbol-stroke"), c = s / 2;
     var shape = shapeSvg(type, s, w, token("--color-surface-1"), token("--sev-" + sev.toLowerCase()));
     var inner = "";
     var sym = doc && doc.querySelector('[id="i-' + HZ_ICON[htype] + '"]');
@@ -1687,8 +1684,8 @@
       var ser = new XMLSerializer();
       Array.prototype.forEach.call(sym.childNodes, function (n) { if (n.nodeType === 1) inner += ser.serializeToString(n); });
     }
-    var box = s * ICON_SHARE;
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + RASTER_SCALE * s + '" height="' + RASTER_SCALE * s + '" viewBox="0 0 ' + s + " " + s + '">' +
+    var box = s * num("--map-symbol-icon-share"), k = num("--map-symbol-raster");
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + k * s + '" height="' + k * s + '" viewBox="0 0 ' + s + " " + s + '">' +
       shape + '<g transform="translate(' + (c - box / 2) + " " + (c - box / 2) + ") scale(" + box / ICON_BOX + ')" fill="none" stroke="' +
       token("--color-text") + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' + inner + "</g></svg>";
   }
@@ -1714,10 +1711,10 @@
         paint: {
           "fill-color": ["step", ["get", "v"], token("--people-fill-1"), 10000, token("--people-fill-2"),
             100000, token("--people-fill-3"), 1000000, token("--people-fill-4")],
-          "fill-opacity": num("--map-people-fill-opacity", 0.6)
+          "fill-opacity": num("--map-people-fill-opacity")
         } }, underAlerts);
       map.addLayer({ id: "people-" + g + "-line", type: "line", source: "people-" + g, layout: { visibility: "none" },
-        paint: { "line-color": token("--color-border"), "line-width": num("--map-people-line", 0.5) } }, underAlerts);
+        paint: { "line-color": token("--color-border"), "line-width": num("--map-people-line") } }, underAlerts);
     });
     SIGNAL_SOURCES.forEach(function (id) {
       map.addSource("src-" + id, { type: "geojson", data: EMPTY, attribution: rowOf(id).credit });
@@ -1726,12 +1723,12 @@
         layout: { "line-join": "round" },
         paint: {
           "line-color": sevColour("sev"),
-          "line-width": ["match", ["get", "sev"], "Extreme", num("--map-line-extreme", 3), num("--map-line-severe", 2.5)]
+          "line-width": ["match", ["get", "sev"], "Extreme", num("--map-line-extreme"), num("--map-line-severe")]
         } }, labels);
     });
     hazardImages().then(function (imgs) {
       if (!map.getSource("src-gdacs")) return;
-      Object.keys(imgs).forEach(function (k) { if (!map.hasImage(k)) map.addImage(k, imgs[k], { pixelRatio: 2 }); });
+      Object.keys(imgs).forEach(function (k) { if (!map.hasImage(k)) map.addImage(k, imgs[k], { pixelRatio: num("--map-symbol-raster") }); });
       SIGNAL_SOURCES.forEach(function (id) {
         if (map.getLayer("src-" + id + "-symbol")) return;
         map.addLayer({ id: "src-" + id + "-symbol", type: "symbol", source: "src-" + id,

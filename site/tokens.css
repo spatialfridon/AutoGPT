@@ -102,6 +102,10 @@
   --map-dash-model: 0.1 2;          /* dotted line (round caps): model or forecast */
   --map-symbol-size: 28;            /* px hazard symbol: circle official, diamond automatic, square model */
   --map-symbol-stroke: 2;           /* px symbol outline; the dash follows the source type */
+  --map-symbol-icon-share: 0.5;     /* part of the symbol the hazard icon fills */
+  --map-symbol-inset: 1;            /* px extra gap so the model square's corners stay inside */
+  --map-symbol-raster: 2;           /* pixel ratio the symbol images are drawn at */
+  --legend-height: 0px;             /* app.js sets the measured legend card height */
   --tag-border-official: solid;     /* type label border echoes the map line */
   --tag-border-automatic: dashed;
   --tag-border-model: dotted;

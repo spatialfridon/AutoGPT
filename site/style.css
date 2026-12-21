@@ -1142,7 +1142,6 @@ dialog::backdrop { background: var(--color-overlay); }
 
 /* Sources panel on the current screen (AGPT-51): it sits under the filter bar and
    ends above the legend card (--legend-height is measured by app.js). */
-:root { --legend-height: 0px; } /* app.js sets the measured height inline */
 .sources-panel, .sources-open-btn { --sources-top: var(--filters-panel-top); }
 @media (min-width: 768px) {
   .sources-panel {
@@ -1242,6 +1241,5 @@ dialog::backdrop { background: var(--color-overlay); }
   .sources-about { display: inline-flex; }
   /* Phone bar: Filters, Sources, and the bell as an icon button (its name stays for screen readers). */
   .phone-bar .btn-bell { flex: none; width: var(--touch-target); padding: 0; }
-  .phone-bar .btn-bell .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .countries-pop { width: 100%; }
 }
