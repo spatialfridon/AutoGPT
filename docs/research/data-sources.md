@@ -27,6 +27,7 @@ Rules that apply to every row:
 | [GDACS](https://www.gdacs.org/About/termofuse.aspx) | Automatic alerts (Phase 2) | Disclaimer only: provided "as is", automatic notifications not reviewed by experts, not a substitute for official alerts, no liability. No restriction on reuse is stated; GDACS is run by the European Commission JRC with UN OCHA and UNOSAT. We show it as "Automatic, not reviewed by experts", credit GDACS and link each event to its GDACS page. Terms re-read 20 Dec 2026: unchanged (also: "should not be used for any decision making without alternate sources of information"). | None | **Use**, with GDACS disclaimer wording. Read from the GDACS RSS feed (`www.gdacs.org/xml/rss.xml`, machine-readable `gdacs:` fields): one request per build, because the JSON event list returns at most 100 events per call. Test run 20 Dec 2026: 267 current or last-24-hour events (247 wildfires, 10 floods, 9 earthquakes, 1 drought), 97% placed on a region by point location. |
 | [USGS Earthquake Hazards Program](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits) | Earthquakes M4.5+ of the last 7 days (Sprint 4, AGPT-90) | US Government public domain: USGS-authored data may be reused without permission. USGS asks to be credited ("U.S. Geological Survey") and its data comes with no warranty. We credit "USGS Earthquake Hazards Program" and link each event to its USGS event page. Read 21 Dec 2026. | None | **Use**. Main build (`cap_alerts.fetch`) makes one request per build to the GeoJSON summary feed `earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson` and writes `data/earthquakes.json` (`cap_alerts/usgs.py`). Each record carries signal_type "automatic" and the feed's generated time as data date. It is placed on a region by its point; offshore events have no region. A GDACS earthquake within 30 minutes and 100 km gets `same_event` ids pointing both ways; the records are not merged and each source counts only its own. GDACS covers 24 hours and USGS 7 days, so most USGS events have no GDACS match. |
 | [NASA EONET](https://eonet.gsfc.nasa.gov/docs/v3) | Open severe storms and volcanoes (Sprint 4, AGPT-91) | Open API, no key. NASA content is generally not copyrighted and may be reused; NASA asks to be credited and that its name or logo not imply endorsement. EONET notes that it is not an official source for precise spatial or temporal data: it collects events from upstream sources (for example JTWC, NHC, Smithsonian GVP) and links back to them. We show it as unofficial (signal_type "unofficial"), credit "NASA EONET" and keep the upstream source links of every event. Recorded 21 Dec 2026 from the ticket; the EONET docs page could not be opened from the build environment, so the wording should be re-read there. | None | **Use**, as unofficial. Main build (`cap_alerts.fetch`) makes one request per build to `eonet.gsfc.nasa.gov/api/v3/events/geojson?status=open&category=severeStorms,volcanoes` and writes `data/eonet.json` (`cap_alerts/eonet.py`). Wildfires are skipped on purpose. One record per event at its latest geometry (date and point); the data date is that geometry date. Placed on a region by point; storms over sea have no region. A GDACS tropical cyclone or volcano with the same name, or within 300 km and 2 days, gets `same_event` ids pointing both ways; the records are not merged. |
+| [Copernicus GFM](https://stac.eodc.eu/api/v1/collections/GFM) (CEMS Global Flood Monitoring) | Observed flood extent from Sentinel-1, as flooded km² per region (Sprint 4, AGPT-94, feasibility only) | Copernicus Emergency Management Service data: free and open, attribution required. Exact wording still to be copied from the collection's licence link; see [GFM feasibility](#copernicus-gfm-feasibility-agpt-94). | None for the public EODC STAC catalogue. The GFM portal and REST API (`portal.gfm.eodc.eu`) need an account with a password and are **not used**. | **Not decided yet**: measurement not run, see below |
 | [FEWS NET Data Warehouse](https://help.fews.net/fdp/data-and-information-use-and-attribution-policy) | Food security outlook CS / ML1 / ML2 (Phase 5) | Use requires attribution as given in each dataset's metadata and a link to FEWS NET; no implied endorsement; some series carry third-party restrictions. Each series' usage policy must be read before use (story AGPT-66). | Public data needs none | **Use**, per-series check in Phase 5 |
 | [IDMC](https://www.internal-displacement.org/terms-of-use/) | Displacement (Phase 5) | Content may be reproduced, adapted and publicly shown with attribution to IDMC and a note of changes, in line with CC BY 3.0 IGO. No IDMC logo, no implied endorsement. Terms re-read 20 Dec 2026: unchanged. [HDX Signals](https://docs.humdata.org/about/hdx-signals/datasets/internal-displacements) was checked first: it publishes per-country alerts (30-day sums) built from IDMC data, not events with a location, so it can't place displacement on regions. We use IDMC's own per-country "Internal Displacements Updates (IDU)" datasets on HDX instead (CC BY-IGO, no key). | None | **Use**. Weekly job (`people-data`): one HDX search, then one CSV per country (119), 5 s apart, because HDX answers 429 to faster downloads. Only IDMC's recommended figure per displacement, last 180 days; label "preliminary estimate". |
 | [ReliefWeb API](https://apidoc.reliefweb.int/) | Ongoing disasters, epidemics, GLIDE numbers (Phase 5) | API needs a pre-approved `appname`. The [ReliefWeb Terms & Conditions](https://reliefweb.int/terms-conditions) grant only personal, non-commercial use, with no right to redistribute or create derivative works. | Appname request form, reviewed by email | **Not used** (owner's decision, 20 Dec 2026). No ReliefWeb data is fetched; GLIDE records only link out to the ReliefWeb disaster page by GLIDE number. |
@@ -43,6 +44,96 @@ Rules that apply to every row:
   allow redistribution (see [cap-landscape.md](cap-landscape.md)). The WMO
   Register of Alerting Authorities is used only to look for missing official
   feeds (story AGPT-49).
+
+## Copernicus GFM feasibility (AGPT-94)
+
+Question: can a scheduled GitHub job, with no server and no account, turn one
+day of GFM observed flood extent into a small flooded-km²-per-region summary in
+about 20 minutes?
+
+### Access and terms
+
+Recorded 21 Dec 2026 from the ticket. The build environment could not open
+`stac.eodc.eu` or the EODC docs, so none of this was re-read at the source.
+
+- **Catalogue**: public EODC STAC API `https://stac.eodc.eu/api/v1`, collection
+  `GFM` ([tutorial](https://docs.eodc.eu/tutorials/download_gfm_python.html)).
+  Search needs no login.
+- **Product**: one STAC item per Sentinel-1 scene and 300 km Equi7Grid tile.
+  The asset used is `ensemble_flood_extent`, a 20 m GeoTIFF (1 = flood,
+  0 = no flood, 255 = no data). GFM offers no vector product and no per-region
+  summary, so we would have to compute km² per region ourselves.
+- **Not used**: the GFM portal and REST API (`portal.gfm.eodc.eu`). They need a
+  registered account with a password, which the sprint rule does not allow.
+- **Licence**: Copernicus Emergency Management Service, free and open with
+  attribution. The exact wording (licence link of the STAC collection and the
+  CEMS attribution line) is **still to be copied in** when the measurement runs.
+- **Rate limits**: none documented that we know of. The measurement script
+  records any `RateLimit` or `Retry-After` headers it receives.
+- **Still to check**: whether the asset files can be downloaded without a
+  login. The script stops an item with "asset needs a login" on HTTP 401 or 403.
+
+### Measurement
+
+Script: [`scripts/gfm-measure.py`](../../scripts/gfm-measure.py). It is not
+production code. It needs `pip install "rasterio>=1.4" requests` and network
+access. It searches one UTC day and keeps only the items over regions with people
+data (`--people` is the folder of the `people-data` artifact; without it, every
+region with a P-code is used). Each tile is read with HTTP range requests
+through an overview (default factor 8, about 160 m pixels), and only the windows
+over those regions are read. Flooded and observed pixels inside each region
+polygon are counted. The script prints item counts, bytes read against
+whole-tile bytes, request count, overview levels, runtime and the size of the
+summary JSON.
+
+```
+python scripts/gfm-measure.py --date 2026-12-20 --people <people-data folder> --out gfm-report.json
+```
+
+**Result: not measured yet.** The developer agent's environment has no
+outside network access, so it could not run the script. Nothing below has been
+measured, and no figures are filled in. Someone with network access (a
+`workflow_dispatch` run on a GitHub runner, or a local run) must run the script
+once and paste these figures here:
+
+| Figure | Value |
+| --- | --- |
+| Day measured | not run |
+| Items found that day / items over people regions | not run |
+| Overview levels in the GeoTIFFs | not run |
+| Bytes read (range reads) / whole-tile bytes | not run |
+| HTTP requests | not run |
+| Runtime on a GitHub runner | not run |
+| Regions observed / regions with flooding / summary JSON size | not run |
+
+### Decision
+
+**Not decided yet: the measurement has not been run.** The decision will follow
+these rules, taken from the ticket:
+
+- **Account**: feasible only if both search and asset download work without a
+  login. A 401 or 403 on the assets means **not feasible**, because the account
+  route is parked.
+- **Data volume**: feasible only if range reads through overviews work (the
+  GeoTIFFs have overviews and the server answers `Range` with 206). If whole
+  tiles must be downloaded, one day is many GB of 20 m rasters, which is
+  **not feasible**.
+- **Runtime**: feasible only if one day runs in about 20 minutes or less on a
+  GitHub runner.
+
+If all three hold, the follow-up build is:
+
+- A scheduled GitHub Actions job (daily, like `people-data`) runs a module in
+  `cap_alerts/` for the previous UTC day. It keeps only the newest item per tile
+  and writes one small JSON, `gfm.json`: for each region with flooding, the
+  flooded km², the observed km², the scene date, and the item ids with links to
+  their STAC items.
+- The page build copies the newest `gfm.json` into the site, the same way
+  `get-people-data.sh` does, and `status.json` gets a `gfm` block: ok or error,
+  data date, items read, regions with flooding.
+- Every record has signal_type "automatic" (satellite-derived, not reviewed),
+  credits Copernicus CEMS with the exact licence wording, and gives the
+  Equi7Grid area as approximate.
 
 ## Attribution lines shown on the site
 
