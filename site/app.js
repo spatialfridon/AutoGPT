@@ -204,9 +204,10 @@
     return g.getImageData(0, 0, size, size);
   }
 
-  function chipImage(pin) {
+  function chipImage(pin, dashed) {
     // Neutral count chip: never coloured, colour means severity only. The pin variant
-    // (Lucide map-pin before the number) marks "somewhere in this country".
+    // (Lucide map-pin before the number) marks "somewhere in this country"; the dashed
+    // variant counts automatic signals, with the dash of the "Automatic" line.
     var r = num("--map-chip-radius", 12), b = num("--map-chip-border", 1), w = b * 2;
     var extra = pin ? r : 0;
     var c = document.createElement("canvas");
@@ -222,6 +223,7 @@
     g.fill();
     g.lineWidth = b;
     g.strokeStyle = token("--color-border-strong");
+    if (dashed) g.setLineDash(dashOf("automatic").map(function (d) { return d * b; }));
     g.stroke();
     if (pin) pinGlyph(g, w + r * 0.8, r + w, r);
     return g.getImageData(0, 0, c.width, c.height);
@@ -256,6 +258,7 @@
     });
     if (!map.hasImage("count-chip")) map.addImage("count-chip", chipImage(false), { pixelRatio: 2 });
     if (!map.hasImage("count-chip-pin")) map.addImage("count-chip-pin", chipImage(true), { pixelRatio: 2 });
+    if (!map.hasImage("count-chip-signal")) map.addImage("count-chip-signal", chipImage(false, true), { pixelRatio: 2 });
     map.addSource("countries", { type: "geojson", data: EMPTY, promoteId: "cc" });
     map.addSource("regions", { type: "geojson", data: EMPTY, promoteId: "rid" });
     map.addSource("outlines", { type: "geojson", data: EMPTY, promoteId: "oid" });
@@ -1644,6 +1647,13 @@
   };
   var HZ_ORDER = ["flood", "storm", "fire", "earthquake", "heat", "cold", "volcano", "other"];
 
+  // Hazard sources available in this update, so the cards count the same way as the sources panel.
+  function availableHazardSources() {
+    return HAZARD_SOURCE_IDS.filter(function (id) {
+      return state.sourcesReady && state.sourceInfo[id].available;
+    });
+  }
+
   function tickedHazardSources() {
     return HAZARD_SOURCE_IDS.filter(function (id) {
       return state.sourcesReady && state.sourceInfo[id].available && state.sources[id];
@@ -1759,15 +1769,19 @@
     var c = cardCounts(state.group, ticked);
     var card = el("main-card");
     var noData = c.countriesWithData === 0;
-    card.classList.toggle("is-nodata", noData);
-    card.classList.toggle("is-zero", !noData && c.total === 0);
+    var noTicks = !noData && !ticked.length;
+    var nHz = availableHazardSources().length;
+    // No figure when nothing is ticked or there is no data: a bare 0 would read as "nobody".
+    card.classList.toggle("is-nodata", noData || noTicks);
+    card.classList.toggle("is-zero", !noData && !noTicks && c.total === 0);
+    el("main-num").hidden = noTicks;
     el("main-tick-all").hidden = ticked.length > 0;
     var noun = GROUP_TEXT[state.group];
     if (noData) {
       el("main-num").textContent = "no data";
       el("main-line").textContent = "There are no " + noun + " figures in this update, so we cannot count. This is not zero.";
-    } else if (!ticked.length) {
-      el("main-num").textContent = "0";
+    } else if (noTicks) {
+      el("main-num").textContent = "";
       el("main-line").textContent = "No hazard source is ticked";
     } else if (!c.total) {
       el("main-num").textContent = "0";
@@ -1778,14 +1792,16 @@
     }
     el("main-sub").textContent = (noData ? "" : "of " + figureText(c.groupTotal) + " " + noun + " in " +
       plural(c.countriesWithData, "country", "countries") + " with data · ") +
-      "based on " + ticked.length + " of " + HAZARD_SOURCE_IDS.length + " hazard sources";
+      "based on " + ticked.length + " of " + nHz + " hazard sources";
     var info = state.sourceInfo[state.group];
     el("main-source").innerHTML = "<span>Source: " + esc(GROUP_SOURCE[state.group]) + "</span>" +
       (info && info.date ? "<span>Updated " + esc(shortDate(info.date)) + "</span>" : "");
     renderHazardCards(c, noData);
     renderCountries(c, noData);
-    el("cards-summary-text").innerHTML = "<strong>" + esc(noData ? "no data" : figureText(c.total)) + "</strong> " +
-      esc(noun) + " · " + ticked.length + " of " + HAZARD_SOURCE_IDS.length + " sources";
+    el("cards-summary-text").innerHTML = noTicks
+      ? "<strong>No hazard source ticked</strong> · 0 of " + nHz + " sources"
+      : "<strong>" + esc(noData ? "no data" : figureText(c.total)) + "</strong> " +
+        esc(noun) + " · " + ticked.length + " of " + nHz + " sources";
     measureCards();
   }
 
@@ -2447,7 +2463,9 @@
       if (!map.getLayer("src-chips")) {
         map.addLayer({ id: "src-chips", type: "symbol", source: "src-chips", maxzoom: Z,
           layout: {
-            "icon-image": "count-chip", "text-field": ["to-string", ["get", "count"]],
+            // Dashed chip beside the CAP chip at the same country centre, so both show.
+            "icon-image": "count-chip-signal", "text-field": ["to-string", ["get", "count"]],
+            "icon-offset": signalChipOffset(true), "text-offset": signalChipOffset(false),
             "text-font": ["Noto Sans Bold"], "text-size": num("--map-chip-text-size", 12),
             "icon-allow-overlap": false, "text-allow-overlap": false
           },
@@ -2536,7 +2554,11 @@
         // The region that holds the point gets the outline: it is the region the count uses.
         // EONET events get no region outline (owner decision).
         if (id !== "eonet" && p.rid && state.admin1[p.rid]) regions[p.rid] = worse(regions[p.rid], p.sev);
-        if (p.rid && state.admin1[p.rid]) p.cc = state.admin1[p.rid].properties.cc;
+        // cc only when that country has a centre for its chip; otherwise the symbol
+        // stays drawn at every zoom instead of vanishing behind a chip that never shows.
+        var cc = p.rid && state.admin1[p.rid] ? state.admin1[p.rid].properties.cc : "";
+        if (cc && state.admin0[cc] && state.admin0[cc].properties.centre) p.cc = cc;
+        else delete p.cc;
         return f;
       });
       var areas = Object.keys(regions).map(function (rid) {
@@ -2561,6 +2583,13 @@
       map.getSource("people-" + g).setData(fc(feats));
     });
     applySourceLayers();
+  }
+
+  // --map-signal-chip-offset is in ems of the chip text (lower right of the country
+  // centre). text-offset takes ems; icon-offset takes px, so it is scaled by the text size.
+  function signalChipOffset(icon) {
+    var em = num("--map-signal-chip-offset", 1.6) * (icon ? num("--map-chip-text-size", 12) : 1);
+    return [em, em];
   }
 
   // One chip per country with the number of ticked, shown signal symbols in it.
