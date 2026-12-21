@@ -194,12 +194,6 @@ each one. Names are the CSS classes the code uses.
 - A striped country gets the `count-chip-pin` chip: the Lucide map-pin glyph
   before the count, so "somewhere in this country" reads differently from a
   matched region's plain `count-chip`, even with one alert.
-- Below `--map-zoom-regions`, ticked automatic signal sources in one country
-  show as one `count-chip-signal`: same size, fill, text and
-  `--map-chip-text-size` as `count-chip`, but with a dashed border
-  (`--map-dash-automatic`, in `--color-border-strong`), the same dash as the
-  "Automatic" type label. It sits `--map-signal-chip-offset` (1.6 em) to the
-  lower right of the country centre, so it never hides the CAP chip there.
 - Long CAP area text: the place title is shortened to "First part and N more,
   Country" and clamped to 2 lines (`.place-title-long`, over 60 characters,
   `--text-lg`); the full text is shown once in the alert as a
