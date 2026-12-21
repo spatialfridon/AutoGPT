@@ -144,6 +144,34 @@
     });
   }
 
+  // The basemap hides claimed borders only at low zoom; hide them at every zoom,
+  // so it never draws a border our own boundary files do not have.
+  function hideClaimedBorders() {
+    map.getStyle().layers.forEach(function (layer) {
+      if (layer["source-layer"] !== "boundary" || !/^boundary_country/.test(layer.id)) return;
+      var f = map.getFilter(layer.id);
+      map.setFilter(layer.id, ["all", f || true, ["!", ["has", "claimed_by"]]]);
+    });
+  }
+
+  // Ukraine's border, Crimea included: a thick line split lengthwise, blue on
+  // the outside and yellow on the inside (outer rings run counter-clockwise).
+  function ukraineBorderData() {
+    var ua = state.admin0 && state.admin0.UA;
+    return ua ? { type: "FeatureCollection", features: [{ type: "Feature", geometry: ua.geometry, properties: {} }] } : EMPTY;
+  }
+
+  function addUkraineBorder(before) {
+    var half = num("--map-line-ua-half", 2.5);
+    map.addSource("ua-border", { type: "geojson", data: ukraineBorderData() });
+    [["ua-border-blue", "--map-ua-blue", half / 2], ["ua-border-yellow", "--map-ua-yellow", -half / 2]].forEach(function (l) {
+      map.addLayer({
+        id: l[0], type: "line", source: "ua-border", layout: { "line-join": "round" },
+        paint: { "line-color": token(l[1]), "line-width": half, "line-offset": l[2] }
+      }, before);
+    });
+  }
+
   function englishLabels() {
     // Place labels in English where OpenStreetMap has an English name, else Latin script.
     var field = ["coalesce", ["get", "name:en"], ["get", "name_en"], ["get", "name:latin"], ["get", "name"]];
@@ -296,6 +324,7 @@
         paint: { "line-color": token("--color-text"), "line-width": num("--map-line-place-selected", 3) } }
     ].forEach(function (l) { map.addLayer(l, before); });
     addPlaceFocusLayers();
+    addUkraineBorder(before);
     // Counts sit above the basemap labels; they hide each other instead of overlapping.
     map.addLayer({
       id: "count-chips", type: "symbol", source: "counts",
@@ -345,6 +374,7 @@
       f.properties.centre = best ? [(best[0] + best[2]) / 2, (best[1] + best[3]) / 2] : null;
       state.admin0[f.properties.cc] = f;
     });
+    if (map && map.getSource && map.getSource("ua-border")) map.getSource("ua-border").setData(ukraineBorderData());
   }
 
   function worse(a, b) { return a && sevRank(a) <= sevRank(b) ? a : b; }
@@ -855,7 +885,7 @@
       }
     });
     map.on("style.load", function () {
-      if (!fellBack) { englishLabels(); waterColour(); }
+      if (!fellBack) { englishLabels(); waterColour(); hideClaimedBorders(); }
       addAlertLayers();
       addSourceLayers();
     });
