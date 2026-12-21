@@ -62,6 +62,7 @@
    * blur or gradients, because the data is not that precise.
    */
   --map-fit-gap: 40;                /* px around a fitted area */
+  --map-fit-gap-phone: 8;           /* px around a fitted area on phone */
   --map-fit-top: 200;               /* px: header and filter cards */
   --map-fit-bottom: 160;            /* px: trust line and credits */
   --map-fit-search: 60;             /* px around a searched place */
