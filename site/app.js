@@ -2486,7 +2486,13 @@
   // Once both the figures and the alert file (with the boundaries) are in: CAP's
   // availability, the region outlines of the other hazards and a shared view.
   function sourcesAfterAlerts() {
-    if (!state.sourcesReady || !state.ready) return;
+    if (!state.ready) return;
+    if (!state.sourcesReady) {
+      // The figures failed before the alerts came in: a shared link still opens its
+      // place and map view (the figures' own parts wait for "Try again").
+      if (!state.sourcesLoading) applyShareView();
+      return;
+    }
     var capWas = offered("cap");
     state.sourceInfo = sourceInfo(state.situation);
     if (!capWas && state.sourceInfo.cap.available) capTick();
