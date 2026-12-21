@@ -192,6 +192,7 @@
   --hazard-card-min-height: 6.5rem;
   --cards-top: calc(var(--space-4) + var(--header-height) + var(--space-3));
   --sources-panel-width: var(--panel-width);
+  --sources-panel-min-height: 360px; /* desktop: header, lead text and the Hazards group */
   --place-width: var(--detail-width);
   --countries-pop-width: 22rem;
   --skeleton-line: 0.75rem;

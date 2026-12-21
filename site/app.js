@@ -1542,21 +1542,27 @@
     if (less) { less.disabled = !state.sourcesReady; less.checked = state.sourcesReady && state.lessSevere; }
     var hz = 0;
     ["hazard", "people"].forEach(function (g) {
-      var rows = SOURCE_ROWS.filter(function (r) { return r.group === g; });
+      // Count against the sources available now, so a first visit reads k of k.
+      var rows = SOURCE_ROWS.filter(function (r) {
+        return r.group === g && state.sourcesReady && state.sourceInfo[r.id].available;
+      });
       var k = rows.filter(function (r) { return state.sourcesReady && state.sources[r.id]; }).length;
       if (g === "hazard") hz = k;
       var c = el("sources-groups").querySelector('[data-count="' + g + '"]');
       if (c) c.textContent = state.sourcesReady ? k + " of " + rows.length + " ticked" : "";
     });
-    var nHz = SOURCE_ROWS.filter(function (r) { return r.group === "hazard"; }).length;
+    var nHz = SOURCE_ROWS.filter(function (r) {
+      return r.group === "hazard" && state.sourcesReady && state.sourceInfo[r.id].available;
+    }).length;
     el("sources-all").disabled = !state.sourcesReady || all;
     el("sources-phone-count").textContent = state.sourcesReady ? hz + "/" + nHz : "–";
-    el("sources-phone-label").textContent = state.sourcesReady ? " · " + hz + " of " + nHz + " hazard sources ticked" : "";
+    el("sources-phone-label").textContent = state.sourcesReady ? " · " + hz + " of " + nHz + " available hazard sources ticked" : "";
   }
 
   function openSources() {
     if (isPhone()) { openPanel("sources-panel"); return; }
     el("sources-panel").hidden = false;
+    setLegend(false);
     el("sources-open").hidden = true;
     document.querySelectorAll('[aria-controls="sources-panel"]').forEach(function (b) {
       if (b.hasAttribute("aria-expanded")) b.setAttribute("aria-expanded", "true");
@@ -1580,7 +1586,9 @@
       if (el("sources-panel").hidden) openSources(); else closePanel("sources-panel");
     });
     // Desktop: open on first load. Phone: closed, opened from the bottom bar.
-    if (!isPhone()) el("sources-panel").hidden = false;
+    // The sources panel is the legend (spec): while it is open the old legend card
+    // starts minimized; the user can still open it.
+    if (!isPhone()) { el("sources-panel").hidden = false; setLegend(false); }
     watchLegend();
   }
 
@@ -1705,6 +1713,7 @@
       visible("src-" + id + "-line", isTicked(id));
       visible("src-" + id + "-symbol", isTicked(id));
     });
+    drawSignalChips();
     // People: the group picked in the main card is filled, if its source is ticked.
     PEOPLE.forEach(function (g) {
       var on = state.sourcesReady && isTicked(g) && state.group === g;
@@ -1814,6 +1823,7 @@
         paint: { "line-color": token("--color-border"), "line-width": num("--map-people-line") } }, underAlerts);
     });
     styleCapLayers();
+    map.addSource("src-chips", { type: "geojson", data: EMPTY });
     SIGNAL_SOURCES.forEach(function (id) {
       map.addSource("src-" + id, { type: "geojson", data: EMPTY, attribution: rowOf(id).credit });
       map.addSource("src-" + id + "-areas", { type: "geojson", data: EMPTY });
@@ -1825,14 +1835,35 @@
       if (!map.getSource("src-gdacs")) return;
       Object.keys(imgs).forEach(function (k) { if (!map.hasImage(k)) map.addImage(k, imgs[k], { pixelRatio: num("--map-symbol-raster") }); });
       addCapSymbolLayer();
+      var Z = num("--map-zoom-regions", 3.5);
       SIGNAL_SOURCES.forEach(function (id) {
         if (map.getLayer("src-" + id + "-symbol")) return;
+        // Zoomed out, symbols in a country show as that country's chip (src-chips);
+        // a symbol outside every region (at sea) is always drawn.
         map.addLayer({ id: "src-" + id + "-symbol", type: "symbol", source: "src-" + id,
+          filter: ["any", [">=", ["zoom"], Z], ["!", ["has", "cc"]]],
           layout: {
             "icon-image": ["get", "img"], "icon-allow-overlap": true, "icon-ignore-placement": true,
             "symbol-sort-key": ["match", ["get", "sev"], "Extreme", 2, "Severe", 1, 0]
           } });
       });
+      if (!map.getLayer("src-chips")) {
+        map.addLayer({ id: "src-chips", type: "symbol", source: "src-chips", maxzoom: Z,
+          layout: {
+            "icon-image": "count-chip", "text-field": ["to-string", ["get", "count"]],
+            "text-font": ["Noto Sans Bold"], "text-size": num("--map-chip-text-size", 12),
+            "icon-allow-overlap": false, "text-allow-overlap": false
+          },
+          paint: { "text-color": token("--color-text") } });
+        map.on("click", "src-chips", function (e) {
+          var f = state.admin0[e.features[0].properties.cc];
+          if (!f) return;
+          var b = bbox(f.geometry);
+          map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: px("--map-fit-list"), maxZoom: Z + 1 });
+        });
+        map.on("mouseenter", "src-chips", function () { map.getCanvas().style.cursor = "pointer"; });
+        map.on("mouseleave", "src-chips", function () { map.getCanvas().style.cursor = ""; });
+      }
       applySourceLayers();
     });
     drawSources();
@@ -1907,6 +1938,7 @@
         // The region that holds the point gets the outline: it is the region the count uses.
         // EONET events get no region outline (owner decision).
         if (id !== "eonet" && p.rid && state.admin1[p.rid]) regions[p.rid] = worse(regions[p.rid], p.sev);
+        if (p.rid && state.admin1[p.rid]) p.cc = state.admin1[p.rid].properties.cc;
         return f;
       });
       var areas = Object.keys(regions).map(function (rid) {
@@ -1931,6 +1963,27 @@
       map.getSource("people-" + g).setData(fc(feats));
     });
     applySourceLayers();
+  }
+
+  // One chip per country with the number of ticked, shown signal symbols in it.
+  function drawSignalChips() {
+    if (!map || !map.getSource || !map.getSource("src-chips")) return;
+    var per = {};
+    SIGNAL_SOURCES.forEach(function (id) {
+      if (!isTicked(id)) return;
+      (state.signals[id] || []).forEach(function (f) {
+        var p = f.properties;
+        if (!p.cc || (!state.lessSevere && p.sev === "Muted")) return;
+        per[p.cc] = (per[p.cc] || 0) + 1;
+      });
+    });
+    var feats = Object.keys(per).filter(function (cc) {
+      return state.admin0[cc] && state.admin0[cc].properties.centre;
+    }).map(function (cc) {
+      return { type: "Feature", geometry: { type: "Point", coordinates: state.admin0[cc].properties.centre },
+        properties: { cc: cc, count: per[cc] } };
+    });
+    map.getSource("src-chips").setData(fc(feats));
   }
 
   function wireSignalLayers(fine) {

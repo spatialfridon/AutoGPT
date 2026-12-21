@@ -1146,8 +1146,13 @@ dialog::backdrop { background: var(--color-overlay); }
 @media (min-width: 768px) {
   .sources-panel {
     max-height: calc(100% - var(--sources-top) - var(--controls-bottom) - var(--legend-height) - var(--space-4));
+    /* Never shrinks below its header, lead text and the first group. */
+    min-height: min(var(--sources-panel-min-height), calc(100% - var(--sources-top) - var(--controls-bottom)));
   }
 }
+/* Only the body scrolls: the header and "Tick all sources" stay fully visible. */
+.sources-panel .panel-head, .sources-panel .panel-foot { flex-shrink: 0; }
+.sources-panel .panel-body { flex: 1 1 auto; min-height: 0; }
 .sources-open-btn { position: absolute; top: var(--sources-top); left: var(--space-4); z-index: var(--z-map-ui); }
 .sources-about { display: none; }
 .style-sample.muted-sample { opacity: var(--map-muted-opacity); }
