@@ -292,6 +292,7 @@
       { id: "selected-country", type: "line", source: "countries", filter: ["==", ["get", "cc"], ""],
         paint: { "line-color": token("--color-text"), "line-width": num("--map-line-place-selected", 3) } }
     ].forEach(function (l) { map.addLayer(l, before); });
+    addPlaceFocusLayers();
     // Counts sit above the basemap labels; they hide each other instead of overlapping.
     map.addLayer({
       id: "count-chips", type: "symbol", source: "counts",
@@ -618,10 +619,13 @@
     var body = el("detail-body");
     delete el("detail-panel").dataset.signal;
     delete el("detail-panel").dataset.counted;
-    if (sp.alert) {
+    if (sp.view && !sp.alert) {
+      body.innerHTML = placeViewHtml(place.key);
+      el("detail-back").hidden = true;
+    } else if (sp.alert) {
       body.innerHTML = detailHtml(place, sp.alert);
-      el("detail-back").hidden = place.alerts.length < 2;
-      el("detail-back-text").textContent = "All alerts in " + place.name;
+      el("detail-back").hidden = !sp.view && place.alerts.length < 2;
+      el("detail-back-text").textContent = sp.view ? "Back to " + place.name : "All alerts in " + place.name;
     } else {
       body.innerHTML = listHtml(place);
       el("detail-back").hidden = true;
@@ -671,6 +675,7 @@
   }
 
   function highlight() {
+    drawPlaceFocus();
     if (!map || !map.getLayer("selected-region")) return;
     var sp = state.place, place = sp && sp.place;
     map.setFilter("selected-region", ["==", ["get", "rid"], place && place.kind === "region" ? place.key : ""]);
@@ -766,16 +771,21 @@
       var symbols = SIGNAL_SOURCES.map(function (id) { return "src-" + id + "-symbol"; })
         .filter(function (l) { return map.getLayer(l); });
       var sym = symbols.length ? map.queryRenderedFeatures(e.point, { layers: symbols }) : [];
-      if (sym.length) { openSignal(sym[0].properties); return; }
+      if (sym.length) {
+        // A symbol inside a region opens that place; one outside every region opens alone.
+        var sp0 = sym[0].properties;
+        if (sp0.rid && state.admin1[sp0.rid]) openPlaceView(sp0.rid); else openSignal(sp0);
+        return;
+      }
       // The most specific place wins: authority outline, then region, then country.
       var layers = ["outline-fill", "region-fill", "stripe-fill", "country-fill"].filter(function (l) { return map.getLayer(l); });
       var hit = map.queryRenderedFeatures(e.point, { layers: layers });
-      if (!hit.length) return;
+      if (!hit.length) { openPlaceView(regionAt(e.lngLat)); return; }
       var order = function (f) { return layers.indexOf(f.layer.id) * 10 + sevRank(f.properties.severity || f.properties.sev); };
       hit.sort(function (a, b) { return order(a) - order(b); });
       var f = hit[0], id = f.layer.id;
       if (id === "outline-fill") selectPlace(outlinePlace(f.properties.oid));
-      else if (id === "region-fill") selectPlace(regionPlace(f.properties.rid));
+      else if (id === "region-fill") openPlaceView(f.properties.rid);
       else if (id === "stripe-fill") selectPlace(countryPlace(f.properties.cc));
       // World zoom: one click opens the whole country, every alert in it, and zooms to it.
       else selectPlace(countryPlace(f.properties.cc, true));
@@ -925,7 +935,7 @@
     if (state.place && !el("detail-panel").hidden) {
       var keep = state.place.place;
       var fresh = keep.kind === "region" ? regionPlace(keep.key) : keep.kind === "country" ? countryPlace(keep.key, keep.all) : keep;
-      if (!fresh.alerts.length) closePanel("detail-panel", true);
+      if (!fresh.alerts.length && !state.place.view) closePanel("detail-panel", true);
       else {
         state.place.place = fresh;
         if (state.place.alert && fresh.alerts.indexOf(state.place.alert) < 0) state.place.alert = null;
@@ -1270,6 +1280,7 @@
       var reg = e.target.closest("[data-region]");
       var plc = e.target.closest("[data-place]");
       if (plc && state.inView) { selectPlace(state.inView[+plc.dataset.place]); return; }
+      if (e.target.closest("[data-show-hidden]")) { showHiddenSources(); return; }
       if (!state.place) return;
       if (row) {
         state.place.alert = state.place.place.alerts[+row.dataset.index];
@@ -1437,7 +1448,10 @@
     renderCards();
     // An open place or event from a source that is now unticked closes with it.
     var detail = el("detail-panel");
-    if (!on && !detail.hidden && (detail.dataset.signal === id || (id === "cap" && state.place))) {
+    if (state.place && state.place.view && !detail.hidden) {
+      if (state.place.alert && id === "cap" && !on) state.place.alert = null;
+      renderPlace(false);
+    } else if (!on && !detail.hidden && (detail.dataset.signal === id || (id === "cap" && state.place))) {
       closePanel("detail-panel", true);
     }
   }
@@ -1448,6 +1462,7 @@
     applySourceLayers();
     syncSources();
     renderCards();
+    if (state.place && state.place.view && !el("detail-panel").hidden) renderPlace(false);
   }
 
   // Panel ----------------------------------------------------------------------
@@ -1899,6 +1914,178 @@
   // Phone: the figures fold away when the user moves the map or opens a sheet.
   function foldCardsOnPhone() {
     if (isPhone() && el("main-card") && !document.body.classList.contains("cards-collapsed")) setCollapsed(true);
+  }
+
+  // Place view (spec "Place view"): one region only, its people figures from the
+  // ticked people sources and its hazards from the ticked hazard sources.
+  var TYPE_ORDER = { official: 0, automatic: 1, model: 2 };
+  var PEOPLE_LABEL = {
+    in_need: "People in need", ipc3: "Food crisis (IPC Phase 3 or worse)", displaced: "Displaced in the last 180 days"
+  };
+  var NO_FIG = {
+    in_need: "No people in need figure for this region", ipc3: "No IPC figure for this region",
+    displaced: "No displacement figure for this region"
+  };
+
+  // The admin-1 region that holds a point (bounding box first, then the rings).
+  function inRing(x, y, ring) {
+    var inside = false;
+    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      var xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+  function inGeometry(x, y, g) {
+    if (!g) return false;
+    var polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+    return polys.some(function (poly) {
+      if (!inRing(x, y, poly[0])) return false;
+      for (var k = 1; k < poly.length; k++) if (inRing(x, y, poly[k])) return false;
+      return true;
+    });
+  }
+  state.boxes = null;
+  function regionAt(lngLat) {
+    var x = lngLat.lng, y = lngLat.lat;
+    if (!state.boxes) {
+      state.boxes = Object.keys(state.admin1 || {}).map(function (rid) { return [rid, bbox(state.admin1[rid].geometry)]; });
+    }
+    var hit = null;
+    state.boxes.some(function (b) {
+      var bb = b[1];
+      if (x < bb[0] || x > bb[2] || y < bb[1] || y > bb[3]) return false;
+      if (inGeometry(x, y, state.admin1[b[0]].geometry)) { hit = b[0]; return true; }
+      return false;
+    });
+    return hit;
+  }
+
+  function regionSituation(rid) { return ((state.situation && state.situation.regions) || {})[rid] || null; }
+
+  function peopleHtml(rid) {
+    var r = regionSituation(rid) || {};
+    var groups = PEOPLE.filter(function (g) { return state.sourceInfo[g] && state.sourceInfo[g].available && isTicked(g); });
+    if (!groups.length) return '<p class="hidden-note">No people source is ticked.</p>';
+    return '<dl class="people-figs">' + groups.map(function (g) {
+      var fig = (r.people || {})[g];
+      var has = fig && typeof fig.value === "number";
+      var src = has ? [fig.source || rowOf(g).credit, fig.period].filter(Boolean).join(", ") : NO_FIG[g];
+      return "<dt>" + esc(PEOPLE_LABEL[g]) + "</dt>" +
+        "<dd" + (has ? "" : ' class="is-nodata"') + ">" + (has ? esc(figureText(fig.value)) : "no data") + "</dd>" +
+        '<dd class="fig-src">' + esc(src) + "</dd>";
+    }).join("") + "</dl>";
+  }
+
+  // Every hazard item in the region, ticked or not: {source, type, sev, html}.
+  function placeHazards(rid) {
+    var items = [];
+    (regionPlace(rid).alerts || []).forEach(function (f, i) {
+      var p = f.properties, url = safeUrl(p.link);
+      var sev = sevKey(p.severity);
+      items.push({ source: "cap", type: "official", sev: sev, html:
+        '<li class="hazard-item sev-' + esc(sev) + '">' +
+        '<span class="hazard-item-top">' + icon(HZ_ICON[capHazard(p)] || "circle-dot") +
+        '<button class="hazard-item-title link-btn" type="button" data-index="' + i + '">' + esc(p.event || "Alert") + "</button>" +
+        typeTag("official") + "</span>" +
+        '<span class="meta">' + esc(sevText(isCounted(sev) || sev === "Unknown" ? sev : "Muted") + " · issued by " +
+          (p.authority || "the authority") + " (CAP alerts)") + "</span>" +
+        '<span class="meta">From ' + fmtTime(p.onset || p.effective || p.sent) + (p.expires ? " until " + fmtTime(p.expires) : "") + "</span>" +
+        (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + icon("external-link") + "Open the original alert</a>" : "") +
+        "</li>" });
+    });
+    SIGNAL_SOURCES.forEach(function (id) {
+      var row = rowOf(id);
+      (state.signals[id] || []).forEach(function (f) {
+        var p = f.properties;
+        if (p.rid !== rid) return;
+        if (!state.lessSevere && p.sev === "Muted") return;
+        var type = typeOf(id), url = safeUrl(p.url);
+        var linkText = type === "model" ? "Open the forecast at " + row.site : "Open the event at " + row.site;
+        items.push({ source: id, type: type, sev: p.sev, html:
+          '<li class="hazard-item sev-' + esc(p.sev) + '">' +
+          '<span class="hazard-item-top">' + icon(HZ_ICON[p.htype] || "circle-dot") +
+          '<span class="hazard-item-title">' + esc(p.title || HZ_NAME[p.htype] || "Event") + "</span>" + typeTag(type) + "</span>" +
+          '<span class="meta">' + esc(sevText(p.sev) + " · " + row.name) + "</span>" +
+          (p.when ? '<span class="meta">' + esc(p.when) + "</span>" : "") +
+          (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + icon("external-link") + esc(linkText) + "</a>" : "") +
+          "</li>" });
+      });
+    });
+    return items;
+  }
+
+  function placeViewHtml(rid) {
+    var info = state.admin1[rid].properties;
+    var country = (state.names || {})[info.cc] || (regionSituation(rid) || {}).country || info.cc;
+    var all = placeHazards(rid);
+    var shown = all.filter(function (h) { return isTicked(h.source); });
+    var hidden = all.filter(function (h) { return !isTicked(h.source) && state.sourceInfo[h.source] && state.sourceInfo[h.source].available; });
+    shown.sort(function (a, b) {
+      return (TYPE_ORDER[a.type] || 0) - (TYPE_ORDER[b.type] || 0) || sevRank(a.sev) - sevRank(b.sev);
+    });
+    var html = '<p class="place-kicker">' + esc(country) + "</p>" +
+      '<h2 class="place-title">' + esc(info.name) + "</h2>" +
+      '<section class="place-section" aria-labelledby="people-here"><h3 id="people-here">People here</h3>' + peopleHtml(rid) + "</section>" +
+      '<section class="place-section" aria-labelledby="hazards-here"><h3 id="hazards-here">Hazards here (' + shown.length + ")</h3>";
+    if (shown.length) html += '<ul class="hazard-list">' + shown.map(function (h) { return h.html; }).join("") + "</ul>";
+    else html += '<p class="hidden-note">No active severe hazard here from the ticked sources.</p>';
+    if (hidden.length) {
+      html += '<p class="hidden-note">' + esc(hidden.length === 1 ? "1 more from sources you have unticked." :
+        hidden.length + " more from sources you have unticked.") +
+        ' <button class="btn btn-text" type="button" data-show-hidden>Show them</button></p>';
+    }
+    return html + "</section>";
+  }
+
+  function openPlaceView(rid, focus) {
+    if (!rid || !state.admin1[rid]) return;
+    var place = regionPlace(rid);
+    state.lastCountry = place.cc;
+    state.place = { place: place, alert: null, expanded: false, view: true };
+    renderPlace(focus !== false);
+    fitPlace(place);
+  }
+
+  // Tick every available source that has a hazard in the open place.
+  function showHiddenSources() {
+    var sp = state.place;
+    if (!sp || !sp.view) return;
+    placeHazards(sp.place.key).forEach(function (h) {
+      var info = state.sourceInfo[h.source];
+      if (info && info.available) state.sources[h.source] = true;
+    });
+    saveTicks();
+    applySourceLayers();
+    syncSources();
+    renderCards();
+    renderPlace(false);
+  }
+
+  // Dim everything outside the open place and outline it.
+  function drawPlaceFocus() {
+    if (!map || !map.getSource || !map.getSource("place-focus")) return;
+    var sp = state.place, rid = sp && sp.view ? sp.place.key : null;
+    var g = rid && state.admin1[rid] ? state.admin1[rid].geometry : null;
+    if (!g) { map.getSource("place-focus").setData(EMPTY); return; }
+    var polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+    var world = [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]];
+    var holes = polys.map(function (p) { return p[0].slice().reverse(); });
+    // On top of the hazard and people layers, so everything outside the place dims.
+    ["place-dim", "place-line"].forEach(function (l) { if (map.getLayer(l)) map.moveLayer(l); });
+    map.getSource("place-focus").setData(fc([
+      { type: "Feature", geometry: { type: "Polygon", coordinates: [world].concat(holes) }, properties: { part: "dim" } },
+      { type: "Feature", geometry: g, properties: { part: "place" } }
+    ]));
+  }
+
+  function addPlaceFocusLayers() {
+    if (map.getSource("place-focus")) return;
+    map.addSource("place-focus", { type: "geojson", data: EMPTY });
+    map.addLayer({ id: "place-dim", type: "fill", source: "place-focus", filter: ["==", ["get", "part"], "dim"],
+      paint: { "fill-color": token("--color-bg"), "fill-opacity": 1 - num("--map-dim-opacity", 0.3) } });
+    map.addLayer({ id: "place-line", type: "line", source: "place-focus", filter: ["==", ["get", "part"], "place"],
+      paint: { "line-color": token("--color-text"), "line-width": num("--map-line-place-selected", 3) } });
   }
 
   // Data -----------------------------------------------------------------------
@@ -2405,7 +2592,7 @@
     regionPlace: regionPlace, countryPlace: countryPlace, placesInView: placesInView, hover: hover,
     openPanel: openPanel, closePanel: closePanel, showToast: showToast, setLegend: setLegend,
     setSource: setSource, isTicked: isTicked, tickAll: tickAll, openSources: openSources,
-    counts: cardCounts, setGroup: setGroup, setHazardType: setHazardType,
+    counts: cardCounts, setGroup: setGroup, setHazardType: setHazardType, openPlace: openPlaceView,
     get map() { return map; }
   };
   window.capMap = api; // for tests, mock-ups and debugging only
