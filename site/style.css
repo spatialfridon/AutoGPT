@@ -1,5 +1,5 @@
 /*
- * capF map page. Spec: docs/design/capf-map.md. Owned by the designer agent.
+ * Zarzari map page. Spec: docs/design/capf-map.md. Owned by the designer agent.
  * Uses only tokens from tokens.css: no literal colours or sizes here.
  * Phone layout below 768px (media queries cannot read custom properties).
  */

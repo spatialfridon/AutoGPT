@@ -8,6 +8,7 @@
 | Page | `site/` |
 | Build script | `scripts/build-site.sh` (copies `site/`, runs the fetcher into `data/`) |
 | Workflow | `.github/workflows/pages.yml` (and `pages-preview.yml` for previews) |
+| Weekly people data | `.github/workflows/people-data.yml` (artifact `people-data`) |
 | Hosting | GitHub Pages, source "GitHub Actions", environment `github-pages` |
 | Public address | https://spatialfridon.github.io/AutoGPT/ |
 
@@ -27,6 +28,50 @@ The `pages` workflow job `build-site`:
    and feed counts, failed feeds, feeds with unreadable alert files and a
    10-alert QA sample to the run summary;
 4. uploads `_site` as the Pages artifact.
+
+Size of the data files (measured on the live site, 20 Dec 2026): alerts.geojson
+10.4 MB (2,262 alerts), areas.geojson 8.9 MB (7,741 areas). About 5.7 MB of
+areas.geojson is outline geometry that alerts.geojson also holds, merged per
+alert. Accepted for now: GitHub Pages serves both files gzip-compressed, the
+page uses each area's own outline for place selection and the alert's merged
+shape for drawing, and removing either copy changes the map page. Revisit when
+a sprint may change the page, for example by drawing alerts from their areas.
+
+## Weekly people data
+
+The `people-data` workflow runs every Monday at 04:23 UTC (and by hand:
+Actions → people-data → Run workflow). Scheduled runs use the default branch (`master`).
+
+1. `python -m cap_alerts.people --out people`: population, people in need and
+   IPC food security per admin-1 region from HDX HAPI. Needs the repository
+   secret `HAPI_APP_IDENTIFIER`; without it the step fails and no artifact is
+   made, so the site keeps the previous one.
+2. `python -m cap_alerts.idmc --out people/idmc.json`: IDMC displacement events
+   of the last 180 days from HDX, one file per country, 5 s apart, stopped
+   after 25 minutes or 5 failures in a row (it writes what it has).
+3. `python -m cap_alerts.glide --out people/glide.json`: GLIDE disaster
+   numbers of the last 90 days, one request. **Off** until ADRC replies to the
+   owner's written confirmation: the step runs only when the repository
+   variable `GLIDE_ENABLED` is `true` (Settings → Secrets and variables →
+   Actions → Variables). While it is off, `status.json` says "no GLIDE data in
+   this build". `scripts/get-people-data.sh` also deletes a `glide.json` left
+   in an older artifact unless its environment has `GLIDE_ENABLED=true`, so
+   no GLIDE data reaches the site from the next pages build on. The pages
+   workflow does not pass that variable yet, so to switch GLIDE on, also add
+   `GLIDE_ENABLED: ${{ vars.GLIDE_ENABLED }}` to the `env` of the step "Add
+   the newest weekly people data" in `.github/workflows/pages.yml`.
+4. Uploads the `people` folder as the artifact `people-data` (kept 90 days).
+
+Steps 2 and 3 may fail without losing the files of step 1. Every pages build
+runs `scripts/get-people-data.sh _site`, which copies the newest successful
+artifact into `_site/data/people/`; `status.json` then lists `people`, `idmc`
+and `glide` with their record counts, share joined and data date. GDACS is not
+weekly: the pages build reads its feed once per build into
+`_site/data/gdacs.geojson`.
+
+None of these files is shown on the map yet. If a source asks us to stop, delete
+its step and its status entry in one pull request; the next weekly run drops
+its file.
 
 ## Staging (pull requests)
 

@@ -39,3 +39,32 @@ existing source list and parser instead of writing our own.
   no alerts. Alerts that only give area codes (no polygon or circle) are shown
   as a marker at the country's label point until geocode-to-shape resolution
   is added.
+
+## Feed problems and what we do (checked 20 Dec 2026)
+
+The fetcher retries a feed twice (pauses of 2 s and 4 s) on connection errors,
+timeouts, server errors and HTTP 429, with 45 s for a feed and 30 s for one
+CAP message. Broken feeds are repaired (characters XML forbids, bare `&`,
+mismatched tags) and, if needed, rebuilt from their items. Feeds that put whole
+CAP messages inside their entries are read in place. `data/status.json` shows
+per feed how many items were listed, how many were older than the window and
+how many alerts were read.
+
+Priority feeds, measured on the pull request build of 20 Dec 2026 19:55 UTC
+(GitHub-hosted runner):
+
+| Feed | Result | Reason |
+|---|---|---|
+| Brazil, civil protection (br-sedec-pt) | Fixed: 98 alerts read, 0 unreadable (was 93 unreadable) | Entries carry the whole CAP message; the entry id was being fetched as a link and gave 404. |
+| Brazil, INMET (br-inmet-pt) | Working: 83 items, 75 older than 24 h, 5 read | Nothing to fix. |
+| India, NDMA (in-ndma-xx) | Not fixed from GitHub | The feed loads in a normal browser, but the GitHub runner gets no feed items (an XML error at line 11 before). The build now reports this as a failure ("web page instead of a feed") instead of an empty feed. Likely the server answers cloud addresses differently. |
+| Philippines, PAGASA (ph-pagasa-en) | Not fixed from GitHub | Connection times out from the runner on every retry. Likely blocked for addresses outside the country or for cloud providers. |
+| Viet Nam, NCHMF (vn-nchmf-xx) | Not fixed from GitHub | Connection times out from the runner on every retry, same pattern as the Philippines. |
+
+The three feeds that GitHub cannot reach need a fetch from another network.
+That would mean a server or a paid proxy, which the product rules exclude. Re-check
+them when GitHub's runner addresses or the authorities' firewalls change.
+
+Other failing feeds in the same build: ag-ms-en (HTTP 500 from the server),
+br-obsis-pt, ls-lms-en and to-tms-xx (TLS certificate not trusted; we do not
+turn off certificate checks), ws-smd-en (connection timeout).

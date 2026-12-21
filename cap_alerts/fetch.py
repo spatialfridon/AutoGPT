@@ -27,18 +27,29 @@ from urllib.parse import urljoin, urlparse
 
 import feedparser
 import requests
+from lxml import etree
 
-from . import DEFAULT_SOURCE_LIST, USER_AGENT
+from . import DEFAULT_SOURCE_LIST, USER_AGENT, gdacs, glide, idmc
 from .cap import alert_to_feature, iso, parse_cap, parse_time
-from .regions import default_index, summaries
+from .people import status_block as people_status
+from .regions import (
+    boundary_set_by_country,
+    default_index,
+    default_pcodes,
+    match_share_by_country,
+    summaries,
+)
 from .sources import Source, official_sources, parse_source_list
 
 log = logging.getLogger("cap_alerts")
 
 WINDOW = timedelta(hours=24)
-FEED_TIMEOUT = 30
-ALERT_TIMEOUT = 20
+FEED_TIMEOUT = 45
+ALERT_TIMEOUT = 30
+RETRIES = 2  # extra attempts after the first, for network errors and 5xx
+RETRY_BACKOFF = 2.0  # seconds; doubled after every failed attempt
 MAX_ITEMS_PER_FEED = 600
+MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024  # largest feed or CAP message read
 ACCEPT_FEED = (
     "application/atom+xml, application/rss+xml, application/xml;q=0.9, */*;q=0.5"
 )
@@ -57,14 +68,175 @@ def http_getter() -> Getter:
     session.mount("http://", adapter)
 
     def get(url: str, accept: str, timeout: int) -> str:
-        resp = session.get(url, headers={"Accept": accept}, timeout=timeout)
-        resp.raise_for_status()
-        return decode_xml(resp.content)
+        with session.get(
+            url, headers={"Accept": accept}, timeout=timeout, stream=True
+        ) as resp:
+            resp.raise_for_status()
+            return decode_xml(read_capped(resp))
 
-    return get
+    return retrying(get)
+
+
+class TooLarge(ValueError):
+    """A download bigger than MAX_DOWNLOAD_BYTES."""
+
+
+def read_capped(resp, limit: int | None = None) -> bytes:
+    """Read a streamed response body, refusing anything over the size cap.
+
+    Feeds are untrusted and are parsed with huge_tree, so the cap keeps one
+    oversized or endless response from using up the build's memory.
+    """
+    limit = MAX_DOWNLOAD_BYTES if limit is None else limit
+    declared = resp.headers.get("Content-Length", "")
+    if declared.isdigit() and int(declared) > limit:
+        raise TooLarge(f"{declared} bytes is over the {limit} byte limit")
+    chunks, size = [], 0
+    for chunk in resp.iter_content(chunk_size=65536):
+        size += len(chunk)
+        if size > limit:
+            raise TooLarge(f"over the {limit} byte limit")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+# Retried: the connection failed or timed out, or the body broke off midway.
+# Not retried: certificate errors, bad URLs, redirect loops, oversized bodies.
+TRANSIENT_ERRORS = (
+    requests.exceptions.ConnectionError,
+    requests.exceptions.Timeout,
+    requests.exceptions.ChunkedEncodingError,
+    ConnectionError,
+    TimeoutError,
+)
+PERMANENT_ERRORS = (requests.exceptions.SSLError,)
+
+
+def is_transient(exc: Exception) -> bool:
+    """Worth trying again: connection problems, timeouts and server errors."""
+    if isinstance(exc, requests.HTTPError):
+        status = exc.response.status_code if exc.response is not None else 0
+        return status >= 500 or status == 429
+    return isinstance(exc, TRANSIENT_ERRORS) and not isinstance(exc, PERMANENT_ERRORS)
+
+
+def retrying(
+    get: Getter,
+    retries: int = RETRIES,
+    backoff: float = RETRY_BACKOFF,
+    sleep: Callable[[float], None] = time.sleep,
+) -> Getter:
+    """Wrap a getter so transient failures are retried with growing pauses."""
+
+    def wrapped(url: str, accept: str, timeout: int) -> str:
+        delay = backoff
+        for attempt in range(retries + 1):
+            try:
+                return get(url, accept, timeout)
+            except Exception as exc:
+                if attempt == retries or not is_transient(exc):
+                    raise
+                log.info("retrying %s after %s", url, exc.__class__.__name__)
+                sleep(delay)
+                delay *= 2
+        raise AssertionError("unreachable")
+
+    return wrapped
 
 
 XML_DECL = re.compile(rb"^\s*<\?xml[^>]*?encoding=[\"']([A-Za-z0-9._-]+)[\"'][^>]*\?>")
+
+
+CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
+BARE_AMP = re.compile(r"&(?!#\d+;|#x[0-9A-Fa-f]+;|[A-Za-z][A-Za-z0-9]*;)")
+
+
+def repair_xml(text: str) -> str:
+    """Best effort fix of a broken feed: drop characters XML forbids, escape
+    bare ampersands and let lxml's recovering parser close mismatched tags."""
+    text = CONTROL_CHARS.sub("", text.lstrip("\ufeff"))
+    text = BARE_AMP.sub("&amp;", text)
+    parser = etree.XMLParser(recover=True, huge_tree=True, resolve_entities=False)
+    try:
+        root = etree.fromstring(text.encode("utf-8"), parser)
+    except (etree.XMLSyntaxError, ValueError):
+        return text
+    if root is None:
+        return text
+    return etree.tostring(root, encoding="unicode")
+
+
+ITEM_BLOCK = re.compile(r"<(item|entry)\b.*?</\1\s*>", re.S | re.I)
+
+
+def salvage_items(text: str) -> str:
+    """Rebuild a feed from its <item>/<entry> blocks alone, each repaired on
+    its own, so a broken channel header cannot swallow the items."""
+    matches = list(ITEM_BLOCK.finditer(text))
+    blocks = "".join(repair_xml(m.group(0)) for m in matches)
+    if matches and matches[0].group(1).lower() == "entry":
+        return f'<feed xmlns="http://www.w3.org/2005/Atom">{blocks}</feed>'
+    return f'<rss version="2.0"><channel><title>-</title>{blocks}</channel></rss>'
+
+
+CAP_NAMESPACES = (
+    "urn:oasis:names:tc:emergency:cap:1.2",
+    "urn:oasis:names:tc:emergency:cap:1.1",
+    "urn:oasis:names:tc:emergency:cap:1.0",
+)
+
+
+def embedded_alerts(text: str) -> list[etree._Element] | None:
+    """CAP <alert> elements written inside the entries of a feed.
+
+    Some feeds (for example Brazil's civil protection) put the whole CAP
+    message in each Atom entry instead of linking to it. Returns None when the
+    feed has no embedded alerts, so the normal link-following path is used.
+    """
+    if not any(ns in text for ns in CAP_NAMESPACES):
+        return None
+    parser = etree.XMLParser(recover=True, huge_tree=True, resolve_entities=False)
+    try:
+        root = etree.fromstring(CONTROL_CHARS.sub("", text).encode("utf-8"), parser)
+    except (etree.XMLSyntaxError, ValueError):
+        return None
+    if root is None or etree.QName(root).localname == "alert":
+        return None
+    found = []
+    for ns in CAP_NAMESPACES:
+        found.extend(root.iter(f"{{{ns}}}alert"))
+    return found or None
+
+
+ATOM = "{http://www.w3.org/2005/Atom}"
+
+
+def embedded_link(alert: etree._Element, feed_url: str) -> str:
+    """Web link of the feed entry holding an embedded alert.
+
+    Uses the entry's own <link> (Atom href or RSS text) when it is a web
+    address, and falls back to the feed URL, the best original available.
+    """
+    entry = alert.getparent()
+    while entry is not None and etree.QName(entry).localname not in ("entry", "item"):
+        entry = entry.getparent()
+    if entry is None:
+        return feed_url
+    for link in entry.findall(f"{ATOM}link") + entry.findall("link"):
+        if link.get("rel", "alternate") not in ("alternate", "related"):
+            continue
+        href = (link.get("href") or link.text or "").strip()
+        if href and not is_web_url(href):
+            href = urljoin(feed_url, href)
+        if is_web_url(href):
+            return href
+    return feed_url
+
+
+def _cap_child(alert: etree._Element, name: str) -> str:
+    ns = etree.QName(alert).namespace
+    child = alert.find(f"{{{ns}}}{name}")
+    return (child.text or "").strip() if child is not None else ""
 
 
 def decode_xml(raw: bytes) -> str:
@@ -96,6 +268,7 @@ class FeedResult:
     skipped_old: int = 0
     bad_alerts: int = 0
     bad_example: str = ""
+    read: int = 0  # CAP messages read (before the 24-hour and duplicate checks)
     replaced: set = field(default_factory=set)
     error: str | None = None
 
@@ -143,11 +316,42 @@ def process_feed(
         result.error = f"{exc.__class__.__name__}: {exc}"[:300]
         return result
 
-    # Some sources publish a single CAP message instead of a feed.
+    # Some sources publish a single CAP message instead of a feed, and some
+    # put whole CAP messages inside their feed entries. A feed with embedded
+    # alerts is read from those alone: entries that only link to a CAP message
+    # are not followed. No known feed mixes the two (Brazil SEDEC embeds all).
+    embedded = None if _looks_like_cap(text) else embedded_alerts(text)
     if _looks_like_cap(text):
         documents = [(url, text)]
+    elif embedded is not None:
+        documents = []
+        for element in embedded:
+            result.items += 1
+            sent = parse_time(_cap_child(element, "sent"))
+            if sent is not None and sent < now - WINDOW - timedelta(hours=1):
+                result.skipped_old += 1
+                continue
+            if len(documents) < MAX_ITEMS_PER_FEED:
+                documents.append(
+                    (
+                        embedded_link(element, url),
+                        etree.tostring(element, encoding="unicode"),
+                    )
+                )
     else:
         parsed = feedparser.parse(text)
+        if parsed.bozo and not parsed.entries:
+            parsed = feedparser.parse(repair_xml(text))
+        if not parsed.entries and ITEM_BLOCK.search(text):
+            parsed = feedparser.parse(salvage_items(text))
+        if not parsed.entries and _root_tag(text).lower() == "html":
+            # Some servers answer cloud machines with a web page (a block or
+            # error page) instead of the feed. That is a failure, not an
+            # empty feed.
+            title = re.search(r"<title[^>]*>(.*?)</title>", text, re.S | re.I)
+            name = " ".join(title.group(1).split())[:120] if title else "no title"
+            result.error = f"web page instead of a feed: {name}"
+            return result
         if parsed.bozo and not parsed.entries:
             result.error = f"not a feed: {parsed.get('bozo_exception', 'unknown')}"[
                 :300
@@ -194,6 +398,7 @@ def process_feed(
                 result.replaced |= referenced_ids(str(alert.get("cap_references", "")))
             feature = alert_to_feature(alert, source, link, country_points)
             if feature is not None:
+                result.read += 1
                 result.features.append(feature)
     return result
 
@@ -382,6 +587,9 @@ def build(
                 "ok": r.error is None,
                 "unreadable": r.bad_alerts,
                 "unreadable_example": r.bad_example,
+                "items": r.items,
+                "items_older_than_window": r.skipped_old,
+                "alerts_read": r.read,
                 "alerts": sum(
                     1
                     for f in features
@@ -402,8 +610,33 @@ def build(
         "generated": status["generated"],
         "features": features,
     }
+    pcodes = default_pcodes()
+    status["match_share_by_country"] = match_share_by_country(features)
+    status["boundary_set_by_country"] = boundary_set_by_country(
+        status["match_share_by_country"], pcodes
+    )
+    status["pcodes"] = {
+        "source": pcodes["source"].get("name", ""),
+        "url": pcodes["source"].get("url", ""),
+        "licence": pcodes["source"].get("licence", ""),
+        "data_date": pcodes.get("data_date", ""),
+        "regions_with_pcode": len(pcodes["regions"]),
+    }
+    # Weekly people data (workflow people-data), added to the site before this
+    # build; listed here so every source shows in one status file.
+    status["people"] = people_status(out_dir / "people")
+    status["idmc"] = idmc.status_block(out_dir / "people" / "idmc.json")
+    status["glide"] = glide.status_block(out_dir / "people" / "glide.json")
+    # GDACS automatic alerts: one feed request per build, own file.
+    status["gdacs"] = gdacs.build(out_dir, get, now, pcodes=pcodes)
+    pcode_of = pcodes["regions"]
+    for a in area_features:
+        props = a["properties"]
+        props["pcodes"] = [
+            pcode_of[r]["pcode"] for r in props.get("region_ids", []) if r in pcode_of
+        ]
     regions = {"generated": status["generated"]}
-    regions.update(summaries(features, default_index()))
+    regions.update(summaries(features, default_index(), pcodes))
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, data in (
         ("alerts.geojson", geojson),

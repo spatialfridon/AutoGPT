@@ -94,7 +94,7 @@ def test_page_works_on_a_phone():
 
 def test_trust_line_and_about_page():
     line = (
-        "capF shows official alerts from national authorities. "
+        "Zarzari shows official alerts from national authorities. "
         "It is not an official warning service."
     )
     assert line in HTML

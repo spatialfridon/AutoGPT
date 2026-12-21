@@ -48,7 +48,7 @@ Jira: AGPT-45
 ```sh
 jq -e 'all(.features[]; .properties.alert_id and .properties.area_name
   and (.properties.geocodes | type == "array")
-  and (.properties.match | IN("authority_outline","code","name","none")))' \
+  and (.properties.match | IN("outline","code","name","none")))' \
   _site/data/areas.geojson \
 && jq -e '(.match_share_by_country | length > 0)
   and all(.boundary_set_by_country[]; IN("cod-ab","natural-earth"))' \
