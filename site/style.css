@@ -926,11 +926,13 @@ dialog::backdrop { background: var(--color-overlay); }
 .card-state { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-sm); }
 .card-state .icon { color: var(--color-text-muted); margin-top: var(--space-1); }
 .card-state.is-error .icon { color: var(--color-critical); }
+.cards-summary .nowrap { white-space: nowrap; }
 
 /* Group switch: three options, one picked (role="radiogroup") */
 .group-switch {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: auto auto auto;
+  justify-content: stretch;
   gap: var(--space-1);
   padding: var(--space-1);
   border-radius: var(--radius-md);
@@ -947,6 +949,7 @@ dialog::backdrop { background: var(--color-overlay); }
   font: inherit;
   font-size: var(--text-sm);
   line-height: var(--leading-tight);
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--motion-fast) var(--ease-standard);
 }
@@ -1215,7 +1218,7 @@ dialog::backdrop { background: var(--color-overlay); }
    the actions above the filter bar (owner layout, 21 Dec 2026). app.js measures
    --cards-top, --filterbar-top and --panel-top. */
 .topbar .main-card, .topbar .hazard-strip { pointer-events: auto; }
-.topbar .hazard-strip { flex: 1 1 auto; align-self: stretch; }
+.topbar .hazard-strip { flex: 1 1 auto; align-self: flex-start; }
 @media (min-width: 768px) {
   /* Every hazard card in one row beside the main card. */
   .topbar .hazard-cards { flex-wrap: nowrap; }
