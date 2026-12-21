@@ -25,7 +25,12 @@
   var state = {
     features: [], status: null, byId: {}, sev: {}, event: "", country: "",
     areas: [], admin1: {}, admin0: {}, regionAlerts: {}, countryAlerts: {}, place: null, inView: null,
-    lastCountry: "", opener: null, ready: false
+    lastCountry: "", opener: null, ready: false,
+    // Sources panel (AGPT-51). sources: the one tick state every part reads
+    // ({source id: true/false}); sourceInfo: type, availability and date per source;
+    // group: the people group the map fills (the main card will set it).
+    sources: {}, sourceInfo: {}, sourcesReady: false, group: "in_need",
+    situation: null, signals: {}
   };
 
   // Helpers -----------------------------------------------------------------
@@ -604,6 +609,7 @@
     if (!sp) return;
     var place = sp.place;
     var body = el("detail-body");
+    delete el("detail-panel").dataset.signal;
     if (sp.alert) {
       body.innerHTML = detailHtml(place, sp.alert);
       el("detail-back").hidden = place.alerts.length < 2;
@@ -709,6 +715,7 @@
           '<span class="until">' + esc(plural(p.alerts.length, "alert", "alerts")) + "</span></button></li>";
       }).join("") + "</ul>";
     state.inView = places;
+    delete el("detail-panel").dataset.signal;
     el("detail-back").hidden = true;
     el("detail-title").textContent = "Places with alerts in view";
     openPanel("detail-panel");
@@ -744,7 +751,13 @@
       var p = e.features[0].properties;
       hover({ src: "outlines", id: p.oid, name: p.name || "Alert area", sev: p.severity }, e.point);
     });
+    wireSignalLayers(fine);
     map.on("click", function (e) {
+      // A hazard symbol wins over the areas under it.
+      var symbols = SIGNAL_SOURCES.map(function (id) { return "src-" + id + "-symbol"; })
+        .filter(function (l) { return map.getLayer(l); });
+      var sym = symbols.length ? map.queryRenderedFeatures(e.point, { layers: symbols }) : [];
+      if (sym.length) { openSignal(sym[0].properties); return; }
       // The most specific place wins: authority outline, then region, then country.
       var layers = ["outline-fill", "region-fill", "stripe-fill", "country-fill"].filter(function (l) { return map.getLayer(l); });
       var hit = map.queryRenderedFeatures(e.point, { layers: layers });
@@ -799,6 +812,7 @@
     map.on("style.load", function () {
       if (!fellBack) { englishLabels(); waterColour(); }
       addAlertLayers();
+      addSourceLayers();
     });
 
     wireMapPlaces();
@@ -988,7 +1002,7 @@
   }
 
   function checkEmptyView() {
-    if (!state.ready || !map || map.getZoom() < 4 || !state.features.length) return;
+    if (!state.ready || !map || map.getZoom() < 4 || !state.features.length || !isTicked("cap")) return;
     var b = map.getBounds();
     var any = state.features.some(function (f) {
       if (!matches(f)) return false;
@@ -1034,10 +1048,16 @@
   }
 
   // Panels ---------------------------------------------------------------------
-  var PANELS = ["filters-panel", "detail-panel", "soon-panel"];
+  var PANELS = ["filters-panel", "detail-panel", "soon-panel", "sources-panel"];
+
+  function isPhone() { return window.matchMedia("(max-width: 767px)").matches; }
+
+  // On desktop the sources panel stays open beside the other panels; on the phone
+  // it is a sheet like the others, so only one sheet is open at a time.
+  function keepsOpen(id) { return id === "sources-panel" && !isPhone(); }
 
   function openPanel(id, focusEl) {
-    PANELS.forEach(function (p) { if (p !== id) closePanel(p, true); });
+    PANELS.forEach(function (p) { if (p !== id && !keepsOpen(p)) closePanel(p, true); });
     if (el(id).hidden) state.opener = document.activeElement;
     el(id).hidden = false;
     document.body.dataset.panel = id;
@@ -1056,7 +1076,12 @@
     document.querySelectorAll('[aria-controls="' + id + '"]').forEach(function (b) {
       if (b.hasAttribute("aria-expanded")) b.setAttribute("aria-expanded", "false");
     });
-    if (id === "detail-panel") { state.place = null; highlight(); }
+    if (id === "detail-panel") { state.place = null; delete p.dataset.signal; highlight(); }
+    // Desktop: the closed sources panel leaves its "Sources" button at the same place.
+    if (id === "sources-panel") {
+      el("sources-open").hidden = isPhone();
+      if (!quiet && !isPhone()) { el("sources-open").focus(); return; }
+    }
     if (!quiet && state.opener && document.body.contains(state.opener)) state.opener.focus();
   }
 
@@ -1266,9 +1291,515 @@
     el("legend-toggle").addEventListener("click", function () { setLegend(el("legend-body").hidden, true); });
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
-      PANELS.forEach(function (p) { if (!el(p).hidden) closePanel(p); });
+      PANELS.forEach(function (p) { if (!el(p).hidden && !keepsOpen(p)) closePanel(p); });
     });
     initialLegend();
+    wireSources();
+  }
+
+  // Sources panel and source layers (docs/design/AGPT-97.md, AGPT-51) ----------------
+  // Every source is a row with a tick box and its own map layer(s). Type labels,
+  // availability and dates come from data/situation.json; nothing per source is
+  // hard-coded there except the name on screen and where its points are.
+  var TYPE_LABEL = { official: "Official", automatic: "Automatic", model: "Model" };
+  var SHAPE = { official: "circle", automatic: "diamond", model: "square" };
+  var SOURCE_ROWS = [
+    { id: "cap", group: "hazard", sid: "cap", type: "official", name: "CAP alerts" },
+    { id: "gdacs", group: "hazard", sid: "gdacs", type: "automatic", name: "GDACS", site: "GDACS",
+      file: "gdacs.geojson", credit: "GDACS (European Commission JRC, UN OCHA, UNOSAT)" },
+    { id: "usgs", group: "hazard", sid: "usgs", type: "automatic", name: "Earthquakes (USGS)", site: "USGS",
+      file: "earthquakes.json", credit: "USGS Earthquake Hazards Program" },
+    { id: "eonet", group: "hazard", sid: "eonet", type: "automatic", name: "Storms and volcanoes (NASA EONET)",
+      site: "NASA EONET", file: "eonet.json", credit: "NASA EONET" },
+    { id: "flood", group: "hazard", sid: "flood", type: "model", name: "River floods (Open-Meteo)", site: "Open-Meteo",
+      file: "flood_signals.json", credit: "Open-Meteo, GloFAS (Copernicus Emergency Management Service), CC BY 4.0" },
+    { id: "fires", group: "hazard", sid: "fires", type: "automatic", name: "Fires" },
+    { id: "forecast", group: "hazard", sid: "forecast", type: "model", name: "Forecast signals" },
+    { id: "in_need", group: "people", sid: "hapi", type: "automatic", name: "People in need (HDX HAPI)",
+      credit: "HDX HAPI" },
+    { id: "ipc3", group: "people", sid: "hapi", type: "automatic", name: "Food insecurity (IPC Phase 3+)",
+      credit: "IPC via HDX HAPI" },
+    { id: "displaced", group: "people", sid: "idmc", type: "automatic", name: "Displaced (IDMC, 180 days)",
+      credit: "IDMC (CC BY 3.0 IGO), via HDX" }
+  ];
+  var SIGNAL_SOURCES = ["gdacs", "usgs", "eonet", "flood"];
+  var PEOPLE = ["in_need", "ipc3", "displaced"];
+  var GROUP_TEXT = {
+    in_need: "people in need", ipc3: "people in food crisis (IPC Phase 3 or worse)",
+    displaced: "people displaced in the last 180 days"
+  };
+  var HZ_ICON = {
+    flood: "waves", storm: "cloud-lightning", fire: "flame", earthquake: "activity",
+    heat: "thermometer-sun", cold: "snowflake", other: "circle-dot"
+  };
+  var HZ_NAME = {
+    flood: "Flood", storm: "Storm", fire: "Fire", earthquake: "Earthquake", heat: "Heat", cold: "Cold", other: "Other"
+  };
+  var GDACS_HZ = { FL: "flood", TC: "storm", WF: "fire", EQ: "earthquake" };
+  var EONET_HZ = { severeStorms: "storm", volcanoes: "other" };
+  var TICKS_KEY = "zarzari-sources";
+
+  function rowOf(id) { return SOURCE_ROWS.filter(function (r) { return r.id === id; })[0]; }
+  function typeOf(id) { return (state.sourceInfo[id] || {}).type || rowOf(id).type; }
+  function fc(features) { return { type: "FeatureCollection", features: features }; }
+  function typeTag(type) {
+    return '<span class="type-tag type-' + esc(type) + '">' + esc(TYPE_LABEL[type] || type) + "</span>";
+  }
+
+  // Before situation.json has loaded every layer counts as ticked, so CAP shows as today.
+  function isTicked(id) { return !state.sourcesReady || !!state.sources[id]; }
+
+  function sourceInfo(situation) {
+    var byId = {};
+    ((situation && situation.sources) || []).forEach(function (s) { if (s && s.id) byId[s.id] = s; });
+    var out = {};
+    SOURCE_ROWS.forEach(function (r) {
+      var s = byId[r.sid] || {};
+      // CAP is drawn from alerts.geojson, which this page has read once state.ready is set.
+      var available = s.available === true || (r.id === "cap" && state.ready);
+      var date = s.data_date || (r.id === "cap" && state.status && state.status.generated) || "";
+      out[r.id] = { type: TYPE_LABEL[s.type] ? s.type : r.type, available: available, date: date };
+    });
+    return out;
+  }
+
+  // First visit: every available source ticked. Later visits: the saved ticks,
+  // a source that was not available then starts ticked once it is.
+  function initialTicks() {
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(TICKS_KEY) || "null"); } catch (e) { saved = null; }
+    var out = {};
+    SOURCE_ROWS.forEach(function (r) {
+      var on = saved && typeof saved[r.id] === "boolean" ? saved[r.id] : true;
+      out[r.id] = state.sourceInfo[r.id].available && on;
+    });
+    return out;
+  }
+
+  function saveTicks() {
+    var keep = {};
+    SOURCE_ROWS.forEach(function (r) { if (state.sourceInfo[r.id].available) keep[r.id] = !!state.sources[r.id]; });
+    try { localStorage.setItem(TICKS_KEY, JSON.stringify(keep)); } catch (e) { /* private mode */ }
+  }
+
+  function setSource(id, on) {
+    var info = state.sourceInfo[id];
+    if (!info || !info.available) return;
+    state.sources[id] = !!on;
+    saveTicks();
+    applySourceLayers();
+    syncSources();
+    // An open place or event from a source that is now unticked closes with it.
+    var detail = el("detail-panel");
+    if (!on && !detail.hidden && (detail.dataset.signal === id || (id === "cap" && state.place))) {
+      closePanel("detail-panel", true);
+    }
+  }
+
+  function tickAll() {
+    SOURCE_ROWS.forEach(function (r) { if (state.sourceInfo[r.id].available) state.sources[r.id] = true; });
+    saveTicks();
+    applySourceLayers();
+    syncSources();
+  }
+
+  // Panel ----------------------------------------------------------------------
+  function shortDate(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return String(iso);
+    if (String(iso).length <= 10) return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    return d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC";
+  }
+
+  function whenText(r, info) {
+    if (!state.sourcesReady) return "Checking…";
+    if (!info.available) return "Not available yet";
+    if (!info.date) return "Update time unknown";
+    return (r.group === "hazard" && info.type === "model" ? "Model run " : "Updated ") + shortDate(info.date);
+  }
+
+  function sampleHtml(r, type) {
+    var o = '<svg class="style-sample" viewBox="0 0 32 32" aria-hidden="true">';
+    if (r.group === "people") return o + '<rect x="6" y="6" width="20" height="20" rx="3" class="people-sample"/></svg>';
+    if (r.id === "cap") return o + '<rect x="5" y="5" width="22" height="22" rx="3" class="area-sample-shade"/></svg>';
+    if (type === "automatic") {
+      return o + '<rect x="9" y="9" width="14" height="14" transform="rotate(45 16 16)" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></svg>';
+    }
+    if (type === "model") {
+      return o + '<rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="0.1 4.5"/></svg>';
+    }
+    return o + '<circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+  }
+
+  function rowHtml(r) {
+    var info = state.sourceInfo[r.id] || { type: r.type, available: false, date: "" };
+    var off = !state.sourcesReady || !info.available;
+    return '<label class="source-row' + (state.sourcesReady && !info.available ? " is-unavailable" : "") + '" data-row="' + r.id + '">' +
+      '<input type="checkbox" data-source="' + r.id + '"' + (off ? " disabled" : "") + (!off && state.sources[r.id] ? " checked" : "") + ">" +
+      '<span><span class="source-name">' + esc(r.name) + "</span>" +
+      '<span class="source-meta">' + typeTag(info.type) + '<span class="when">' + esc(whenText(r, info)) + "</span></span></span>" +
+      sampleHtml(r, info.type) + "</label>";
+  }
+
+  function scaleHtml() {
+    return '<div class="people-scale" aria-label="' + esc(GROUP_TEXT[state.group]) + ' per region, on the map">' +
+      '<span class="people-step s1">under 10,000</span><span class="people-step s2">10,000 to 100,000</span>' +
+      '<span class="people-step s3">100,000 to 1 million</span><span class="people-step s4">over 1 million</span></div>';
+  }
+
+  function renderSources() {
+    var html = "";
+    [["hazard", "Hazards"], ["people", "People"]].forEach(function (g) {
+      html += '<fieldset class="source-group" data-group="' + g[0] + '"><legend>' + g[1] +
+        ' <span class="sources-count" data-count="' + g[0] + '"></span></legend>';
+      SOURCE_ROWS.forEach(function (r) {
+        if (r.group !== g[0]) return;
+        html += rowHtml(r);
+        if (r.id === state.group) html += scaleHtml();
+      });
+      html += "</fieldset>";
+    });
+    el("sources-groups").innerHTML = html;
+    el("sources-note").textContent = "The map fills regions with the number of " + GROUP_TEXT[state.group] +
+      " when that source is ticked. Hazards are drawn on top of the fill.";
+    syncSources();
+  }
+
+  // Updates ticks and counts in place, so the focused tick box keeps its focus.
+  function syncSources() {
+    var all = true;
+    SOURCE_ROWS.forEach(function (r) {
+      var box = el("sources-groups").querySelector('[data-source="' + r.id + '"]');
+      var ok = state.sourcesReady && state.sourceInfo[r.id].available;
+      if (box) box.checked = ok && !!state.sources[r.id];
+      if (ok && !state.sources[r.id]) all = false;
+    });
+    var hz = 0;
+    ["hazard", "people"].forEach(function (g) {
+      var rows = SOURCE_ROWS.filter(function (r) { return r.group === g; });
+      var k = rows.filter(function (r) { return state.sourcesReady && state.sources[r.id]; }).length;
+      if (g === "hazard") hz = k;
+      var c = el("sources-groups").querySelector('[data-count="' + g + '"]');
+      if (c) c.textContent = state.sourcesReady ? k + " of " + rows.length + " ticked" : "";
+    });
+    var nHz = SOURCE_ROWS.filter(function (r) { return r.group === "hazard"; }).length;
+    el("sources-all").disabled = !state.sourcesReady || all;
+    el("sources-phone-count").textContent = state.sourcesReady ? hz + "/" + nHz : "–";
+    el("sources-phone-label").textContent = state.sourcesReady ? " · " + hz + " of " + nHz + " hazard sources ticked" : "";
+  }
+
+  function openSources() {
+    if (isPhone()) { openPanel("sources-panel"); return; }
+    el("sources-panel").hidden = false;
+    el("sources-open").hidden = true;
+    el("sources-body").focus();
+  }
+
+  function wireSources() {
+    state.sourceInfo = sourceInfo(null);
+    renderSources();
+    el("sources-body").addEventListener("submit", function (e) { e.preventDefault(); });
+    el("sources-groups").addEventListener("change", function (e) {
+      var box = e.target.closest("input[data-source]");
+      if (box) setSource(box.dataset.source, box.checked);
+    });
+    el("sources-all").addEventListener("click", tickAll);
+    el("sources-close").addEventListener("click", function () { closePanel("sources-panel"); });
+    el("sources-open").addEventListener("click", openSources);
+    el("sources-phone").addEventListener("click", function () {
+      if (el("sources-panel").hidden) openSources(); else closePanel("sources-panel");
+    });
+    // Desktop: open on first load. Phone: closed, opened from the bottom bar.
+    if (!isPhone()) el("sources-panel").hidden = false;
+    watchLegend();
+  }
+
+  // The desktop sources panel ends above the legend card: its height goes into --legend-height.
+  function watchLegend() {
+    var legend = el("legend");
+    if (!legend || !window.ResizeObserver) return;
+    new ResizeObserver(function () {
+      document.documentElement.style.setProperty("--legend-height", legend.offsetHeight + "px");
+    }).observe(legend);
+  }
+
+  // Data -----------------------------------------------------------------------
+  // Only active severe items are drawn, the same rules as cap_alerts/situation.py
+  // (EONET: every open storm or volcano in the file, drawn as Severe; see the spec).
+  function signalsOf(id, doc, now) {
+    var out = [];
+    if (!doc) return out;
+    var rules = (state.situation && state.situation.rules) || {};
+    var active = (rules.active_hours || 48) * 3600000;
+    var recent = function (iso) { var t = Date.parse(iso); return isFinite(t) && t >= now - active; };
+    var add = function (lon, lat, p) {
+      if (!isFinite(lon) || !isFinite(lat)) return;
+      p.sid = id;
+      p.rid = p.rid || "";
+      out.push({ type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] }, properties: p });
+    };
+    if (id === "gdacs") {
+      (doc.features || []).forEach(function (f) {
+        var p = f.properties || {}, c = (f.geometry || {}).coordinates || [];
+        var sev = p.alertlevel === "Red" ? "Extreme" : p.alertlevel === "Orange" ? "Severe" : "";
+        if (!sev || !(p.current === true || recent(p.todate || p.fromdate))) return;
+        add(Number(c[0]), Number(c[1]), { sev: sev, htype: GDACS_HZ[p.eventtype] || "other", title: p.title || "GDACS event",
+          when: p.fromdate ? "Open since " + fmtTime(p.fromdate) : "", url: p.url || "", rid: p.region_id });
+      });
+    } else if (id === "usgs") {
+      var m6 = rules.magnitude_severe || 6;
+      (doc.records || []).forEach(function (r) {
+        var mag = typeof r.magnitude === "number" ? r.magnitude : NaN;
+        var sev = r.alert === "red" || mag >= 7 ? "Extreme" : r.alert === "orange" || mag >= m6 ? "Severe" : "";
+        if (!sev || !recent(r.time)) return;
+        add(Number(r.lon), Number(r.lat), { sev: sev, htype: "earthquake",
+          title: "Magnitude " + mag + " earthquake" + (r.place ? ", " + r.place : ""),
+          when: fmtTime(r.time) + ", magnitude " + mag, url: r.url || "", rid: r.region_id });
+      });
+    } else if (id === "eonet") {
+      (doc.records || []).forEach(function (r) {
+        add(Number(r.lon), Number(r.lat), { sev: "Severe", htype: EONET_HZ[r.category] || "other",
+          title: r.title || "Open event", when: r.date ? "Last update " + fmtTime(r.date) : "", url: r.link || "", rid: r.region_id });
+      });
+    } else if (id === "flood") {
+      var first = new Date(now).toISOString().slice(0, 10);
+      var last = new Date(now + (rules.flood_hours || 72) * 3600000).toISOString().slice(0, 10);
+      (doc.signals || []).forEach(function (s) {
+        var peak = String(s.peak_date || "");
+        if (s.level !== "high" || peak < first || peak > last) return;
+        add(Number(s.lon), Number(s.lat), { sev: "Severe", htype: "flood",
+          title: (s.river ? s.river + " at " : "River at ") + (s.point || "forecast point"),
+          when: "Peak expected " + shortDate(peak) + (doc.data_date ? " · model run " + shortDate(doc.data_date) : ""),
+          url: "https://open-meteo.com/en/docs/flood-api?latitude=" + Number(s.lat) + "&longitude=" + Number(s.lon),
+          rid: s.region_id });
+      });
+    }
+    return out;
+  }
+
+  function loadSources() {
+    var nul = function () { return null; };
+    var p = CFG.data ?
+      Promise.resolve([CFG.situation || null].concat(SIGNAL_SOURCES.map(function (id) { return (CFG.signals || {})[id] || null; }))) :
+      Promise.all([getJson("data/situation.json").catch(nul)].concat(SIGNAL_SOURCES.map(function (id) {
+        return getJson("data/" + rowOf(id).file).catch(nul);
+      })));
+    return p.then(function (r) {
+      state.situation = r[0];
+      var now = Date.now();
+      SIGNAL_SOURCES.forEach(function (id, i) { state.signals[id] = signalsOf(id, r[i + 1], now); });
+      state.sourceInfo = sourceInfo(state.situation);
+      state.sources = initialTicks();
+      state.sourcesReady = true;
+      renderSources();
+      drawSources();
+    });
+  }
+
+  // Map layers -------------------------------------------------------------------
+  function dashOf(type) {
+    var d = token("--map-dash-" + type).split(/\s+/).map(Number).filter(isFinite);
+    return d.length >= 2 ? d : [1, 0];
+  }
+
+  var CAP_LAYERS = ["country-fill", "country-line", "stripe-fill", "stripe-line", "region-fill", "region-line",
+    "outline-fill", "outline-line", "related-fill", "related-line", "selected-region", "selected-outline",
+    "selected-country", "count-chips"];
+
+  function visible(id, on) {
+    if (map && map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+  }
+
+  // Unticking hides the source's layers at once; ticking shows them again.
+  function applySourceLayers() {
+    if (!map) return;
+    CAP_LAYERS.forEach(function (l) { visible(l, isTicked("cap")); });
+    SIGNAL_SOURCES.forEach(function (id) {
+      visible("src-" + id + "-line", isTicked(id));
+      visible("src-" + id + "-symbol", isTicked(id));
+    });
+    // People: the group picked in the main card is filled, if its source is ticked.
+    PEOPLE.forEach(function (g) {
+      var on = state.sourcesReady && isTicked(g) && state.group === g;
+      visible("people-" + g, on);
+      visible("people-" + g + "-line", on);
+    });
+  }
+
+  // Symbol images: shape = source type, outline colour = severity, icon = hazard type.
+  var imagesReady = null;
+  function hazardImages() {
+    if (imagesReady) return imagesReady;
+    imagesReady = fetch(SPRITE).then(function (r) { return r.ok ? r.text() : ""; }).catch(function () { return ""; })
+      .then(function (text) {
+        var doc = text ? new DOMParser().parseFromString(text, "image/svg+xml") : null;
+        var jobs = [];
+        Object.keys(SHAPE).forEach(function (type) {
+          ["Severe", "Extreme"].forEach(function (sev) {
+            Object.keys(HZ_ICON).forEach(function (h) {
+              jobs.push(svgImage(symbolSvg(type, sev, h, doc)).then(function (img) {
+                return [imageName(type, sev, h), img];
+              }));
+            });
+          });
+        });
+        return Promise.all(jobs);
+      }).then(function (pairs) {
+        var out = {};
+        pairs.forEach(function (p) { if (p[1]) out[p[0]] = p[1]; });
+        return out;
+      });
+    return imagesReady;
+  }
+
+  function imageName(type, sev, htype) { return "hz-" + SHAPE[type] + "-" + sev + "-" + htype; }
+
+  function symbolSvg(type, sev, htype, doc) {
+    var s = num("--map-symbol-size", 28), w = num("--map-symbol-stroke", 2), c = s / 2, r = c - w;
+    var dash = type === "official" ? "" : dashOf(type).map(function (d) { return d * w; }).join(" ");
+    var paint = ' fill="' + token("--color-surface-1") + '" stroke="' + token("--sev-" + sev.toLowerCase()) +
+      '" stroke-width="' + w + '" stroke-linecap="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : "");
+    var h = r * Math.SQRT1_2;
+    var shape = type === "automatic" ?
+      '<rect x="' + (c - h) + '" y="' + (c - h) + '" width="' + 2 * h + '" height="' + 2 * h + '" transform="rotate(45 ' + c + " " + c + ')"' + paint + "/>" :
+      type === "model" ?
+      '<rect x="' + (w + 1) + '" y="' + (w + 1) + '" width="' + (s - 2 * w - 2) + '" height="' + (s - 2 * w - 2) + '" rx="' + 2 * w + '"' + paint + "/>" :
+      '<circle cx="' + c + '" cy="' + c + '" r="' + r + '"' + paint + "/>";
+    var inner = "";
+    var sym = doc && doc.querySelector('[id="i-' + HZ_ICON[htype] + '"]');
+    if (sym) {
+      var ser = new XMLSerializer();
+      Array.prototype.forEach.call(sym.childNodes, function (n) { if (n.nodeType === 1) inner += ser.serializeToString(n); });
+    }
+    var box = s * 0.5;
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + 2 * s + '" height="' + 2 * s + '" viewBox="0 0 ' + s + " " + s + '">' +
+      shape + '<g transform="translate(' + (c - box / 2) + " " + (c - box / 2) + ") scale(" + box / 24 + ')" fill="none" stroke="' +
+      token("--color-text") + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + inner + "</g></svg>";
+  }
+
+  function svgImage(svg) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { resolve(null); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    });
+  }
+
+  // Order from bottom to top: basemap, people fill, CAP areas, hazard outlines,
+  // basemap labels, hazard symbols.
+  function addSourceLayers() {
+    if (!map || map.getSource("people-in_need")) return;
+    var labels = firstSymbolLayer();
+    var underAlerts = map.getLayer("country-fill") ? "country-fill" : labels;
+    PEOPLE.forEach(function (g) {
+      map.addSource("people-" + g, { type: "geojson", data: EMPTY, attribution: rowOf(g).credit });
+      map.addLayer({ id: "people-" + g, type: "fill", source: "people-" + g, layout: { visibility: "none" },
+        paint: {
+          "fill-color": ["step", ["get", "v"], token("--people-fill-1"), 10000, token("--people-fill-2"),
+            100000, token("--people-fill-3"), 1000000, token("--people-fill-4")],
+          "fill-opacity": num("--map-people-fill-opacity", 0.6)
+        } }, underAlerts);
+      map.addLayer({ id: "people-" + g + "-line", type: "line", source: "people-" + g, layout: { visibility: "none" },
+        paint: { "line-color": token("--color-border"), "line-width": num("--map-people-line", 0.5) } }, underAlerts);
+    });
+    SIGNAL_SOURCES.forEach(function (id) {
+      map.addSource("src-" + id, { type: "geojson", data: EMPTY, attribution: rowOf(id).credit });
+      map.addSource("src-" + id + "-areas", { type: "geojson", data: EMPTY });
+      map.addLayer({ id: "src-" + id + "-line", type: "line", source: "src-" + id + "-areas",
+        layout: { "line-join": "round" },
+        paint: {
+          "line-color": sevColour("sev"),
+          "line-width": ["match", ["get", "sev"], "Extreme", num("--map-line-extreme", 3), num("--map-line-severe", 2.5)]
+        } }, labels);
+    });
+    hazardImages().then(function (imgs) {
+      if (!map.getSource("src-gdacs")) return;
+      Object.keys(imgs).forEach(function (k) { if (!map.hasImage(k)) map.addImage(k, imgs[k], { pixelRatio: 2 }); });
+      SIGNAL_SOURCES.forEach(function (id) {
+        if (map.getLayer("src-" + id + "-symbol")) return;
+        map.addLayer({ id: "src-" + id + "-symbol", type: "symbol", source: "src-" + id,
+          layout: {
+            "icon-image": ["get", "img"], "icon-allow-overlap": true, "icon-ignore-placement": true,
+            "symbol-sort-key": ["match", ["get", "sev"], "Extreme", 1, 0]
+          } });
+      });
+      applySourceLayers();
+    });
+    drawSources();
+  }
+
+  function drawSources() {
+    if (!map || !map.getSource("people-in_need")) return;
+    SIGNAL_SOURCES.forEach(function (id) {
+      var type = typeOf(id), regions = {};
+      var feats = (state.signals[id] || []).map(function (f) {
+        var p = f.properties;
+        p.type = type;
+        p.img = imageName(type, p.sev, HZ_ICON[p.htype] ? p.htype : "other");
+        // The region that holds the point gets the outline: it is the region the count uses.
+        if (p.rid && state.admin1[p.rid]) regions[p.rid] = worse(regions[p.rid], p.sev);
+        return f;
+      });
+      var areas = Object.keys(regions).map(function (rid) {
+        return { type: "Feature", geometry: state.admin1[rid].geometry, properties: { rid: rid, sev: regions[rid] } };
+      });
+      map.getSource("src-" + id).setData(fc(feats));
+      map.getSource("src-" + id + "-areas").setData(fc(areas));
+      // Line style follows the source type: solid official, dashed automatic, dotted model.
+      map.setPaintProperty("src-" + id + "-line", "line-dasharray", dashOf(type));
+      map.setLayoutProperty("src-" + id + "-line", "line-cap", type === "model" ? "round" : "butt");
+    });
+    var regions = (state.situation && state.situation.regions) || {};
+    PEOPLE.forEach(function (g) {
+      var feats = [];
+      Object.keys(regions).forEach(function (rid) {
+        var v = (((regions[rid] || {}).people || {})[g] || {}).value;
+        // No figure, or 0: no fill (the basemap shows).
+        if (typeof v === "number" && v > 0 && state.admin1[rid]) {
+          feats.push({ type: "Feature", geometry: state.admin1[rid].geometry, properties: { rid: rid, v: v } });
+        }
+      });
+      map.getSource("people-" + g).setData(fc(feats));
+    });
+    applySourceLayers();
+  }
+
+  function wireSignalLayers(fine) {
+    SIGNAL_SOURCES.forEach(function (id) {
+      var layer = "src-" + id + "-symbol";
+      map.on("mouseenter", layer, function () { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", layer, function () { map.getCanvas().style.cursor = ""; el("hover-label").hidden = true; });
+      map.on("mousemove", layer, function (e) {
+        if (!fine) return;
+        var p = e.features[0].properties, label = el("hover-label");
+        label.innerHTML = "<strong>" + esc(p.title) + '</strong><span class="sev">' +
+          esc((HZ_NAME[p.htype] || "Other") + " · " + (TYPE_LABEL[p.type] || "") + " · " + rowOf(p.sid).name) + "</span>";
+        label.style.left = e.point.x + "px";
+        label.style.top = e.point.y + "px";
+        label.hidden = false;
+      });
+    });
+  }
+
+  // One automatic or model event in the detail panel, with its source and a link to it.
+  function openSignal(p) {
+    var row = rowOf(p.sid), url = safeUrl(p.url);
+    var linkText = p.type === "model" ? "Open the forecast at " + row.site : "Open the event at " + row.site;
+    state.place = null;
+    highlight();
+    el("detail-body").innerHTML = '<h2 class="place-title">' + esc(p.title) + "</h2>" +
+      '<ul class="hazard-list"><li class="hazard-item sev-' + esc(p.sev) + '">' +
+      '<span class="hazard-item-top">' + icon(HZ_ICON[p.htype] || "circle-dot") +
+      '<span class="hazard-item-title">' + esc(HZ_NAME[p.htype] || "Other") + "</span>" + typeTag(p.type) + "</span>" +
+      '<span class="meta">' + esc(p.sev + " · " + row.name) + "</span>" +
+      (p.when ? '<span class="meta">' + esc(p.when) + "</span>" : "") +
+      (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + icon("external-link") + esc(linkText) + "</a>" : "") +
+      "</li></ul>";
+    el("detail-back").hidden = true;
+    el("detail-title").textContent = p.title;
+    openPanel("detail-panel");
+    el("detail-panel").dataset.signal = p.sid;
   }
 
   // Load ---------------------------------------------------------------------------
@@ -1318,6 +1849,7 @@
       buildFilters();
       updateFigures();
       render();
+      loadSources();
       if (CFG.onReady) CFG.onReady(api);
     }).catch(function (err) {
       console.error("Could not load alerts:", err);
@@ -1328,6 +1860,8 @@
       el("s-fresh-text").textContent = "Not available";
       setState("error", "Alerts could not be loaded",
         "The alert file may be updating. Try again in a minute.", { label: "Try again", run: load });
+      // The other sources do not depend on the alert file: the panel still shows them.
+      loadSources();
     });
   }
 
@@ -1335,6 +1869,7 @@
     state: state, render: render, openAlert: openAlert, openSoon: openSoon, selectPlace: selectPlace,
     regionPlace: regionPlace, countryPlace: countryPlace, placesInView: placesInView, hover: hover,
     openPanel: openPanel, closePanel: closePanel, showToast: showToast, setLegend: setLegend,
+    setSource: setSource, isTicked: isTicked, tickAll: tickAll, openSources: openSources,
     get map() { return map; }
   };
   window.capMap = api; // for tests, mock-ups and debugging only
