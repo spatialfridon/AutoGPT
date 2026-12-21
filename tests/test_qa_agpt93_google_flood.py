@@ -119,6 +119,37 @@ def test_ac2_request_cap_is_respected(tmp_path):
     assert st["requests"] <= 2
 
 
+def test_ac2_cap_lists_skipped_countries_and_marks_truncated(tmp_path):
+    people(tmp_path, {"BGD": {"regions": 8}, "NPL": {"regions": 5}})
+    pcodes = {
+        "regions": {
+            **PCODES["regions"],
+            "NP-1": {"pcode": "NP1", "pcode_v2": "NPL.1_1"},
+        }
+    }
+    post = Poster()
+    st = gf.build(
+        tmp_path,
+        NOW,
+        key=KEY,
+        post=post,
+        locator=LOCATOR,
+        pcodes=pcodes,
+        max_requests=3,
+    )
+    assert st["requests"] == 3
+    assert st["truncated"] is True
+    assert st["countries_requested"] == 1
+    assert len(st["skipped_countries"]) == 1
+    assert {c[1]["regionCode"] for c in post.calls}.isdisjoint(st["skipped_countries"])
+
+
+def test_ac2_no_truncation_when_within_cap(tmp_path):
+    st, _, _ = run(tmp_path)
+    assert st["truncated"] is False
+    assert st["skipped_countries"] == []
+
+
 def test_ac2_one_run_per_build_in_fetch():
     src = (ROOT / "cap_alerts/fetch.py").read_text()
     assert src.count("google_flood.build(") == 1
