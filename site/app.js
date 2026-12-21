@@ -677,6 +677,7 @@
 
   function highlight() {
     drawPlaceFocus();
+    syncUrl();
     if (!map || !map.getLayer("selected-region")) return;
     var sp = state.place, place = sp && sp.place;
     map.setFilter("selected-region", ["==", ["get", "rid"], place && place.kind === "region" ? place.key : ""]);
@@ -837,6 +838,7 @@
 
     wireMapPlaces();
     map.on("moveend", checkEmptyView);
+    map.on("moveend", syncUrl);
     map.on("dragstart", foldCardsOnPhone);
     map.on("zoomstart", function (e) { if (e.originalEvent) foldCardsOnPhone(); });
 
@@ -1736,6 +1738,7 @@
   }
 
   function renderCards() {
+    syncUrl();
     if (!el("main-card")) return;
     // If the picked group's source is unticked, move to the first group still offered.
     if (state.sourcesReady && !groupAvailable(state.group)) {
@@ -2130,6 +2133,16 @@
     return parts.join("&");
   }
 
+  // The address bar follows the view (ticks, group, hazard card, place, map), without reloading.
+  var urlTimer = null;
+  function syncUrl() {
+    if (state.share || !state.sourcesReady || !state.ready || !window.history || !history.replaceState) return;
+    clearTimeout(urlTimer);
+    urlTimer = setTimeout(function () {
+      try { history.replaceState(null, "", "#" + shareHash()); } catch (e) { /* file:// or sandboxed */ }
+    }, 300);
+  }
+
   function shareUrl() {
     var loc = window.location;
     return loc.origin + loc.pathname + loc.search + "#" + shareHash();
@@ -2155,6 +2168,7 @@
     if (sh.h && HZ_NAME[sh.h]) setHazardType(sh.h);
     if (sh.p && state.admin1[sh.p]) openPlaceView(sh.p, false);
     if (sh.map && map) map.jumpTo(sh.map);
+    syncUrl();
   }
 
   function shareView() {
