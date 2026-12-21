@@ -361,7 +361,9 @@ button:disabled, input:disabled, select:disabled, .is-disabled {
 }
 .panel-right { top: var(--panel-top); right: var(--space-4); width: var(--detail-width); }
 .panel-left { top: var(--filters-panel-top); left: var(--space-4); width: var(--panel-width); max-height: calc(100% - var(--filters-panel-top) - var(--space-6)); }
-@media (max-width: 767px) { [data-panel="filters-panel"] .legend { visibility: hidden; } }
+/* The Filters panel covers the legend on phone and on short screens; on taller
+   desktop and tablet screens it ends above the legend, which stays visible. */
+@media (max-width: 767px), (max-height: 799px) { [data-panel="filters-panel"] .legend { visibility: hidden; } }
 /* Desktop: one filter at a time, as a dropdown under its own button. */
 @media (min-width: 768px) {
   .panel-left[data-only] { left: var(--pop-left, var(--space-4)); width: var(--filter-pop-width); }
@@ -1514,6 +1516,11 @@ body[data-mode="hazards"] .source-group[data-group="people"] { display: none; }
    panel, and the trust line starts right of the left column (design review, PR 72). */
 @media (min-width: 768px) {
   .panel-left:not([data-only]) {
+    max-height: calc(100% - var(--filters-panel-top) - var(--controls-bottom) - var(--legend-height) - var(--space-4));
+  }
+}
+@media (min-width: 768px) and (min-height: 800px) {
+  .panel-left[data-only] {
     max-height: calc(100% - var(--filters-panel-top) - var(--controls-bottom) - var(--legend-height) - var(--space-4));
   }
 }
