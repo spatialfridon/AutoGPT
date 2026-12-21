@@ -1288,6 +1288,7 @@ dialog::backdrop { background: var(--color-overlay); }
   .topbar { display: grid; grid-template-columns: auto minmax(0, 1fr); }
   .topbar .brand-card { grid-row: 1 / span 2; }
   .topbar .main-card, .topbar .hazard-strip { grid-column: 2; min-width: 0; }
+  .topbar .main-card { width: auto; }
 }
 /* Tablet: all hazard cards in one row, the two page links wrap under the search. */
 @media (min-width: 768px) and (max-width: 1023px) {
