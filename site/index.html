@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#151a21">
-  <title>Zarzari: official alerts worldwide, last 24 hours</title>
-  <meta name="description" content="Map of official CAP alerts issued worldwide in the last 24 hours, from national alerting authorities. Not an official warning service.">
-  <meta property="og:title" content="Zarzari: official alerts worldwide, last 24 hours">
-  <meta property="og:description" content="A map of official alerts from national authorities. Not an official warning service.">
+  <title>Zarzari: hazards and people, worldwide</title>
+  <meta name="description" content="Zarzari combines official warnings with automatic and model-based signals. Every item shows its source. Always check the official source before acting.">
+  <meta property="og:title" content="Zarzari: hazards and people, worldwide">
+  <meta property="og:description" content="Zarzari combines official warnings with automatic and model-based signals. Every item shows its source. Always check the official source before acting.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://spatialfridon.github.io/AutoGPT/assets/brand/social-card.png">
   <meta property="og:image:width" content="1200">
@@ -28,7 +28,7 @@
     <div class="brand-card card">
       <div class="brand-row">
         <a class="brand" href="./"><img src="assets/brand/capf-logo.svg" alt="Zarzari" width="111" height="28"></a>
-        <p class="brand-tag">Official alerts worldwide · last 24 hours</p>
+        <p class="brand-tag">Warnings and hazard signals · with their sources</p>
       </div>
       <p class="figures" id="summary" aria-live="polite">
         <span class="fig"><strong class="num" id="s-alerts">–</strong> active alerts</span>
@@ -38,7 +38,7 @@
           <span id="s-fresh-text">Loading alerts…</span>
         </span>
       </p>
-      <p class="trust-phone">Zarzari shows official alerts from national authorities. It is not an official warning service. <a href="about.html">About</a></p>
+      <p class="trust-phone">Zarzari combines official warnings with automatic and model-based signals. Every item shows its source. Always check the official source before acting. <a href="about.html">About</a></p>
     </div>
 
     <form class="search card" id="search" role="search">
@@ -131,7 +131,7 @@
     </div>
   </section>
 
-  <p class="trust-line">Zarzari shows official alerts from national authorities. It is not an official warning service. <a href="about.html">About and sources</a></p>
+  <p class="trust-line">Zarzari combines official warnings with automatic and model-based signals. Every item shows its source. Always check the official source before acting. <a href="about.html">About and sources</a></p>
 
   <div class="toast card" id="toast" role="status" hidden>
     <svg class="icon icon-sm" aria-hidden="true"><use id="toast-icon" href="assets/icons/sprite.svg#i-info"></use></svg>
@@ -140,7 +140,7 @@
 
   <div class="state-card card" id="state" role="status">
     <svg class="icon icon-lg state-icon spin" aria-hidden="true"><use id="state-icon" href="assets/icons/sprite.svg#i-loader-circle"></use></svg>
-    <h2 id="state-title">Loading official alerts…</h2>
+    <h2 id="state-title">Loading alerts…</h2>
     <p id="state-text">Reading the latest alert file.</p>
     <button id="state-action" type="button" class="btn btn-primary" hidden></button>
   </div>
@@ -190,7 +190,7 @@
       </button>
     </div>
     <div class="panel-body" id="detail-body" tabindex="-1"></div>
-    <p class="panel-trust">Zarzari shows official alerts from national authorities. It is not an official warning service.</p>
+    <p class="panel-trust">Zarzari combines official warnings with automatic and model-based signals. Every item shows its source. Always check the official source before acting.</p>
   </aside>
 
   <aside class="panel panel-right card" id="soon-panel" aria-labelledby="soon-title" hidden>

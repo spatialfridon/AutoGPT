@@ -914,7 +914,7 @@
 
     if (!total) {
       setState("empty", "No active alerts right now",
-        "No official alert from the last 24 hours is in force. Checked " + relTime(state.status.generated) + ".", null);
+        "No alert from the last 24 hours is in force. Checked " + relTime(state.status.generated) + ".", null);
     } else if (!shown.length) {
       setState("empty", "No alerts match these filters", "Try another severity, hazard type or country.",
         { label: "Clear filters", run: clearFilters });
@@ -1301,7 +1301,7 @@
   }
 
   function load() {
-    setState("loading", "Loading official alerts…", "Reading the latest alert file.", null);
+    setState("loading", "Loading alerts…", "Reading the latest alert file.", null);
     el("s-fresh-text").textContent = "Loading alerts…";
     if (CFG.view === "loading") return;
     var p = CFG.view === "error" ? Promise.reject(new Error("mock-up error state")) :
