@@ -1801,9 +1801,11 @@
   }
 
   function setGroup(g) {
-    if (PEOPLE.indexOf(g) < 0 || (state.sourcesReady && !groupAvailable(g))) return;
+    if (PEOPLE.indexOf(g) < 0 || g === "population" || (state.sourcesReady && !groupAvailable(g))) return;
+    // Hazards mode keeps counting all people; the pick waits for People mode.
+    state.peopleGroup = g;
+    if (state.mode === "hazards") { renderCards(); return; }
     state.group = g;
-    if (g !== "population") state.peopleGroup = g;
     applySourceLayers();
     if (state.sourcesReady) renderSources();
     renderCards();
@@ -1815,7 +1817,7 @@
     state.mode = m;
     document.body.dataset.mode = m;
     if (m === "hazards") state.group = "population";
-    else state.group = state.peopleGroup || busiestGroup();
+    else state.group = state.peopleGroup || "in_need";
     el("mode-switch").querySelectorAll(".mode-opt").forEach(function (b) {
       var on = b.dataset.mode === m;
       b.setAttribute("aria-checked", on ? "true" : "false");
@@ -2334,10 +2336,7 @@
     var sh = state.share;
     if (!sh) return;
     state.share = null;
-    if (sh.g && sh.g !== "population" && PEOPLE.indexOf(sh.g) >= 0) {
-      state.peopleGroup = sh.g;
-      if (state.mode === "people") setGroup(sh.g);
-    }
+    if (sh.g) setGroup(sh.g);
     if (sh.h && HZ_NAME[sh.h]) setHazardType(sh.h);
     if (sh.p && state.admin1[sh.p]) openPlaceView(sh.p, false);
     if (sh.map && map) map.jumpTo(sh.map);
@@ -2462,11 +2461,13 @@
       state.sourcesReady = true;
       // A group the visitor already picked, or a valid group from a shared link, wins;
       // an unknown or unavailable shared group counts as absent.
-      var sharedGroup = state.share && PEOPLE.indexOf(state.share.g) >= 0 && state.share.g !== "population" &&
-        groupAvailable(state.share.g);
-      if (!state.groupPicked && !sharedGroup) state.peopleGroup = busiestGroup();
-      else if (sharedGroup) state.peopleGroup = state.share.g;
-      state.group = state.mode === "hazards" ? "population" : state.peopleGroup;
+      var sharedGroup = state.share && PEOPLE.indexOf(state.share.g) >= 0 && groupAvailable(state.share.g) &&
+        state.share.g !== "population";
+      if (!state.groupPicked && !sharedGroup) state.group = busiestGroup();
+      else if (sharedGroup) state.group = state.share.g;
+      // Hazards mode counts all people; the vulnerable group waits for People mode.
+      state.peopleGroup = state.group;
+      if (state.mode === "hazards") state.group = "population";
       renderSources();
       drawSources();
       renderCards();
