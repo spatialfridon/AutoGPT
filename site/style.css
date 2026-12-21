@@ -1473,3 +1473,20 @@ body[data-mode="hazards"] .source-group[data-group="people"] { display: none; }
 }
 .topbar .hazard-empty { grid-column: 1 / -1; }
 .filter-empty { color: var(--color-text-muted); font-size: var(--text-sm); }
+/* Desktop: the Filters panel ends above the legend and trust line like the Sources
+   panel, and the trust line starts right of the left column (design review, PR 72). */
+@media (min-width: 768px) {
+  .panel-left:not([data-only]) {
+    max-height: calc(100% - var(--filters-panel-top) - var(--controls-bottom) - var(--legend-height) - var(--space-4));
+  }
+}
+@media (min-width: 1024px) {
+  .trust-line {
+    left: calc(var(--left-col-width) + 2 * var(--space-4));
+    right: calc(var(--space-4) + var(--touch-target) + var(--space-3));
+    transform: none;
+    max-width: none;
+    margin: 0 auto;
+    width: fit-content;
+  }
+}
