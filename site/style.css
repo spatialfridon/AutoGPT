@@ -1452,6 +1452,7 @@ dialog::backdrop { background: var(--color-overlay); }
   cursor: pointer;
 }
 .mode-opt:hover { color: var(--color-text); }
+.mode-opt:active { background: var(--color-border); }
 .mode-opt:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .mode-opt[aria-checked="true"] { color: var(--color-text); background: var(--color-surface-1); border-color: var(--color-accent); }
 /* Hazards mode: the cards count everyone; the vulnerable groups and their sources belong to People. */
