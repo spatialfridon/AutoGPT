@@ -361,7 +361,7 @@ button:disabled, input:disabled, select:disabled, .is-disabled {
 }
 .panel-right { top: var(--panel-top); right: var(--space-4); width: var(--detail-width); }
 .panel-left { top: var(--filters-panel-top); left: var(--space-4); width: var(--panel-width); max-height: calc(100% - var(--filters-panel-top) - var(--space-6)); }
-[data-panel="filters-panel"] .legend { visibility: hidden; }
+@media (max-width: 767px) { [data-panel="filters-panel"] .legend { visibility: hidden; } }
 /* Desktop: one filter at a time, as a dropdown under its own button. */
 @media (min-width: 768px) {
   .panel-left[data-only] { left: var(--pop-left, var(--space-4)); width: var(--filter-pop-width); }
@@ -1349,8 +1349,8 @@ dialog::backdrop { background: var(--color-overlay); }
 /* Share button (design review, PR 68; spec "Share button"): desktop reads "Share this
    view" on its own row under the logo; phone is a 44 px icon button. */
 @media (min-width: 768px) {
-  .topbar .brand-row { flex-wrap: wrap; row-gap: var(--space-2); }
-  .topbar .brand-row .share-btn { margin-left: 0; }
+  .topbar .brand-row { display: contents; }
+  .topbar .brand-row .share-btn { order: 1; align-self: flex-start; margin-left: 0; margin-top: var(--space-2); }
 }
 @media (max-width: 767px) {
   .brand-row .share-btn {
@@ -1361,6 +1361,8 @@ dialog::backdrop { background: var(--color-overlay); }
     background: transparent;
     box-shadow: none;
   }
+  .brand-row .share-btn:hover { background: var(--color-surface-3); color: var(--color-text); }
+  .brand-row .share-btn:active { background: var(--color-border); }
   .brand-row .share-btn .share-label {
     position: absolute;
     width: 1px;
