@@ -1592,8 +1592,22 @@
       return o + '<rect x="' + w + '" y="' + w + '" width="' + (s - 2 * w) + '" height="' + (s - 2 * w) +
         '" rx="' + w + '" class="people-sample" style="fill: var(--people-' + r.id + '-fill-3)"/></svg>';
     }
-    return o + shapeSvg(type, s, w, "none", "currentColor") + "</svg>";
+    // Owner, 21 Dec 2026: a real legend, the sample looks like the source on the map.
+    if (r.id === "flood") {
+      var blue = token("--map-river-flood");
+      return o + shapeSvg("model", s, w, blue, blue).replace(/ stroke-dasharray="[^"]*"/, "") + "</svg>";
+    }
+    if (r.id === "cap") {
+      return o + shapeSvg(type, s, w, "none", "currentColor") +
+        '<text x="' + s / 2 + '" y="' + s / 2 + '" class="sample-count" text-anchor="middle" dominant-baseline="central">XX</text></svg>';
+    }
+    var icon = SAMPLE_ICON[r.id], box = s * num("--map-symbol-icon-share");
+    return o + shapeSvg(type, s, w, "none", "currentColor") + (icon ?
+      '<svg x="' + (s - box) / 2 + '" y="' + (s - box) / 2 + '" width="' + box + '" height="' + box +
+      '" viewBox="0 0 ' + ICON_BOX + " " + ICON_BOX + '" class="sample-icon"><use href="' + SPRITE + "#i-" + icon + '"></use></svg>' : "") + "</svg>";
   }
+  // The icon each source's symbols mostly carry on the map (HZ_ICON by hazard type).
+  var SAMPLE_ICON = { gdacs: "circle-dot", usgs: "activity", eonet: "cloud-lightning", fires: "flame", forecast: "thermometer-sun" };
 
   // Less severe items: the official circle, small, thin and faded, as on the map.
   function lessSevereSampleHtml() {
@@ -2326,8 +2340,11 @@
       }
     });
     if (out.m) {
-      var m = out.m.split("/").map(Number);
-      out.map = m.length === 3 && m.every(isFinite) && Math.abs(m[1]) <= 85 && Math.abs(m[2]) <= 180 ?
+      var parts = out.m.split("/");
+      var numRe = /^-?\d+(\.\d+)?$/;
+      var m = parts.map(Number);
+      out.map = parts.length === 3 && parts.every(function (v) { return numRe.test(v); }) &&
+        Math.abs(m[1]) <= 85 && Math.abs(m[2]) <= 180 ?
         { zoom: Math.min(14, Math.max(1, m[0])), center: [m[2], m[1]] } : null;
     }
     return out;
@@ -2377,7 +2394,8 @@
       SOURCE_ROWS.forEach(function (r) {
         // Same rule as offered(), inlined so this function stands on its own.
         var info = state.sourceInfo[r.id];
-        state.sources[r.id] = !!info && (info.available || !!info.pending) && !!want[r.id];
+        state.sources[r.id] = !!info && (info.available || !!info.pending) &&
+          Object.prototype.hasOwnProperty.call(want, r.id);
       });
     }
     if (sh.l === "0" || sh.l === "1") state.lessSevere = sh.l === "1";
@@ -2388,8 +2406,10 @@
     if (!sh) return;
     state.share = null;
     if (sh.g) setGroup(sh.g);
-    if (sh.h && HZ_NAME[sh.h]) setHazardType(sh.h);
-    if (sh.p && state.admin1[sh.p]) openPlaceView(sh.p, false);
+    // Own keys only: link values like "constructor" or "__proto__" must not match.
+    var own = function (obj, key) { return !!obj && Object.prototype.hasOwnProperty.call(obj, key); };
+    if (sh.h && own(HZ_NAME, sh.h) && HZ_NAME[sh.h]) setHazardType(sh.h);
+    if (sh.p && own(state.admin1, sh.p) && state.admin1[sh.p]) openPlaceView(sh.p, false);
     if (sh.map && map) map.jumpTo(sh.map);
     syncUrl();
   }
@@ -2685,7 +2705,9 @@
     var s = num(muted ? "--map-symbol-size-muted" : "--map-symbol-size"), w = num("--map-symbol-stroke"), c = s / 2;
     var line = muted ? num("--map-line-muted") : w;
     var colour = isCounted(sev) ? token("--sev-" + sev.toLowerCase()) : token("--color-text-muted");
-    var shape = shapeSvg(type, s, line, token("--color-surface-1"), colour);
+    var shape = type === "model"
+      ? shapeSvg(type, s, line, token("--map-river-flood"), token("--map-river-flood")).replace(/ stroke-dasharray="[^"]*"/, "")
+      : shapeSvg(type, s, line, token("--color-surface-1"), colour);
     var inner = "";
     var sym = doc && doc.querySelector('[id="i-' + HZ_ICON[htype] + '"]');
     if (sym) {

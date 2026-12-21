@@ -29,10 +29,6 @@
       <div class="brand-row">
         <a class="brand" href="./"><img src="assets/brand/capf-logo.svg" alt="Zarzari" width="111" height="28"></a>
         <p class="brand-tag">Warnings and hazard signals · with their sources</p>
-        <button class="btn btn-secondary share-btn" type="button" id="share-btn" aria-label="Share this view">
-          <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-share-2"></use></svg>
-          <span class="share-label">Share</span>
-        </button>
       </div>
       <div class="mode-switch" id="mode-switch" role="radiogroup" aria-label="What the map shows: hazards or people in need (PIN)">
         <button class="mode-opt" type="button" role="radio" data-mode="hazards" aria-checked="true">
@@ -47,7 +43,6 @@
           <svg class="icon icon-sm" aria-hidden="true"><use id="s-fresh-icon" href="assets/icons/sprite.svg#i-clock"></use></svg>
           <span id="s-fresh-text">Loading alerts…</span>
         </span>
-        <span class="experimental-tag" id="experimental-tag">Experimental project</span>
       </p>
       <p class="trust-phone">Zarzari combines official warnings with automatic and model-based signals. Every item shows its source. Always check the official source before acting. <a href="about.html">About</a></p>
     </div>
@@ -192,6 +187,15 @@
   <div id="map" class="map" role="region" aria-label="Map of active alerts"></div>
 
   <div class="map-controls">
+    <!-- Bottom-right corner (owner, 21 Dec 2026): the project label and Share sit above
+         the map buttons, clear of every menu and text. -->
+    <div class="map-corner">
+      <span class="experimental-tag" id="experimental-tag">Experimental project</span>
+      <button class="btn btn-secondary share-btn" type="button" id="share-btn" aria-label="Share this view">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-share-2"></use></svg>
+        <span class="share-label">Share this view</span>
+      </button>
+    </div>
     <div class="control-group card zoom-group">
       <button class="icon-btn" type="button" id="zoom-in" aria-label="Zoom in">
         <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-plus"></use></svg>
