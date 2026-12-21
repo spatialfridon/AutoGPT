@@ -49,8 +49,7 @@ def test_internal_names_unchanged():
 def test_readme_uses_zarzari():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert readme.startswith("# Zarzari: CAP alert map")
-    assert "Zarzari (formerly capF)" in readme
-    assert readme.count("capF") == 1
+    assert "capF" not in readme  # AGPT-106: no visible capF left in README.md
 
 
 def test_bell_is_used_for_the_symbol_and_tab_icon():
