@@ -666,8 +666,12 @@
     var phone = window.matchMedia("(max-width: 767px)").matches;
     var gap = px("--map-fit-gap"), top = px("--map-fit-top");
     // Left: the info and filter cards are one panel width wide.
+    // Phone: fit between the bottom of the cards block (summary bar) and the sheet.
+    var maxH = token("--sheet-max-height"), under = el("cards");
+    var sheet = Math.max(panel.height, /vh$/.test(maxH) ? parseFloat(maxH) * window.innerHeight / 100 : px("--sheet-max-height"));
+    if (phone && under) top = Math.max(top, Math.round(under.getBoundingClientRect().bottom) + gap);
     var pad = phone ?
-      { top: top, bottom: Math.round(panel.height) + gap, left: gap, right: gap } :
+      { top: top, bottom: Math.round(sheet) + gap, left: gap, right: gap } :
       { top: top, bottom: px("--map-fit-bottom"), left: px("--panel-width") + 3 * gap,
         right: Math.round(panel.width) + 3 * gap };
     try {
@@ -1739,7 +1743,7 @@
       "<span><strong>The figures could not be loaded.</strong> The map still works. Try again in a moment.</span></span>";
     el("main-sub").textContent = "";
     el("main-source").textContent = "";
-    el("hazard-cards").innerHTML = '<p class="hazard-empty">Not available while the figures cannot be loaded.</p>';
+    el("hazard-cards").innerHTML = '<p class="hazard-empty">' + icon("info") + "<span>Not available while the figures cannot be loaded.</span></p>";
     el("countries-line").innerHTML = '<span class="label">Countries: no data</span>';
   }
 
@@ -1813,8 +1817,8 @@
       .sort(function (a, b) { return c.byType[b] - c.byType[a]; });
     var box = el("hazard-cards");
     box.classList.toggle("has-pressed", !!state.hazardType);
-    if (noData) box.innerHTML = '<p class="hazard-empty">no data: there are no figures for this group in this update.</p>';
-    else if (!types.length) box.innerHTML = '<p class="hazard-empty">No hazard type overlaps this group right now.</p>';
+    if (noData) box.innerHTML = '<p class="hazard-empty">' + icon("info") + "<span>no data: there are no figures for this group in this update.</span></p>";
+    else if (!types.length) box.innerHTML = '<p class="hazard-empty">' + icon("info") + "<span>No hazard type overlaps this group right now.</span></p>";
     else {
       var max = isPhone() ? 4 : 8, open = box.dataset.more === "open";
       box.innerHTML = types.map(function (t, i) {

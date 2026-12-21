@@ -1008,7 +1008,17 @@ dialog::backdrop { background: var(--color-overlay); }
 .hazard-card[aria-pressed="true"] .check { display: inline-block; }
 .hazard-cards.has-pressed .hazard-card[aria-pressed="false"] { opacity: 0.6; }
 .hazard-card.is-more { width: auto; justify-content: center; align-items: center; color: var(--color-accent); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
-.hazard-empty { font-size: var(--text-sm); color: var(--color-text-muted); padding: var(--space-2) 0; }
+.hazard-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
 .hazard-note { display: flex; align-items: flex-start; gap: var(--space-1); font-size: var(--text-xs); color: var(--color-text-muted); }
 .filter-note { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
 
@@ -1208,8 +1218,24 @@ dialog::backdrop { background: var(--color-overlay); }
 .hazard-item .meta { font-size: var(--text-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .hazard-item a { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch-target); font-size: var(--text-sm); }
 .hidden-note { font-size: var(--text-sm); color: var(--color-text-muted); }
-.hazard-item .link-btn { background: none; border: 0; padding: 0; color: var(--color-text); text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.hazard-item .link-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 0;
+  font: inherit;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: var(--border-width-strong);
+}
 .hazard-item .link-btn:hover { color: var(--color-accent); }
+.hazard-item .link-btn:active { background: var(--color-border); }
+.hazard-item .link-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .sources-lead { margin-bottom: var(--space-4); }
 
 /* Cards in the top line next to the logo, then the countries line, then search and
