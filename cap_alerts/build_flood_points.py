@@ -13,14 +13,19 @@ For each river point without thresholds (all points with --force):
    linear interpolation between ranks (Python statistics.quantiles,
    method "inclusive", the same as numpy's default).
 
+History: 10 years, 2015-2024 (owner's decision, 21 Dec 2026: the full
+1997-2024 history would take about two weeks of runs under the free limits).
 Open-Meteo counts every 14 days of data per location as one API call, so one
-point's 41-year history costs about 1,070 calls. A run stops before it would
-spend more than --budget calls (default 4,500, under the free 5,000 an hour)
-and paces its requests under 600 calls a minute. The file is saved after each
-point, so the next run goes on where the last one stopped. Run it at most
-twice a day (free limit 10,000 calls a day).
+point's 10-year history plus the grid snap costs about 290 calls. A run stops
+before it would spend more than --budget calls (default 4,000, under the free
+5,000 an hour) and paces its requests under 600 calls a minute. The file is
+saved after each point, so the next run goes on where the last one stopped.
+The flood-data workflow runs it twice a day (free limit 10,000 calls a day)
+and keeps the file in its artifact; --previous takes the thresholds already
+computed from the last artifact.
 
-Usage: python -m cap_alerts.build_flood_points [--budget 4500] [--force]
+Usage: python -m cap_alerts.build_flood_points [--points FILE] [--previous FILE]
+       [--budget 4000] [--force]
 """
 
 from __future__ import annotations
@@ -44,14 +49,14 @@ from .gdacs import RegionLocator, default_locator
 log = logging.getLogger(__name__)
 
 MODEL = "consolidated_v4"
-START = date(1984, 1, 1)
+START = date(2015, 1, 1)  # 10 years (owner's decision, 21 Dec 2026)
 END = date(2024, 12, 31)  # last full year of the reanalysis on Open-Meteo
 SNAP_DAYS = 14
 SNAP_END = date(2024, 9, 14)
 STEP = 0.05  # GloFAS v4 grid
 REACH = 2  # cells on each side: +-0.1 degree
 CELLS = (2 * REACH + 1) ** 2
-BUDGET = 4500
+BUDGET = 4000
 PER_MINUTE = 600
 TIMEOUT = 180
 METHOD = (
@@ -158,6 +163,30 @@ def locate(point: dict, locator: RegionLocator) -> str | None:
     return None
 
 
+KEEP = ("lat", "lon", "site", "p90", "p99", "thresholds")
+
+
+def take_previous(doc: dict, previous: dict, start: date = START) -> int:
+    """Copy thresholds computed in an earlier run (same point id and site, same
+    first year) into doc. Returns how many points were taken."""
+    old = {p["id"]: p for p in previous.get("points", []) if p.get("p99") is not None}
+    taken = 0
+    for p in doc["points"]:
+        q = old.get(p["id"])
+        if p.get("p99") is not None or q is None:
+            continue
+        site = p.get("site", [p["lon"], p["lat"]])
+        if q.get("site", [q["lon"], q["lat"]]) != site:
+            continue
+        if not str((q.get("thresholds") or {}).get("years", "")).startswith(
+            str(start.year)
+        ):
+            continue
+        p.update({k: q[k] for k in KEEP if k in q})
+        taken += 1
+    return taken
+
+
 def update(
     path: Path = POINTS,
     get: GetJson | None = None,
@@ -168,9 +197,11 @@ def update(
     locator: RegionLocator | None = None,
     sleep=time.sleep,
     today: date | None = None,
+    previous: dict | None = None,
 ) -> dict:
     """Fill region ids and thresholds in the points file. Returns a summary."""
     doc = json.loads(path.read_text(encoding="utf-8"))
+    taken = take_previous(doc, previous, start) if previous else 0
     locator = locator or default_locator()
     for p in doc["points"]:
         if force or not p.get("region_id"):
@@ -192,7 +223,7 @@ def update(
             pairs = history(get, lat, lon, start, end)
             spent += cost(1, start, end)
             sleep(60 * cost(1, start, end) / PER_MINUTE * 1.1)
-            if len(pairs) < 365 * 10:
+            if len(pairs) < 365 * 9:
                 raise ValueError(f"only {len(pairs)} days with a value")
         except Exception as exc:  # noqa: BLE001 - go on with the next point
             failed.append(f"{p['id']}: {type(exc).__name__}: {exc}"[:200])
@@ -218,7 +249,13 @@ def update(
         path.write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", "utf-8")
         log.info("flood points: %s p90 %s p99 %s", p["id"], p90, p99)
     left = sum(1 for p in doc["points"] if p.get("p99") is None)
-    return {"computed": done, "failed": failed, "left": left, "calls": round(spent)}
+    return {
+        "computed": done,
+        "taken": taken,
+        "failed": failed,
+        "left": left,
+        "calls": round(spent),
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -226,11 +263,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--points", default=str(POINTS), help="points file")
     parser.add_argument("--budget", type=float, default=BUDGET, help="API calls")
     parser.add_argument("--force", action="store_true", help="recompute all points")
+    parser.add_argument(
+        "--previous", help="points file of an earlier run (thresholds to keep)"
+    )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    s = update(Path(args.points), budget=args.budget, force=args.force)
+    previous = None
+    if args.previous and Path(args.previous).is_file():
+        previous = json.loads(Path(args.previous).read_text(encoding="utf-8"))
+    s = update(
+        Path(args.points), budget=args.budget, force=args.force, previous=previous
+    )
     log.info(
-        "flood points: %s computed, %s failed, %s left; about %s API calls",
+        "flood points: %s taken from the last run, %s computed, %s failed, "
+        "%s left; about %s API calls",
+        s["taken"],
         s["computed"],
         len(s["failed"]),
         s["left"],

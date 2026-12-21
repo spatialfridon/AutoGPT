@@ -634,8 +634,9 @@ def build(
     status["usgs"] = usgs.build(out_dir, get, now, pcodes=pcodes)
     # NASA EONET open storms and volcanoes: one request, own file, linked to GDACS.
     status["eonet"] = eonet.build(out_dir, get, now, pcodes=pcodes)
-    # Open-Meteo river flood signals (GloFAS): batched forecast requests, own file.
-    status["open_meteo_flood"] = flood.build(out_dir, get, now, pcodes=pcodes)
+    # Open-Meteo river flood signals (GloFAS): made twice a day by the
+    # flood-data workflow and copied into the site before this build.
+    status["open_meteo_flood"] = flood.status_block(out_dir)
     pcode_of = pcodes["regions"]
     for a in area_features:
         props = a["properties"]

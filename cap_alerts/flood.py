@@ -1,17 +1,21 @@
 """River flood signals from the Open-Meteo Flood API (GloFAS v4) as
 data/flood_signals.json.
 
-Once per build: the river points in flood_points.json (main rivers of the
-countries with HDX HAPI people data) are sent in batches of at most BATCH
-points (comma-separated coordinates) for the daily river_discharge forecast of
-the next 7 days, plus one request for the model run date (meta.json of the
-GloFAS forecast). With about 100 points that is 4 requests per build, far
-under the free limits (600 a minute, 5,000 an hour, 10,000 a day).
+Twice a day, in the flood-data workflow (python -m cap_alerts.flood), not in
+every pages build: GloFAS runs once a day, and about 110 points cost about 110
+API calls per run, so per-build requests would use half the free daily limit.
+The river points in flood_points.json (main rivers of the countries with HDX
+HAPI people data) are sent in batches of at most BATCH points (comma-separated
+coordinates) for the daily river_discharge forecast of the next 7 days, plus
+one request for the model run date (meta.json of the GloFAS forecast). The
+workflow keeps flood_signals.json and flood_status.json as its artifact; the
+pages build copies them into data/ (scripts/get-flood-data.sh) and
+status_block() puts the status into status.json.
 
 For each point the record keeps the forecast peak discharge, its date and the
 threshold it passes: p99 of the river's own daily history -> "high", p90 ->
 "elevated", else none. Thresholds come from the GloFAS reanalysis and are
-recomputed by hand with python -m cap_alerts.build_flood_points.
+computed with python -m cap_alerts.build_flood_points (10 years, 2015-2024).
 
 These are automatic model signals, not official warnings. Terms: free API for
 non-commercial use, data CC BY 4.0, credit CREDIT.
@@ -19,7 +23,9 @@ non-commercial use, data CC BY 4.0, credit CREDIT.
 
 from __future__ import annotations
 
+import argparse
 import json
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode
@@ -228,3 +234,73 @@ def build(out_dir: Path, get, now: datetime, points=None, pcodes=None) -> dict:
         error="; ".join(errors)[:300] or None,
     )
     return status
+
+
+STATUS_FILE = "flood_status.json"
+
+
+def status_block(data_dir: Path) -> dict:
+    """The status of the newest flood-data run, as copied into the site."""
+    try:
+        status = json.loads((data_dir / STATUS_FILE).read_text(encoding="utf-8"))
+        if isinstance(status, dict):
+            return status
+        raise ValueError("not an object")
+    except FileNotFoundError:
+        pass
+    except Exception as exc:  # noqa: BLE001 - a bad file is data, not a crash
+        return {
+            "source": SOURCE,
+            "signal_type": SIGNAL_TYPE,
+            "ok": False,
+            "error": f"{STATUS_FILE}: {type(exc).__name__}: {exc}"[:300],
+        }
+    return {
+        "source": SOURCE,
+        "signal_type": SIGNAL_TYPE,
+        "ok": False,
+        "error": "no flood data in this build",
+    }
+
+
+def http_get():
+    import requests
+
+    from . import USER_AGENT
+
+    session = requests.Session()
+    session.headers["User-Agent"] = USER_AGENT
+
+    def get(url: str, accept: str, timeout: float) -> str:
+        resp = session.get(url, headers={"Accept": accept}, timeout=timeout)
+        resp.raise_for_status()
+        return resp.text
+
+    return get
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="River flood signals (Open-Meteo)")
+    parser.add_argument("--points", default=str(POINTS), help="points file")
+    parser.add_argument("--out", required=True, help="output folder")
+    args = parser.parse_args(argv)
+    from .regions import default_pcodes
+
+    out = Path(args.out)
+    status = build(
+        out,
+        http_get(),
+        datetime.now(timezone.utc),
+        points=load_points(Path(args.points)),
+        pcodes=default_pcodes(),
+    )
+    status["generated"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    (out / STATUS_FILE).write_text(
+        json.dumps(status, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+    )
+    print(json.dumps(status, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
