@@ -80,6 +80,7 @@
   --map-chip-text-size: 12;         /* px count in the chip */
   --map-signal-chip-offset: 1.6;    /* em: signal chip to the lower right of the CAP chip */
   --map-line-country: 1;            /* country border at world zoom */
+  --map-river-flood: #2f8fe8;       /* river floods (Open-Meteo): solid blue square on the map and in the legend (owner, 21 Dec) */
   --map-ua-blue: #0057b7;           /* Ukraine border, outer half (flag blue) */
   --map-ua-yellow: #ffd700;         /* Ukraine border, inner half (flag yellow) */
   --map-line-ua-half: 2.5;          /* width of each half of the Ukraine border */
