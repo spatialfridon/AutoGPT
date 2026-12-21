@@ -30,7 +30,9 @@
     // ({source id: true/false}); sourceInfo: type, availability and date per source;
     // group: the people group the map fills (the main card will set it).
     sources: {}, sourceInfo: {}, sourcesReady: false, group: "in_need",
-    situation: null, signals: {}
+    situation: null, signals: {},
+    // "Show less severe items (not counted)": on by default (owner decision, 21 Dec 2026).
+    lessSevere: true
   };
 
   // Helpers -----------------------------------------------------------------
@@ -61,6 +63,8 @@
 
   function sevKey(s) { return SEVERITIES.indexOf(s) >= 0 ? s : "Unknown"; }
   function sevRank(s) { return SEVERITIES.indexOf(sevKey(s)); }
+  // Only Severe and Extreme count; everything else is a less severe item (shown muted, not counted).
+  function isCounted(s) { return s === "Severe" || s === "Extreme"; }
 
   function icon(name, size, cls) {
     return '<svg class="icon icon-' + (size || "sm") + (cls ? " " + cls : "") +
@@ -384,6 +388,7 @@
     outlines.sort(function (a, b) { return sevRank(b.properties.severity) - sevRank(a.properties.severity); });
     state.regionAlerts = regions;
     state.countryAlerts = countries;
+    drawCapSymbols(outlines);
 
     var regionFC = Object.keys(regions).map(function (rid) {
       var r = regions[rid], g = state.admin1[rid];
@@ -610,6 +615,7 @@
     var place = sp.place;
     var body = el("detail-body");
     delete el("detail-panel").dataset.signal;
+    delete el("detail-panel").dataset.counted;
     if (sp.alert) {
       body.innerHTML = detailHtml(place, sp.alert);
       el("detail-back").hidden = place.alerts.length < 2;
@@ -716,6 +722,7 @@
       }).join("") + "</ul>";
     state.inView = places;
     delete el("detail-panel").dataset.signal;
+    delete el("detail-panel").dataset.counted;
     el("detail-back").hidden = true;
     el("detail-title").textContent = "Places with alerts in view";
     openPanel("detail-panel");
@@ -729,7 +736,7 @@
     if (!h) { label.hidden = true; return; }
     map.setFeatureState({ source: h.src, id: h.id }, { hover: true });
     label.innerHTML = "<strong>" + esc(h.name) + '</strong><span class="sev">' +
-      icon(ICONS[h.sev], "sm", "sev-text-" + h.sev) + esc(h.sev) + "</span>";
+      icon(ICONS[h.sev], "sm", "sev-text-" + h.sev) + esc(h.sev + (isCounted(h.sev) ? "" : " · not counted")) + "</span>";
     label.style.left = pt.x + "px";
     label.style.top = pt.y + "px";
     label.hidden = false;
@@ -842,6 +849,7 @@
   function matches(f) {
     var p = f.properties;
     return (!anySeverity() || state.sev[sevKey(p.severity)]) &&
+      (state.lessSevere || isCounted(p.severity)) &&
       (!state.event || p.event === state.event) &&
       (!state.country || p.country_code === state.country);
   }
@@ -1076,7 +1084,7 @@
     document.querySelectorAll('[aria-controls="' + id + '"]').forEach(function (b) {
       if (b.hasAttribute("aria-expanded")) b.setAttribute("aria-expanded", "false");
     });
-    if (id === "detail-panel") { state.place = null; delete p.dataset.signal; highlight(); }
+    if (id === "detail-panel") { state.place = null; delete p.dataset.signal; delete p.dataset.counted; highlight(); }
     // Desktop: the closed sources panel leaves its "Sources" button at the same place.
     if (id === "sources-panel") {
       el("sources-open").hidden = isPhone();
@@ -1301,7 +1309,7 @@
   // Every source is a row with a tick box and its own map layer(s). Type labels,
   // availability and dates come from data/situation.json; nothing per source is
   // hard-coded there except the name on screen and where its points are.
-  var TYPE_LABEL = { official: "Official", automatic: "Automatic", model: "Model" };
+  var TYPE_LABEL = { official: "Official", automatic: "Automatic", model: "Model", preliminary: "Preliminary estimate" };
   var SHAPE = { official: "circle", automatic: "diamond", model: "square" };
   var SOURCE_ROWS = [
     { id: "cap", group: "hazard", sid: "cap", type: "official", name: "CAP alerts" },
@@ -1315,11 +1323,11 @@
       file: "flood_signals.json", credit: "Open-Meteo, GloFAS (Copernicus Emergency Management Service), CC BY 4.0" },
     { id: "fires", group: "hazard", sid: "fires", type: "automatic", name: "Fires" },
     { id: "forecast", group: "hazard", sid: "forecast", type: "model", name: "Forecast signals" },
-    { id: "in_need", group: "people", sid: "hapi", type: "automatic", name: "People in need (HDX HAPI)",
+    { id: "in_need", group: "people", sid: "hapi", type: "official", name: "People in need (HDX HAPI)",
       credit: "HDX HAPI" },
-    { id: "ipc3", group: "people", sid: "hapi", type: "automatic", name: "Food insecurity (IPC Phase 3+)",
+    { id: "ipc3", group: "people", sid: "hapi", type: "official", name: "Food insecurity (IPC Phase 3+)",
       credit: "IPC via HDX HAPI" },
-    { id: "displaced", group: "people", sid: "idmc", type: "automatic", name: "Displaced (IDMC, 180 days)",
+    { id: "displaced", group: "people", sid: "idmc", type: "preliminary", name: "Displaced (IDMC, 180 days)",
       credit: "IDMC (CC BY 3.0 IGO), via HDX" }
   ];
   var SIGNAL_SOURCES = ["gdacs", "usgs", "eonet", "flood"];
@@ -1330,14 +1338,31 @@
   };
   var HZ_ICON = {
     flood: "waves", storm: "cloud-lightning", fire: "flame", earthquake: "activity",
-    heat: "thermometer-sun", cold: "snowflake", other: "circle-dot"
+    heat: "thermometer-sun", cold: "snowflake", volcano: "volcano", other: "circle-dot"
   };
   var HZ_NAME = {
-    flood: "Flood", storm: "Storm", fire: "Fire", earthquake: "Earthquake", heat: "Heat", cold: "Cold", other: "Other"
+    flood: "Flood", storm: "Storm", fire: "Fire", earthquake: "Earthquake", heat: "Heat", cold: "Cold",
+    volcano: "Volcano", other: "Other"
   };
   var GDACS_HZ = { FL: "flood", TC: "storm", WF: "fire", EQ: "earthquake" };
-  var EONET_HZ = { severeStorms: "storm", volcanoes: "other" };
+  var EONET_HZ = { severeStorms: "storm", volcanoes: "volcano" };
+  // Hazard type of a CAP alert for its symbol icon: the same rules as CAP_TYPE in cap_alerts/situation.py.
+  var CAP_HZ = [
+    ["flood", /flood|\brain|inundation/], ["storm", /storm|wind|cyclone|hurricane|typhoon|thunder|tornado/],
+    ["fire", /fire/], ["earthquake", /earthquake/], ["heat", /heat|high temperature/],
+    ["cold", /cold|frost|snow|\bice\b|\bicy\b|winter/]
+  ];
+  // Symbol looks: the severity colour for counted items, Muted for less severe items
+  // (thin, small, faded), Neutral for EONET (no severity, never counted).
+  var LOOKS = ["Severe", "Extreme", "Muted", "Neutral"];
   var TICKS_KEY = "zarzari-sources";
+  var LESS_KEY = "less_severe";
+
+  function capHazard(p) {
+    var text = ((p.event || "") + " " + (p.category || "")).toLowerCase();
+    var hit = CAP_HZ.filter(function (c) { return c[1].test(text); })[0];
+    return hit ? hit[0] : "other";
+  }
 
   function rowOf(id) { return SOURCE_ROWS.filter(function (r) { return r.id === id; })[0]; }
   function typeOf(id) { return (state.sourceInfo[id] || {}).type || rowOf(id).type; }
@@ -1373,13 +1398,26 @@
       var on = saved && typeof saved[r.id] === "boolean" ? saved[r.id] : true;
       out[r.id] = state.sourceInfo[r.id].available && on;
     });
+    state.lessSevere = saved && typeof saved[LESS_KEY] === "boolean" ? saved[LESS_KEY] : true;
     return out;
   }
 
   function saveTicks() {
     var keep = {};
     SOURCE_ROWS.forEach(function (r) { if (state.sourceInfo[r.id].available) keep[r.id] = !!state.sources[r.id]; });
+    keep[LESS_KEY] = state.lessSevere;
     try { localStorage.setItem(TICKS_KEY, JSON.stringify(keep)); } catch (e) { /* private mode */ }
+  }
+
+  // "Show less severe items (not counted)": unticked, only counted hazards are drawn.
+  function setLessSevere(on) {
+    state.lessSevere = !!on;
+    saveTicks();
+    render();
+    drawSources();
+    syncSources();
+    var detail = el("detail-panel");
+    if (!on && !detail.hidden && detail.dataset.counted === "false") closePanel("detail-panel", true);
   }
 
   function setSource(id, on) {
@@ -1414,20 +1452,37 @@
   function whenText(r, info) {
     if (!state.sourcesReady) return "Checking…";
     if (!info.available) return "Not available yet";
-    if (!info.date) return "Update time unknown";
-    return (r.group === "hazard" && info.type === "model" ? "Model run " : "Updated ") + shortDate(info.date);
+    // EONET has no severity levels, so it is never counted (owner decision).
+    var note = r.id === "eonet" ? " · not counted" : "";
+    if (!info.date) return "Update time unknown" + note;
+    return (r.group === "hazard" && info.type === "model" ? "Model run " : "Updated ") + shortDate(info.date) + note;
   }
 
   // The sample beside each row is drawn from the same tokens and shapes as the map.
   function sampleHtml(r, type) {
     var s = num("--map-symbol-size"), w = num("--map-symbol-stroke");
-    var o ='<svg class="style-sample" viewBox="0 0 ' + s + " " + s + '" aria-hidden="true">';
-    if (r.group === "people" || r.id === "cap") {
-      var cls = r.group === "people" ? "people-sample" : "area-sample-shade";
+    var o = '<svg class="style-sample" viewBox="0 0 ' + s + " " + s + '" aria-hidden="true">';
+    if (r.group === "people") {
       return o + '<rect x="' + w + '" y="' + w + '" width="' + (s - 2 * w) + '" height="' + (s - 2 * w) +
-        '" rx="' + w + '" class="' + cls + '"/></svg>';
+        '" rx="' + w + '" class="people-sample"/></svg>';
     }
     return o + shapeSvg(type, s, w, "none", "currentColor") + "</svg>";
+  }
+
+  // Less severe items: the official circle, small, thin and faded, as on the map.
+  function lessSevereSampleHtml() {
+    var s = num("--map-symbol-size"), m = num("--map-symbol-size-muted"), w = num("--map-line-muted");
+    return '<svg class="style-sample muted-sample" viewBox="0 0 ' + s + " " + s + '" aria-hidden="true">' +
+      '<g transform="translate(' + (s - m) / 2 + " " + (s - m) / 2 + ')">' +
+      shapeSvg("official", m, w, "none", "currentColor") + "</g></svg>";
+  }
+
+  function lessSevereRowHtml() {
+    var off = !state.sourcesReady;
+    return '<label class="source-row less-severe-row">' +
+      '<input type="checkbox" data-less-severe' + (off ? " disabled" : "") + (!off && state.lessSevere ? " checked" : "") + ">" +
+      '<span><span class="source-name">Show less severe items (not counted)</span></span>' +
+      lessSevereSampleHtml() + "</label>";
   }
 
   function rowHtml(r) {
@@ -1440,10 +1495,17 @@
       sampleHtml(r, info.type) + "</label>";
   }
 
+  // People fill classes (fixed bins, the same for every group): the map and the scale read this one list.
+  var PEOPLE_STEPS = [10000, 100000, 1000000];
+
+  function peopleNumber(n) { return n >= 1000000 ? n / 1000000 + " million" : n.toLocaleString("en-GB"); }
+
   function scaleHtml() {
+    var t = PEOPLE_STEPS.map(peopleNumber);
+    var steps = ["under " + t[0], t[0] + " to " + t[1], t[1] + " to " + t[2], "over " + t[2]];
     return '<div class="people-scale" aria-label="' + esc(GROUP_TEXT[state.group]) + ' per region, on the map">' +
-      '<span class="people-step s1">under 10,000</span><span class="people-step s2">10,000 to 100,000</span>' +
-      '<span class="people-step s3">100,000 to 1 million</span><span class="people-step s4">over 1 million</span></div>';
+      steps.map(function (s, i) { return '<span class="people-step s' + (i + 1) + '">' + esc(s) + "</span>"; }).join("") +
+      "</div>";
   }
 
   function renderSources() {
@@ -1456,11 +1518,14 @@
         html += rowHtml(r);
         if (r.id === state.group) html += scaleHtml();
       });
+      if (g[0] === "hazard") html += lessSevereRowHtml();
       html += "</fieldset>";
     });
     el("sources-groups").innerHTML = html;
-    el("sources-note").textContent = "The map fills regions with the number of " + GROUP_TEXT[state.group] +
-      " when that source is ticked. Hazards are drawn on top of the fill.";
+    // People: one group at a time (owner decision). Ticks decide which groups can be picked.
+    el("sources-note").textContent = "The map fills regions with the group picked in the card (now: " +
+      GROUP_TEXT[state.group] + "). Hazards are drawn on top: circle and solid line official, " +
+      "diamond and dashed line automatic, square and dotted line model.";
     syncSources();
   }
 
@@ -1473,6 +1538,8 @@
       if (box) box.checked = ok && !!state.sources[r.id];
       if (ok && !state.sources[r.id]) all = false;
     });
+    var less = el("sources-groups").querySelector("[data-less-severe]");
+    if (less) { less.disabled = !state.sourcesReady; less.checked = state.sourcesReady && state.lessSevere; }
     var hz = 0;
     ["hazard", "people"].forEach(function (g) {
       var rows = SOURCE_ROWS.filter(function (r) { return r.group === g; });
@@ -1491,6 +1558,9 @@
     if (isPhone()) { openPanel("sources-panel"); return; }
     el("sources-panel").hidden = false;
     el("sources-open").hidden = true;
+    document.querySelectorAll('[aria-controls="sources-panel"]').forEach(function (b) {
+      if (b.hasAttribute("aria-expanded")) b.setAttribute("aria-expanded", "true");
+    });
     el("sources-body").focus();
   }
 
@@ -1501,6 +1571,7 @@
     el("sources-groups").addEventListener("change", function (e) {
       var box = e.target.closest("input[data-source]");
       if (box) setSource(box.dataset.source, box.checked);
+      if (e.target.matches("[data-less-severe]")) setLessSevere(e.target.checked);
     });
     el("sources-all").addEventListener("click", tickAll);
     el("sources-close").addEventListener("click", function () { closePanel("sources-panel"); });
@@ -1523,8 +1594,9 @@
   }
 
   // Data -----------------------------------------------------------------------
-  // Only active severe items are drawn, the same rules as cap_alerts/situation.py
-  // (EONET: every open storm or volcano in the file, drawn as Severe; see the spec).
+  // Active severe items are counted and drawn strong, the same rules as
+  // cap_alerts/situation.py. Less severe active items get sev "Muted" (drawn thin and
+  // faded, never counted). EONET has no severity: every event is "Neutral", never counted.
   function signalsOf(id, doc, now) {
     var out = [];
     if (!doc) return out;
@@ -1540,7 +1612,8 @@
     if (id === "gdacs") {
       (doc.features || []).forEach(function (f) {
         var p = f.properties || {}, c = (f.geometry || {}).coordinates || [];
-        var sev = p.alertlevel === "Red" ? "Extreme" : p.alertlevel === "Orange" ? "Severe" : "";
+        var sev = p.alertlevel === "Red" ? "Extreme" : p.alertlevel === "Orange" ? "Severe" :
+          p.alertlevel === "Green" ? "Muted" : "";
         if (!sev || !(p.current === true || recent(p.todate || p.fromdate))) return;
         add(Number(c[0]), Number(c[1]), { sev: sev, htype: GDACS_HZ[p.eventtype] || "other", title: p.title || "GDACS event",
           when: p.fromdate ? "Open since " + fmtTime(p.fromdate) : "", url: p.url || "", rid: p.region_id });
@@ -1549,24 +1622,27 @@
       var m6 = rules.magnitude_severe || 6;
       (doc.records || []).forEach(function (r) {
         var mag = typeof r.magnitude === "number" ? r.magnitude : NaN;
-        var sev = r.alert === "red" || mag >= 7 ? "Extreme" : r.alert === "orange" || mag >= m6 ? "Severe" : "";
-        if (!sev || !recent(r.time)) return;
+        var sev = r.alert === "red" || mag >= 7 ? "Extreme" : r.alert === "orange" || mag >= m6 ? "Severe" : "Muted";
+        if (!recent(r.time)) return;
         add(Number(r.lon), Number(r.lat), { sev: sev, htype: "earthquake",
           title: "Magnitude " + mag + " earthquake" + (r.place ? ", " + r.place : ""),
           when: fmtTime(r.time) + ", magnitude " + mag, url: r.url || "", rid: r.region_id });
       });
     } else if (id === "eonet") {
       (doc.records || []).forEach(function (r) {
-        add(Number(r.lon), Number(r.lat), { sev: "Severe", htype: EONET_HZ[r.category] || "other",
+        add(Number(r.lon), Number(r.lat), { sev: "Neutral", htype: EONET_HZ[r.category] || "other",
           title: r.title || "Open event", when: r.date ? "Last update " + fmtTime(r.date) : "", url: r.link || "", rid: r.region_id });
       });
     } else if (id === "flood") {
+      // Peak window in UTC calendar days, as situation.py does (near midnight it can differ from local time).
       var first = new Date(now).toISOString().slice(0, 10);
       var last = new Date(now + (rules.flood_hours || 72) * 3600000).toISOString().slice(0, 10);
       (doc.signals || []).forEach(function (s) {
         var peak = String(s.peak_date || "");
-        if (s.level !== "high" || peak < first || peak > last) return;
-        add(Number(s.lon), Number(s.lat), { sev: "Severe", htype: "flood",
+        // "high" passes p99 (counted); "elevated" passes p90 but not the flood threshold (muted).
+        var sev = s.level === "high" ? "Severe" : s.level === "elevated" ? "Muted" : "";
+        if (!sev || peak < first || peak > last) return;
+        add(Number(s.lon), Number(s.lat), { sev: sev, htype: "flood",
           title: (s.river ? s.river + " at " : "River at ") + (s.point || "forecast point"),
           when: "Peak expected " + shortDate(peak) + (doc.data_date ? " · model run " + shortDate(doc.data_date) : ""),
           url: "https://open-meteo.com/en/docs/flood-api?latitude=" + Number(s.lat) + "&longitude=" + Number(s.lon),
@@ -1603,7 +1679,19 @@
 
   var CAP_LAYERS = ["country-fill", "country-line", "stripe-fill", "stripe-line", "region-fill", "region-line",
     "outline-fill", "outline-line", "related-fill", "related-line", "selected-region", "selected-outline",
-    "selected-country", "count-chips"];
+    "selected-country", "count-chips", "cap-symbol"];
+
+  // Line looks shared by CAP areas and the regions of the other hazards: the severity
+  // colour and weight when counted, thin and muted for less severe items.
+  function lookColour(prop) {
+    return ["match", ["get", prop], "Extreme", token("--sev-extreme"), "Severe", token("--sev-severe"),
+      token("--color-text-muted")];
+  }
+  function lookWidth(prop) {
+    return ["match", ["get", prop], "Extreme", num("--map-line-extreme"), "Severe", num("--map-line-severe"),
+      num("--map-line-muted")];
+  }
+  function lookOf(sev) { return isCounted(sev) ? sev : "Muted"; }
 
   function visible(id, on) {
     if (map && map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
@@ -1625,16 +1713,19 @@
     });
   }
 
-  // Symbol images: shape = source type, outline colour = severity, icon = hazard type.
+  // Symbol images: shape = source type, outline colour = severity (or muted/neutral),
+  // icon = hazard type.
   var imagesReady = null;
   function hazardImages() {
     if (imagesReady) return imagesReady;
     imagesReady = fetch(SPRITE).then(function (r) { return r.ok ? r.text() : ""; }).catch(function () { return ""; })
       .then(function (text) {
+        // The sprite did not load: draw the shapes without icons now, try again next time.
+        if (!text) imagesReady = null;
         var doc = text ? new DOMParser().parseFromString(text, "image/svg+xml") : null;
         var jobs = [];
         Object.keys(SHAPE).forEach(function (type) {
-          ["Severe", "Extreme"].forEach(function (sev) {
+          LOOKS.forEach(function (sev) {
             Object.keys(HZ_ICON).forEach(function (h) {
               jobs.push(svgImage(symbolSvg(type, sev, h, doc)).then(function (img) {
                 return [imageName(type, sev, h), img];
@@ -1675,9 +1766,14 @@
     return '<circle cx="' + c + '" cy="' + c + '" r="' + r + '"' + paint + "/>";
   }
 
+  // sev: "Severe" or "Extreme" (counted, severity colour), "Muted" (less severe: small,
+  // thin, faded, in --color-text-muted) or "Neutral" (EONET: full size, --color-text-muted).
   function symbolSvg(type, sev, htype, doc) {
-    var s = num("--map-symbol-size"), w = num("--map-symbol-stroke"), c = s / 2;
-    var shape = shapeSvg(type, s, w, token("--color-surface-1"), token("--sev-" + sev.toLowerCase()));
+    var muted = sev === "Muted";
+    var s = num(muted ? "--map-symbol-size-muted" : "--map-symbol-size"), w = num("--map-symbol-stroke"), c = s / 2;
+    var line = muted ? num("--map-line-muted") : w;
+    var colour = isCounted(sev) ? token("--sev-" + sev.toLowerCase()) : token("--color-text-muted");
+    var shape = shapeSvg(type, s, line, token("--color-surface-1"), colour);
     var inner = "";
     var sym = doc && doc.querySelector('[id="i-' + HZ_ICON[htype] + '"]');
     if (sym) {
@@ -1686,8 +1782,9 @@
     }
     var box = s * num("--map-symbol-icon-share"), k = num("--map-symbol-raster");
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' + k * s + '" height="' + k * s + '" viewBox="0 0 ' + s + " " + s + '">' +
+      "<g" + (muted ? ' opacity="' + num("--map-muted-opacity") + '"' : "") + ">" +
       shape + '<g transform="translate(' + (c - box / 2) + " " + (c - box / 2) + ") scale(" + box / ICON_BOX + ')" fill="none" stroke="' +
-      token("--color-text") + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' + inner + "</g></svg>";
+      token("--color-text") + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' + inner + "</g></g></svg>";
   }
 
   function svgImage(svg) {
@@ -1709,49 +1806,107 @@
       map.addSource("people-" + g, { type: "geojson", data: EMPTY, attribution: rowOf(g).credit });
       map.addLayer({ id: "people-" + g, type: "fill", source: "people-" + g, layout: { visibility: "none" },
         paint: {
-          "fill-color": ["step", ["get", "v"], token("--people-fill-1"), 10000, token("--people-fill-2"),
-            100000, token("--people-fill-3"), 1000000, token("--people-fill-4")],
+          "fill-color": ["step", ["get", "v"], token("--people-fill-1"), PEOPLE_STEPS[0], token("--people-fill-2"),
+            PEOPLE_STEPS[1], token("--people-fill-3"), PEOPLE_STEPS[2], token("--people-fill-4")],
           "fill-opacity": num("--map-people-fill-opacity")
         } }, underAlerts);
       map.addLayer({ id: "people-" + g + "-line", type: "line", source: "people-" + g, layout: { visibility: "none" },
         paint: { "line-color": token("--color-border"), "line-width": num("--map-people-line") } }, underAlerts);
     });
+    styleCapLayers();
     SIGNAL_SOURCES.forEach(function (id) {
       map.addSource("src-" + id, { type: "geojson", data: EMPTY, attribution: rowOf(id).credit });
       map.addSource("src-" + id + "-areas", { type: "geojson", data: EMPTY });
       map.addLayer({ id: "src-" + id + "-line", type: "line", source: "src-" + id + "-areas",
         layout: { "line-join": "round" },
-        paint: {
-          "line-color": sevColour("sev"),
-          "line-width": ["match", ["get", "sev"], "Extreme", num("--map-line-extreme"), num("--map-line-severe")]
-        } }, labels);
+        paint: { "line-color": lookColour("sev"), "line-width": lookWidth("sev") } }, labels);
     });
     hazardImages().then(function (imgs) {
       if (!map.getSource("src-gdacs")) return;
       Object.keys(imgs).forEach(function (k) { if (!map.hasImage(k)) map.addImage(k, imgs[k], { pixelRatio: num("--map-symbol-raster") }); });
+      addCapSymbolLayer();
       SIGNAL_SOURCES.forEach(function (id) {
         if (map.getLayer("src-" + id + "-symbol")) return;
         map.addLayer({ id: "src-" + id + "-symbol", type: "symbol", source: "src-" + id,
           layout: {
             "icon-image": ["get", "img"], "icon-allow-overlap": true, "icon-ignore-placement": true,
-            "symbol-sort-key": ["match", ["get", "sev"], "Extreme", 1, 0]
+            "symbol-sort-key": ["match", ["get", "sev"], "Extreme", 2, "Severe", 1, 0]
           } });
       });
       applySourceLayers();
     });
     drawSources();
+    drawCapSymbols(capOutlines);
+  }
+
+  // CAP alerts (owner decision): no filled shading, because the people fill sits
+  // underneath; a solid line in the severity colour (thin and muted when less severe)
+  // and a circle symbol. The fill layers stay, fully transparent, so a click or hover
+  // anywhere in an area still finds it.
+  function styleCapLayers() {
+    ["country-fill", "stripe-fill", "region-fill", "outline-fill"].forEach(function (l) {
+      if (map.getLayer(l)) map.setPaintProperty(l, "fill-opacity", 0);
+    });
+    if (map.getLayer("country-line")) map.setPaintProperty("country-line", "line-color", lookColour("sev"));
+    [["stripe-line", "stripe"], ["region-line", "sev"], ["outline-line", "severity"]].forEach(function (l) {
+      if (!map.getLayer(l[0])) return;
+      map.setPaintProperty(l[0], "line-color", lookColour(l[1]));
+      map.setPaintProperty(l[0], "line-width", lookWidth(l[1]));
+    });
+    if (map.getLayer("region-line")) map.setPaintProperty("region-line", "line-dasharray", dashOf("official"));
+    if (!map.getSource("cap-symbols")) map.addSource("cap-symbols", { type: "geojson", data: EMPTY });
+  }
+
+  // Circles sit under the count chips, so the number stays readable.
+  function addCapSymbolLayer() {
+    if (map.getLayer("cap-symbol") || !map.getSource("cap-symbols")) return;
+    map.addLayer({ id: "cap-symbol", type: "symbol", source: "cap-symbols", minzoom: num("--map-zoom-regions"),
+      layout: {
+        "icon-image": ["get", "img"], "icon-allow-overlap": true, "icon-ignore-placement": true,
+        "symbol-sort-key": ["get", "rank"]
+      } }, map.getLayer("count-chips") ? "count-chips" : undefined);
+  }
+
+  // One circle per CAP region or outline, at its centre, in the look of its most
+  // severe alert and with that alert's hazard icon.
+  var capOutlines = [];
+  function drawCapSymbols(outlines) {
+    capOutlines = outlines || [];
+    if (!map || !map.getSource("cap-symbols")) return;
+    var feats = [];
+    var add = function (lon, lat, sev, alert) {
+      if (lon > 180) lon -= 360;
+      // The most severe circle is drawn on top.
+      feats.push({ type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] },
+        properties: { img: imageName("official", lookOf(sev), alert ? capHazard(alert.properties) : "other"),
+          rank: SEVERITIES.length - sevRank(sev) } });
+    };
+    Object.keys(state.regionAlerts).forEach(function (rid) {
+      var info = state.admin1[rid].properties;
+      if (info.lon == null) return;
+      add(info.lon, info.lat, state.regionAlerts[rid].sev, alertsOf(state.regionAlerts[rid].alerts)[0]);
+    });
+    capOutlines.forEach(function (o) {
+      var b = bbox(o.geometry);
+      add((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, o.properties.severity, state.byId[o.properties.alert_id]);
+    });
+    map.getSource("cap-symbols").setData(fc(feats));
   }
 
   function drawSources() {
     if (!map || !map.getSource("people-in_need")) return;
     SIGNAL_SOURCES.forEach(function (id) {
       var type = typeOf(id), regions = {};
-      var feats = (state.signals[id] || []).map(function (f) {
+      var shown = (state.signals[id] || []).filter(function (f) {
+        return state.lessSevere || f.properties.sev !== "Muted";
+      });
+      var feats = shown.map(function (f) {
         var p = f.properties;
         p.type = type;
         p.img = imageName(type, p.sev, HZ_ICON[p.htype] ? p.htype : "other");
         // The region that holds the point gets the outline: it is the region the count uses.
-        if (p.rid && state.admin1[p.rid]) regions[p.rid] = worse(regions[p.rid], p.sev);
+        // EONET events get no region outline (owner decision).
+        if (id !== "eonet" && p.rid && state.admin1[p.rid]) regions[p.rid] = worse(regions[p.rid], p.sev);
         return f;
       });
       var areas = Object.keys(regions).map(function (rid) {
@@ -1787,7 +1942,8 @@
         if (!fine) return;
         var p = e.features[0].properties, label = el("hover-label");
         label.innerHTML = "<strong>" + esc(p.title) + '</strong><span class="sev">' +
-          esc((HZ_NAME[p.htype] || "Other") + " · " + (TYPE_LABEL[p.type] || "") + " · " + rowOf(p.sid).name) + "</span>";
+          esc((HZ_NAME[p.htype] || "Other") + " · " + (TYPE_LABEL[p.type] || "") + " · " + rowOf(p.sid).name +
+            (isCounted(p.sev) ? "" : " · not counted")) + "</span>";
         label.style.left = e.point.x + "px";
         label.style.top = e.point.y + "px";
         label.hidden = false;
@@ -1805,7 +1961,7 @@
       '<ul class="hazard-list"><li class="hazard-item sev-' + esc(p.sev) + '">' +
       '<span class="hazard-item-top">' + icon(HZ_ICON[p.htype] || "circle-dot") +
       '<span class="hazard-item-title">' + esc(HZ_NAME[p.htype] || "Other") + "</span>" + typeTag(p.type) + "</span>" +
-      '<span class="meta">' + esc(p.sev + " · " + row.name) + "</span>" +
+      '<span class="meta">' + esc(sevText(p.sev) + " · " + row.name) + "</span>" +
       (p.when ? '<span class="meta">' + esc(p.when) + "</span>" : "") +
       (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + icon("external-link") + esc(linkText) + "</a>" : "") +
       "</li></ul>";
@@ -1813,6 +1969,13 @@
     el("detail-title").textContent = p.title;
     openPanel("detail-panel");
     el("detail-panel").dataset.signal = p.sid;
+    el("detail-panel").dataset.counted = String(isCounted(p.sev));
+  }
+
+  function sevText(sev) {
+    if (sev === "Muted") return "Less severe · not counted";
+    if (sev === "Neutral") return "No severity level · not counted";
+    return sev;
   }
 
   // Load ---------------------------------------------------------------------------
