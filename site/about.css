@@ -31,3 +31,13 @@ body.page { height: auto; min-height: 100dvh; overflow: auto; }
 .feed-status { display: inline-flex; align-items: center; gap: var(--space-1); font-variant-numeric: tabular-nums; }
 .feed-status.ok { color: var(--color-good); }
 .feed-status.failed { color: var(--color-critical); }
+
+/* Sources and credits: one entry per source, type label as on the map */
+.credits { list-style: none; padding: 0; margin: var(--space-3) 0 0; display: grid; gap: var(--space-4); }
+.credit { padding-top: var(--space-3); border-top: var(--border-width) solid var(--color-border); }
+.credit-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+.page-main .credit-head h3 { font-size: var(--text-md); margin: 0; }
+.credit dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-3); margin: 0; font-size: var(--text-sm); }
+.credit dt { color: var(--color-text-muted); }
+.credit dd { margin: 0; }
+.type-tag.type-reference { color: var(--color-text-muted); }
