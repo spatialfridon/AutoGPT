@@ -1536,7 +1536,7 @@
     var o = '<svg class="style-sample" viewBox="0 0 ' + s + " " + s + '" aria-hidden="true">';
     if (r.group === "people") {
       return o + '<rect x="' + w + '" y="' + w + '" width="' + (s - 2 * w) + '" height="' + (s - 2 * w) +
-        '" rx="' + w + '" class="people-sample"/></svg>';
+        '" rx="' + w + '" class="people-sample" style="fill: var(--people-' + r.id + '-fill-3)"/></svg>';
     }
     return o + shapeSvg(type, s, w, "none", "currentColor") + "</svg>";
   }
@@ -1575,13 +1575,19 @@
   // People fill classes (fixed bins, the same for every group): the map and the scale read this one list.
   var PEOPLE_STEPS = [10000, 100000, 1000000];
 
+  // Each group has its own colour ramp (tokens --people-<group>-fill-1..4).
+  function peopleFill(g, i) { return token("--people-" + g + "-fill-" + i) || token("--people-fill-" + i); }
+
   function peopleNumber(n) { return n >= 1000000 ? n / 1000000 + " million" : n.toLocaleString("en-GB"); }
 
   function scaleHtml() {
     var t = PEOPLE_STEPS.map(peopleNumber);
     var steps = ["under " + t[0], t[0] + " to " + t[1], t[1] + " to " + t[2], "over " + t[2]];
     return '<div class="people-scale" aria-label="' + esc(GROUP_TEXT[state.group]) + ' per region, on the map">' +
-      steps.map(function (s, i) { return '<span class="people-step s' + (i + 1) + '">' + esc(s) + "</span>"; }).join("") +
+      steps.map(function (s, i) {
+        return '<span class="people-step s' + (i + 1) + '" style="--step: var(--people-' + state.group + "-fill-" + (i + 1) + ')">' +
+          esc(s) + "</span>";
+      }).join("") +
       "</div>";
   }
 
@@ -2562,8 +2568,8 @@
       map.addSource("people-" + g, { type: "geojson", data: EMPTY, attribution: rowOf(g).credit });
       map.addLayer({ id: "people-" + g, type: "fill", source: "people-" + g, layout: { visibility: "none" },
         paint: {
-          "fill-color": ["step", ["get", "v"], token("--people-fill-1"), PEOPLE_STEPS[0], token("--people-fill-2"),
-            PEOPLE_STEPS[1], token("--people-fill-3"), PEOPLE_STEPS[2], token("--people-fill-4")],
+          "fill-color": ["step", ["get", "v"], peopleFill(g, 1), PEOPLE_STEPS[0], peopleFill(g, 2),
+            PEOPLE_STEPS[1], peopleFill(g, 3), PEOPLE_STEPS[2], peopleFill(g, 4)],
           "fill-opacity": num("--map-people-fill-opacity")
         } }, underAlerts);
       map.addLayer({ id: "people-" + g + "-line", type: "line", source: "people-" + g, layout: { visibility: "none" },
