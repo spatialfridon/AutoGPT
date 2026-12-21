@@ -1372,7 +1372,13 @@
       search(el("search-input").value);
     });
     el("locate").addEventListener("click", locate);
-    el("legend-toggle").addEventListener("click", function () { setLegend(el("legend-body").hidden, true); });
+    el("legend-toggle").addEventListener("click", function () {
+      var open = el("legend-body").hidden;
+      // Desktop: the legend and the sources panel share the left column, so opening
+      // the legend folds the sources panel to its "Sources" button (owner, 21 Dec).
+      if (open && !isPhone()) closePanel("sources-panel", true);
+      setLegend(open, true);
+    });
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
       PANELS.forEach(function (p) { if (!el(p).hidden && !keepsOpen(p)) closePanel(p); });
@@ -1560,7 +1566,7 @@
     var o = '<svg class="style-sample" viewBox="0 0 ' + s + " " + s + '" aria-hidden="true">';
     if (r.group === "people") {
       return o + '<rect x="' + w + '" y="' + w + '" width="' + (s - 2 * w) + '" height="' + (s - 2 * w) +
-        '" rx="' + w + '" class="people-sample"/></svg>';
+        '" rx="' + w + '" class="people-sample" style="fill: var(--people-' + r.id + '-fill-3)"/></svg>';
     }
     return o + shapeSvg(type, s, w, "none", "currentColor") + "</svg>";
   }
@@ -1599,13 +1605,19 @@
   // People fill classes (fixed bins, the same for every group): the map and the scale read this one list.
   var PEOPLE_STEPS = [10000, 100000, 1000000];
 
+  // Each group has its own colour ramp (tokens --people-<group>-fill-1..4).
+  function peopleFill(g, i) { return token("--people-" + g + "-fill-" + i) || token("--people-fill-" + i); }
+
   function peopleNumber(n) { return n >= 1000000 ? n / 1000000 + " million" : n.toLocaleString("en-GB"); }
 
   function scaleHtml() {
     var t = PEOPLE_STEPS.map(peopleNumber);
     var steps = ["under " + t[0], t[0] + " to " + t[1], t[1] + " to " + t[2], "over " + t[2]];
     return '<div class="people-scale" aria-label="' + esc(GROUP_TEXT[state.group]) + ' per region, on the map">' +
-      steps.map(function (s, i) { return '<span class="people-step s' + (i + 1) + '">' + esc(s) + "</span>"; }).join("") +
+      steps.map(function (s, i) {
+        return '<span class="people-step s' + (i + 1) + '" style="--step: var(--people-' + state.group + "-fill-" + (i + 1) + ')">' +
+          esc(s) + "</span>";
+      }).join("") +
       "</div>";
   }
 
@@ -1960,15 +1972,26 @@
   // Owner layout (21 Dec 2026): the cards sit in the top line next to the logo;
   // under them the countries line, then search; the filter bar and the panels start
   // under that block (measured, the same pattern as --attrib-height).
+  // A spacing token in pixels; tokens.css gives spacing in rem.
+  function remPx(name) {
+    var v = token(name), n = parseFloat(v) || 0;
+    return /rem$/.test(v) ? n * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) : n;
+  }
+
   function measureCards() {
     var top = document.querySelector(".topbar"), under = el("cards");
     if (!top || !under) return;
-    var root = document.documentElement.style, gap = px("--space-2");
+    var root = document.documentElement.style, gap = remPx("--left-col-gap");
     root.setProperty("--cards-top", Math.round(top.getBoundingClientRect().bottom + gap) + "px");
     if (isPhone()) { root.removeProperty("--filterbar-top"); root.removeProperty("--panel-top"); return; }
     var bottom = Math.round(under.getBoundingClientRect().bottom + gap) + "px";
     root.setProperty("--filterbar-top", bottom);
     root.setProperty("--panel-top", bottom);
+    var bar = document.querySelector(".filterbar");
+    if (bar && bar.offsetHeight) {
+      root.setProperty("--filters-panel-top",
+        Math.round(under.getBoundingClientRect().bottom + gap + bar.offsetHeight + gap) + "px");
+    }
   }
 
   function setCollapsed(on) {
@@ -1982,7 +2005,7 @@
     var sw = el("group-switch");
     sw.addEventListener("click", function (e) {
       var b = e.target.closest(".group-opt");
-      if (b && !b.disabled) setGroup(b.dataset.people);
+      if (b && !b.disabled) { state.groupPicked = true; setGroup(b.dataset.people); }
     });
     sw.addEventListener("keydown", function (e) {
       var step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
@@ -1991,7 +2014,7 @@
       var opts = Array.prototype.slice.call(sw.querySelectorAll(".group-opt:not(:disabled)"));
       var i = opts.findIndex(function (b) { return b.dataset.people === state.group; });
       var next = opts[(i + step + opts.length) % opts.length];
-      if (next) { setGroup(next.dataset.people); next.focus(); }
+      if (next) { state.groupPicked = true; setGroup(next.dataset.people); next.focus(); }
     });
     el("hazard-cards").addEventListener("click", function (e) {
       var more = e.target.closest("[data-more]");
@@ -2306,6 +2329,20 @@
     } else fallback();
   }
 
+  // First view (owner decision): the people group with the largest number under the
+  // ticked sources, so a visitor sees a figure; People in need when all are 0.
+  function busiestGroup() {
+    var best = "in_need", most = 0;
+    PEOPLE.forEach(function (g) {
+      if (!groupAvailable(g)) return;
+      var n = cardCounts(g).total;
+      if (n > most) { most = n; best = g; }
+    });
+    // best is only set from available groups, except the "in_need" start value; if
+    // People in need is unavailable and every total is 0, use the first available group.
+    return groupAvailable(best) ? best : PEOPLE.filter(groupAvailable)[0] || "in_need";
+  }
+
   // Data -----------------------------------------------------------------------
   // Active severe items are counted and drawn strong, the same rules as
   // cap_alerts/situation.py. Less severe active items get sev "Muted" (drawn thin and
@@ -2383,6 +2420,10 @@
       state.sources = initialTicks();
       applyShareSources();
       state.sourcesReady = true;
+      // A group the visitor already picked, or a valid group from a shared link, wins;
+      // an unknown or unavailable shared group counts as absent.
+      var sharedGroup = state.share && PEOPLE.indexOf(state.share.g) >= 0 && groupAvailable(state.share.g);
+      if (!state.groupPicked && !sharedGroup) state.group = busiestGroup();
       renderSources();
       drawSources();
       renderCards();
@@ -2572,8 +2613,8 @@
       map.addSource("people-" + g, { type: "geojson", data: EMPTY, attribution: rowOf(g).credit });
       map.addLayer({ id: "people-" + g, type: "fill", source: "people-" + g, layout: { visibility: "none" },
         paint: {
-          "fill-color": ["step", ["get", "v"], token("--people-fill-1"), PEOPLE_STEPS[0], token("--people-fill-2"),
-            PEOPLE_STEPS[1], token("--people-fill-3"), PEOPLE_STEPS[2], token("--people-fill-4")],
+          "fill-color": ["step", ["get", "v"], peopleFill(g, 1), PEOPLE_STEPS[0], peopleFill(g, 2),
+            PEOPLE_STEPS[1], peopleFill(g, 3), PEOPLE_STEPS[2], peopleFill(g, 4)],
           "fill-opacity": num("--map-people-fill-opacity")
         } }, underAlerts);
       map.addLayer({ id: "people-" + g + "-line", type: "line", source: "people-" + g, layout: { visibility: "none" },
