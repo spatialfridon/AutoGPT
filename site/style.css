@@ -1346,6 +1346,32 @@ dialog::backdrop { background: var(--color-overlay); }
 
 /* Phone: cards collapse, panels become sheets ----------------------------- */
 .cards-summary, .phone-sources-bar, .collapse-btn { display: none; }
+/* Share button (design review, PR 68; spec "Share button"): desktop reads "Share this
+   view" on its own row under the logo; phone is a 44 px icon button. */
+@media (min-width: 768px) {
+  .topbar .brand-row { display: contents; }
+  .topbar .brand-row .share-btn { order: 1; align-self: flex-start; margin-left: 0; margin-top: var(--space-2); }
+}
+@media (max-width: 767px) {
+  .brand-row .share-btn {
+    width: var(--touch-target);
+    padding: 0;
+    justify-content: center;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+  .brand-row .share-btn:hover { background: var(--color-surface-3); color: var(--color-text); }
+  .brand-row .share-btn:active { background: var(--color-border); }
+  .brand-row .share-btn .share-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 /* Phone, figures open: the cards are one scrollable sheet above the map credits, and
    the legend, map buttons and search wait until the figures close (visual QA 21 Dec). */
 @media (max-width: 767px) {
