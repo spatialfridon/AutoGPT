@@ -29,7 +29,7 @@ import feedparser
 import requests
 from lxml import etree
 
-from . import DEFAULT_SOURCE_LIST, USER_AGENT, gdacs, glide, idmc
+from . import DEFAULT_SOURCE_LIST, USER_AGENT, gdacs, glide, idmc, usgs
 from .cap import alert_to_feature, iso, parse_cap, parse_time
 from .people import status_block as people_status
 from .regions import (
@@ -629,6 +629,8 @@ def build(
     status["glide"] = glide.status_block(out_dir / "people" / "glide.json")
     # GDACS automatic alerts: one feed request per build, own file.
     status["gdacs"] = gdacs.build(out_dir, get, now, pcodes=pcodes)
+    # USGS earthquakes M4.5+ of 7 days: one request, own file, linked to GDACS.
+    status["usgs"] = usgs.build(out_dir, get, now, pcodes=pcodes)
     pcode_of = pcodes["regions"]
     for a in area_features:
         props = a["properties"]
