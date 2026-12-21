@@ -1,72 +1,62 @@
 # Zarzari: CAP alert map
 
-Zarzari (formerly capF) is a simple public web map of every official CAP (Common Alerting Protocol) alert
-issued worldwide in the last 24 hours.
+Zarzari combines official warnings with automatic and model-based signals.
+Every item shows its source. Always check the official source before acting.
 
 **Map: https://spatialfridon.github.io/AutoGPT/**
 
-It is a static site. Every 30 minutes a GitHub workflow reads the list of
-official CAP feeds, fetches them, keeps the alerts sent in the last 24 hours
-that have not expired, writes one GeoJSON file and publishes the page with
-GitHub Pages. There is no server, no database and no API key.
+## What it is
 
-> **This map is not an official warning service.** It copies alerts from
-> official feeds and can be late, incomplete or wrong. Always follow your
-> national alerting authority.
+Zarzari is a free public web map of hazards and the people they may affect,
+worldwide. It shows:
 
-## Where the data comes from
+- **Official warnings:** CAP (Common Alerting Protocol) alerts issued by
+  national alerting authorities in the last 24 hours that have not expired.
+- **Automatic signals:** GDACS disaster alerts, USGS earthquakes and NASA EONET
+  storms and volcanoes.
+- **Model-based signals:** river flood forecasts from GloFAS via Open-Meteo.
+- **People:** population, people in need, IPC food security (HDX HAPI) and
+  displacement (IDMC) per region.
 
-- **Which feeds:** the public-domain source list of
-  [Alert-Hub.org](https://www.alert-hub.org/)
-  (`https://alert-hub-sources.s3.amazonaws.com/json`). It lists the CAP feeds
-  of alerting authorities registered with the
-  [WMO Register of Alerting Authorities](https://alertingauthority.wmo.int/).
-  Only entries marked official and operating are used (about 226 feeds from
-  about 150 countries).
-- **The alerts:** each authority's own CAP feed, or Alert-Hub.org's public
-  mirror of it. Every alert on the map names its issuing authority and links to
-  the original CAP message.
-- **How we chose this:** see [docs/research/cap-landscape.md](docs/research/cap-landscape.md).
+Every item names its source and links to it, and every official alert links
+to the authority's original message. Zarzari is not an official warning
+service and can be late, incomplete or wrong. It sends no notifications.
 
-## What is on the map
+It is a static site: no server, no database, no paid service. The main build
+needs no key or account; three optional secrets add more data (see
+[Optional secrets](#optional-secrets)).
 
-- Each alert is drawn as its area (CAP polygon or circle), coloured by
-  severity: Extreme, Severe, Moderate, Minor, Unknown.
-- Alerts that name their area only by code or text are counted on one marker
-  per country, at the country's centre.
-- Filters: severity, hazard type (the CAP `event`) and country. Place search
-  and "locate me" (asks the browser first).
-- Clicking an alert opens one detail panel (a bottom sheet on a phone): hazard,
-  severity, urgency, certainty, issue and expiry time in the visitor's local
-  time, area, issuing authority and links to the original.
-- The header shows the number of active alerts, the number of countries and how
-  fresh the data is. The "About and sources" page lists every feed and whether
-  it worked at the last update (`data/status.json`).
-- Design: dark theme, design tokens in `site/tokens.css`, spec and mock-ups in
-  `docs/design/`.
+## How it works
 
-## Limits
+GitHub Actions builds the data, GitHub Pages serves the page.
 
-- Countries with no CAP feed in the source list are simply empty.
-- A feed that is down or unreadable at update time shows no alerts until the
-  next successful update; it is listed as failed in `data/status.json`. Each
-  feed is tried three times before it counts as failed. A few official feeds
-  (India, the Philippines, Viet Nam) cannot be reached from GitHub's machines;
-  see `docs/research/cap-landscape.md`.
-- Only `Actual`, `Public` alerts are shown. Test messages, cancellations and
-  alerts replaced by a later update are left out. When an authority publishes
-  the same alert in several languages, the English copy is shown.
-- Alerts without an expiry time are shown until 24 hours after they were sent.
-- Alerts without an area shape are not resolved to region outlines yet.
-- Background data (below) is collected but not shown on the map yet. People
-  figures from HDX HAPI can be a year old; IDMC figures are preliminary; GDACS
-  alerts are automatic and not official warnings.
+| Workflow | When | What it does |
+| --- | --- | --- |
+| `pages` | Every 30 minutes, on every push to `master`, by hand | Reads the CAP source list, fetches every feed plus GDACS, USGS and EONET, copies in the newest people and flood artifacts, writes `data/` and publishes `site/` with GitHub Pages. On pull requests it only builds (a preview). |
+| `flood-data` | Twice a day | Reads river discharge forecasts from the Open-Meteo Flood API and keeps them as the `flood-data` artifact. |
+| `people-data` | Weekly (Monday) | Reads HDX HAPI and IDMC people figures and keeps them as the `people-data` artifact. |
+| `tests` | Every pull request | Runs `./run-tests.sh`. |
 
-## Background data (not on the map yet)
+The other workflows (developer, reviewer, QA, DevOps, Jira sync, owner
+approval, design) run the agent pipeline used to build Zarzari. A copy does
+not need them.
 
-Collected so a later page can show who is affected. Each record keeps its
-source and data date, and every source is listed in `data/status.json`. Terms
-and decisions per source: [docs/research/data-sources.md](docs/research/data-sources.md).
+Files written to `data/` by the build (never committed):
+
+| File | What it holds |
+| --- | --- |
+| `alerts.geojson` | One feature per official CAP alert |
+| `areas.geojson` | One feature per CAP area, with how it was placed (outline, code, name or none) |
+| `regions.json` | Highest severity and alert count per region and country |
+| `gdacs.geojson`, `earthquakes.json`, `eonet.json` | Automatic signals (GDACS, USGS, NASA EONET) |
+| `flood_signals.json` | River flood signals (copied from the `flood-data` artifact) |
+| `situation.json` | Hazards and people joined per region, with the counting rules |
+| `status.json` | Build time, every source with its state, record count and data date, every CAP feed and whether it worked |
+
+### Background data (people)
+
+Each record keeps its source and data date. Terms and decisions per source:
+[docs/research/data-sources.md](docs/research/data-sources.md).
 
 | File in `data/` | Source | Updated |
 | --- | --- | --- |
@@ -78,36 +68,117 @@ and decisions per source: [docs/research/data-sources.md](docs/research/data-sou
 Regions get P-codes from the HDX global P-code list (CC BY-IGO), in
 `cap_alerts/admin1_pcodes.json`.
 
-## Run it yourself
-
-```sh
-pip install -r requirements-dev.txt   # Python 3.12
-./run-tests.sh                        # all tests, no network needed
-scripts/build-site.sh _site           # fetch live feeds and build the page
-python -m http.server -d _site 8000   # open http://localhost:8000
-```
-
-`python -m cap_alerts.fetch --out data` only writes the data files:
-`data/alerts.geojson` (one feature per alert), `data/areas.geojson` (one
-feature per CAP area, with how it was placed: outline, code, name or none),
-`data/regions.json` (highest severity and alert count per region and country)
-and `data/status.json`. Use `--sources FILE` to read a saved source list.
-
-How the site is built, published and rolled back:
-[docs/ops/DEPLOYMENT.md](docs/ops/DEPLOYMENT.md).
-
-## Layout
+### Layout
 
 | Path | What it is |
 | --- | --- |
-| `cap_alerts/` | Alert fetcher (Python) |
-| `site/` | The static map page (HTML, CSS, JavaScript, vendored Leaflet) |
-| `scripts/build-site.sh` | Builds the page and data into one folder |
-| `tests/` | All tests, including the checks of the agent pipeline |
-| `run-tests.sh` | The test command used by people, agents and CI |
-| `.github/workflows/` | `pages` (build and publish), `tests`, and the agent workflows (developer, reviewer, QA, DevOps, Jira sync, owner approval) |
-| `docs/design/` | Design system, brand guide, page specs, mock-ups (UI/UX designer agent) |
-| `.claude/`, `CLAUDE.md`, `docs/agents/` | Agent definitions, skills and rules |
+| `cap_alerts/` | The data builder (Python 3.12) |
+| `site/` | The static page (HTML, CSS, JavaScript, vendored MapLibre GL JS) |
+| `scripts/` | Build and artifact scripts used by the workflows |
+| `tests/` | All tests (pytest, no network) |
+| `docs/` | Research, design, specs and operations notes |
+
+## Run it locally
+
+```sh
+pip install -r requirements-dev.txt   # Python 3.12, first time only
+./run-tests.sh                        # all tests, no network needed
+scripts/build-site.sh _site           # copy site/ and fetch live data into _site/data/
+python -m http.server -d _site 8000   # open http://localhost:8000
+```
+
+`python -m cap_alerts.fetch --out data` only writes the data files. Use
+`--sources FILE` to read a saved CAP source list. A local build has no people
+or flood data unless you run `python -m cap_alerts.people --out people` (needs
+`HAPI_APP_IDENTIFIER`) or `python -m cap_alerts.flood --out flood` yourself;
+`data/status.json` and `data/situation.json` then list those sources as not
+available.
+
+## Copy and publish on your own GitHub Pages
+
+1. Fork or copy this repository on GitHub.
+2. Settings → Pages → Source: **GitHub Actions**.
+3. Settings → Actions → General: allow actions to run.
+4. Make `master` your default branch (scheduled builds run from the default
+   branch), or change `master` in `.github/workflows/pages.yml`.
+5. Change the address in the `og:image` tags of `site/index.html` and
+   `site/about.html` to your own Pages address.
+6. Run Actions → `pages` → Run workflow. The map is published at
+   `https://<your-account>.github.io/<repository>/` and then rebuilds every
+   30 minutes. Run `flood-data` and `people-data` once by hand too, so the
+   first build has their artifacts.
+7. Optional: add the secrets below.
+
+You may delete the agent workflows and `.claude/` if you do not use them.
+More on building, publishing and rolling back:
+[docs/ops/DEPLOYMENT.md](docs/ops/DEPLOYMENT.md).
+
+## Optional secrets
+
+Add them under Settings → Secrets and variables → Actions. Never put a key in
+the code or in `site/`: everything in `site/` and `data/` is public.
+
+| Secret | Used for | Without it |
+| --- | --- | --- |
+| `HAPI_APP_IDENTIFIER` | HDX HAPI people figures (population, people in need, IPC food security). Free: generated from an app name and an email through the HAPI API. | The `people-data` HAPI step fails and makes no artifact, so the site has no HAPI figures (or keeps the newest artifact it already had). `situation.json` marks HAPI as not available and regions show no figure, never 0. The map and all hazard sources still work. |
+| `FIRMS_MAP_KEY` | NASA FIRMS active fire detections (planned fires source). Free map key from NASA FIRMS. | No workflow reads it yet. The fires source stays not available in `situation.json`; nothing else changes. |
+| `GOOGLE_FLOOD_API_KEY` | Google Flood Forecasting river forecasts (planned extra flood source). | No workflow reads it yet. Only the Open-Meteo (GloFAS) flood signals are used; nothing else changes. |
+
+## Sources and terms
+
+The About page lists every source with its type, credit line, terms and
+update frequency. Full research, licences and decisions:
+[docs/research/data-sources.md](docs/research/data-sources.md).
+
+| Source | Type | Credit and terms |
+| --- | --- | --- |
+| CAP alerting authorities | Official | Each alert keeps its issuing authority and a link to the original message. Feed list: [Alert-Hub.org](https://www.alert-hub.org/) (public domain), from the [WMO Register of Alerting Authorities](https://alertingauthority.wmo.int/). |
+| [GDACS](https://www.gdacs.org/About/termofuse.aspx) | Automatic | "GDACS (European Commission JRC, UN OCHA, UNOSAT). Automatic, not reviewed by experts." |
+| [USGS Earthquake Hazards Program](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits) | Automatic | Public domain; credit USGS. |
+| [NASA EONET](https://eonet.gsfc.nasa.gov/docs/v3) | Automatic, unofficial | "NASA EONET. Unofficial, not an official source of precise spatial or temporal data." No NASA endorsement. |
+| [Open-Meteo Flood API](https://open-meteo.com/en/terms) | Model | CC BY 4.0, "Weather data by Open-Meteo.com"; model GloFAS (Copernicus Emergency Management Service). Free for non-commercial use. |
+| [HDX HAPI](https://docs.humdata.org/about/hdx-terms-of-service/hapi-terms-of-service) | Automatic | Licence of each dataset, kept with each figure; P-codes OCHA COD-AB via HDX (CC BY-IGO). |
+| [IDMC](https://www.internal-displacement.org/terms-of-use/) | Automatic | CC BY 3.0 IGO, preliminary estimate. No IDMC logo or endorsement. |
+| [OpenFreeMap](https://openfreemap.org/) | Base map | © OpenMapTiles, data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). |
+| [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) | Borders | Public domain, in `site/boundaries/` and `cap_alerts/`. |
+
+Software and other credits:
+
+- Code: MIT, see [LICENSE](LICENSE).
+- Map library: [MapLibre GL JS](https://maplibre.org/) (BSD-3-Clause, in
+  `site/vendor/maplibre`).
+- Place search: [Nominatim](https://nominatim.org/) (OpenStreetMap), one
+  request per search; only the search words are sent.
+- Icons: [Lucide](https://lucide.dev/) (ISC), in `site/assets/icons`.
+- CAP parsing: [capparselib](https://pypi.org/project/capparselib/) (MPL 1.1);
+  feeds: [feedparser](https://pypi.org/project/feedparser/) (BSD-2-Clause).
+- Name and bell logo: Zarzari, in `site/assets/brand` (see
+  [docs/design/brand.md](docs/design/brand.md)). If you publish a copy under
+  your own name, change them.
+
+If you copy Zarzari, keep these credits and re-read each source's terms:
+they can change.
+
+## Limits
+
+- Countries with no CAP feed in the source list are simply empty.
+- A feed that is down or unreadable at update time shows no alerts until the
+  next successful update; it is listed as failed in `data/status.json`. Each
+  feed is tried three times before it counts as failed. A few official feeds
+  (India, the Philippines, Viet Nam) cannot be reached from GitHub's machines;
+  see `docs/research/cap-landscape.md`.
+- Only `Actual`, `Public` alerts are shown. Test messages, cancellations and
+  alerts replaced by a later update are left out. When an authority publishes
+  the same alert in several languages, the English copy is shown. Zarzari does
+  not translate.
+- Alerts without an expiry time are shown until 24 hours after they were sent.
+- Alerts can arrive up to about 30 minutes late, more when a feed is slow.
+- People figures from HDX HAPI can be a year old; IDMC figures are
+  preliminary; GDACS, USGS and EONET signals are automatic and not official
+  warnings; flood signals are model forecasts and not official warnings.
+- Open-Meteo's free API allows non-commercial use only, with daily call
+  limits; a commercial copy needs its own plan.
+- GitHub Actions schedules can run late or be skipped when GitHub is busy.
 
 ## Branches
 
@@ -115,30 +186,6 @@ How the site is built, published and rolled back:
   passes `tests`, `build-site`, review and QA.
 - `master` is production: what is on `master` is what GitHub Pages publishes.
   Only the owner merges release pull requests from `develop` into `master`.
-
-## Licence and credits
-
-- Code: MIT, see [LICENSE](LICENSE).
-- Alerts: published by each issuing authority; the map shows them unchanged
-  and links to the original.
-- Source list: [Alert-Hub.org](https://www.alert-hub.org/) (public domain).
-- Background data: HDX HAPI (licence per dataset, recorded with each figure),
-  IDMC (CC BY 3.0 IGO), GDACS (European Commission JRC, disclaimer), GLIDE
-  (GLIDEnumber, ADRC), HDX P-codes (CC BY-IGO).
-- Map: [MapLibre GL JS](https://maplibre.org/) (BSD-3-Clause, in `site/vendor/maplibre`)
-  with the free [OpenFreeMap](https://openfreemap.org/) "dark" basemap
-  (© OpenMapTiles, data © OpenStreetMap contributors). If it cannot load, the
-  page falls back to [OpenStreetMap](https://www.openstreetmap.org/copyright)
-  tiles (OSM tile usage policy).
-- Place search: [Nominatim](https://nominatim.org/) (OpenStreetMap), one request
-  per search, English results.
-- Icons: [Lucide](https://lucide.dev/) (ISC), in `site/assets/icons`.
-- CAP parsing: [capparselib](https://pypi.org/project/capparselib/) (MPL 1.1),
-  feeds: [feedparser](https://pypi.org/project/feedparser/) (BSD-2-Clause).
-- Country centre points and region borders:
-  [Natural Earth](https://www.naturalearthdata.com/) (public domain), in
-  `cap_alerts/country_points.json`, `cap_alerts/admin1_index.json` and
-  `site/boundaries/` (made by `python -m cap_alerts.build_boundaries`).
 
 This repository started as a fork of
 [Significant-Gravitas/AutoGPT](https://github.com/Significant-Gravitas/AutoGPT)

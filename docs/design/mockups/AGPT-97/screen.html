@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- AGPT-97 mock-up of the finished Zarzari screen. SAMPLE DATA ONLY.
+       <base> points at site/ so it uses the real tokens, styles and icons. -->
+  <base href="../../../../site/">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>Mock-up: Zarzari finished screen (AGPT-97)</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../docs/design/mockups/mock.css">
+  <link rel="stylesheet" href="../docs/design/mockups/AGPT-97/mock97.css">
+</head>
+<body data-state="ready">
+  <div id="map" class="map" role="region" aria-label="Map of hazards and people figures"></div>
+
+  <header class="screen-top">
+    <div class="card-row">
+      <div class="brand-col card">
+        <a class="brand" href="./"><img src="assets/brand/capf-logo.svg" alt="Zarzari" width="111" height="28"></a>
+        <p class="fresh is-fresh">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-clock"></use></svg>
+          <span>Updated 14:05 UTC</span>
+        </p>
+        <div class="brand-actions">
+          <button class="btn btn-secondary" type="button">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-share-2"></use></svg>
+            <span class="btn-label">Share this view</span>
+          </button>
+          <a class="btn btn-text" href="about.html">About and sources</a>
+          <button class="icon-btn collapse-btn" type="button" aria-label="Hide figures" aria-expanded="true">
+            <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-chevron-up"></use></svg>
+          </button>
+        </div>
+      </div>
+
+      <section class="main-card card" aria-labelledby="main-kicker" aria-live="polite">
+        <div class="group-switch" role="radiogroup" aria-label="People group">
+          <button class="group-opt" type="button" role="radio" aria-checked="true">People in need</button>
+          <button class="group-opt" type="button" role="radio" aria-checked="false">Food crisis</button>
+          <button class="group-opt" type="button" role="radio" aria-checked="false">Displaced</button>
+        </div>
+        <p class="main-kicker" id="main-kicker">People in need</p>
+        <div data-loaded>
+          <p class="main-num"><span class="about">about</span>4.2 million</p>
+          <p class="main-line">live in a region with an active severe hazard</p>
+        </div>
+        <p class="main-sub" data-loaded>of about 300 million people in need in 72 countries with data · based on 5 of 7 hazard sources</p>
+        <p class="main-source" data-loaded><span>Source: HDX HAPI, humanitarian needs, 2026</span><span>Updated 18 Dec</span></p>
+        <div data-loading hidden>
+          <span class="skeleton is-num"></span>
+          <p class="main-line">Loading figures…</p>
+          <span class="skeleton"></span>
+        </div>
+      </section>
+
+      <section class="hazard-strip card" aria-labelledby="hz-title">
+        <h2 id="hz-title">How many of them live where each hazard is active</h2>
+        <div class="hazard-cards" data-loaded>
+          <button class="hazard-card" type="button" data-kind="flood" aria-pressed="false">
+            <span class="hz-name"><svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-waves"></use></svg>Flood</span>
+            <span class="hz-num"><span class="about">about </span>2.1 million</span>
+            <span class="hz-line">live where a flood hazard is active</span>
+            <svg class="icon icon-sm check" aria-hidden="true"><use href="assets/icons/sprite.svg#i-check"></use></svg>
+          </button>
+          <button class="hazard-card" type="button" data-kind="storm" aria-pressed="false">
+            <span class="hz-name"><svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-cloud-lightning"></use></svg>Storm</span>
+            <span class="hz-num"><span class="about">about </span>1.6 million</span>
+            <span class="hz-line">live where a storm hazard is active</span>
+            <svg class="icon icon-sm check" aria-hidden="true"><use href="assets/icons/sprite.svg#i-check"></use></svg>
+          </button>
+          <button class="hazard-card" type="button" data-kind="cold" aria-pressed="false">
+            <span class="hz-name"><svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-snowflake"></use></svg>Cold</span>
+            <span class="hz-num"><span class="about">about </span>900,000</span>
+            <span class="hz-line">live where a cold hazard is active</span>
+            <svg class="icon icon-sm check" aria-hidden="true"><use href="assets/icons/sprite.svg#i-check"></use></svg>
+          </button>
+          <button class="hazard-card" type="button" data-kind="fire" aria-pressed="false">
+            <span class="hz-name"><svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-flame"></use></svg>Fire</span>
+            <span class="hz-num"><span class="about">about </span>310,000</span>
+            <span class="hz-line">live where a fire hazard is active</span>
+            <svg class="icon icon-sm check" aria-hidden="true"><use href="assets/icons/sprite.svg#i-check"></use></svg>
+          </button>
+        </div>
+        <div class="hazard-cards" data-loading hidden>
+          <span class="hazard-card" aria-hidden="true"><span class="skeleton is-short"></span><span class="skeleton"></span></span>
+          <span class="hazard-card" aria-hidden="true"><span class="skeleton is-short"></span><span class="skeleton"></span></span>
+          <span class="hazard-card" aria-hidden="true"><span class="skeleton is-short"></span><span class="skeleton"></span></span>
+        </div>
+        <p class="filter-note" id="filter-note" hidden>
+          Map shows flood only.
+          <button class="btn btn-text" type="button">Show all hazards</button>
+        </p>
+        <p class="hazard-note">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-info"></use></svg>
+          A region can have more than one hazard, so these do not add up to the total.
+        </p>
+      </section>
+    </div>
+
+    <nav class="countries-line card" aria-label="Countries" data-loaded>
+      <span class="label">Mostly in:</span>
+      <button class="country-link" type="button">Ukraine <span class="num">1.4 M</span></button>
+      <button class="country-link" type="button">Sudan <span class="num">0.9 M</span></button>
+      <button class="country-link" type="button">Myanmar <span class="num">0.6 M</span></button>
+      <button class="country-link hide-phone" type="button">Somalia <span class="num">0.4 M</span></button>
+      <button class="country-link hide-phone" type="button">Afghanistan <span class="num">0.3 M</span></button>
+      <span class="label">and</span>
+      <button class="country-link" type="button" aria-haspopup="dialog"><span class="show-phone">11 more</span><span class="hide-phone">9 more</span></button>
+    </nav>
+    <p class="countries-line card" data-loading hidden><span class="label">Loading countries…</span></p>
+
+    <div class="cards-summary card">
+      <span><strong>about 4.2 million</strong> people in need · 5 of 7 sources</span>
+      <button class="btn btn-text" type="button" aria-expanded="false">
+        Show figures
+        <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-chevron-down"></use></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Sources panel: tick boxes in two groups. It is also the map legend. -->
+  <aside class="panel card sources-panel" id="sources-panel" aria-labelledby="sources-title" hidden>
+    <span class="grabber" aria-hidden="true"></span>
+    <div class="panel-head">
+      <h2 id="sources-title">Sources</h2>
+      <button class="icon-btn" type="button" aria-label="Close sources">
+        <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-x"></use></svg>
+      </button>
+    </div>
+    <form class="panel-body">
+      <p class="hidden-note sources-lead">Zarzari combines official warnings with automatic and model-based signals. Every item shows its source.</p>
+      <fieldset class="source-group">
+        <legend>Hazards <span class="sources-count">5 of 7 ticked</span></legend>
+        <label class="source-row">
+          <input type="checkbox" checked>
+          <span><span class="source-name">CAP alerts</span>
+            <span class="source-meta"><span class="type-tag">Official</span><span class="when">Updated 14:05 UTC</span></span></span>
+          <svg class="style-sample" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        </label>
+        <label class="source-row">
+          <input type="checkbox" checked>
+          <span><span class="source-name">GDACS</span>
+            <span class="source-meta"><span class="type-tag type-automatic">Automatic</span><span class="when">Updated 14:05 UTC</span></span></span>
+          <svg class="style-sample" viewBox="0 0 32 32" aria-hidden="true"><rect x="9" y="9" width="14" height="14" transform="rotate(45 16 16)" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></svg>
+        </label>
+        <label class="source-row">
+          <input type="checkbox" checked>
+          <span><span class="source-name">Earthquakes (USGS)</span>
+            <span class="source-meta"><span class="type-tag type-automatic">Automatic</span><span class="when">Updated 14:05 UTC</span></span></span>
+          <svg class="style-sample" viewBox="0 0 32 32" aria-hidden="true"><rect x="9" y="9" width="14" height="14" transform="rotate(45 16 16)" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></svg>
+        </label>
+        <label class="source-row">
+          <input type="checkbox" checked>
+          <span><span class="source-name">Storms and volcanoes (NASA EONET)</span>
+            <span class="source-meta"><span class="type-tag type-automatic">Automatic</span><span class="when">Updated 14:05 UTC</span></span></span>
+          <svg class="style-sample" viewBox="0 0 32 32" aria-hidden="true"><rect x="9" y="9" width="14" height="14" transform="rotate(45 16 16)" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></svg>
+        </label>
+        <label class="source-row">
+          <input type="checkbox" checked>
+          <span><span class="source-name">River floods (Open-Meteo)</span>
+            <span class="source-meta"><span class="type-tag type-model">Model</span><span class="when">Model run 00:00 UTC</span></span></span>
+          <svg class="style-sample" viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="0.1 4.5"/></svg>
+        </label>
+        <label class="source-row is-unavailable">
+          <input type="checkbox" disabled>
+          <span><span class="source-name">Fires</span>
+            <span class="source-meta"><span class="type-tag type-automatic">Automatic</span><span class="when">Not available yet</span></span></span>
+          <svg class="style-sample" viewBox="0 0 32 32" aria-hidden="true"><rect x="9" y="9" width="14" height="14" transform="rotate(45 16 16)" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></svg>
+        </label>
+        <label class="source-row is-unavailable">
+          <input type="checkbox" disabled>
+          <span><span class="source-name">Forecast signals</span>
+            <span class="source-meta"><span class="type-tag type-model">Model</span><span class="when">Not available yet</span></span></span>
+          <svg class="style-sample" viewBox="0 0 32 32" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="0.1 4.5"/></svg>
+        </label>
+      </fieldset>
+
+      <fieldset class="source-group">
+        <legend>People <span class="sources-count">3 of 3 ticked</span></legend>
+        <label class="source-row">
+          <input type="checkbox" checked>
+          <span><span class="source-name">People in need (HDX HAPI)</span>
+            <span class="source-meta"><span class="type-tag">Official</span><span class="when">Data 2026 · updated 18 Dec</span></span></span>
+          <svg class="style-sample" viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="6" width="20" height="20" rx="3" class="people-sample"/></svg>
+        </label>
+        <div class="people-scale" aria-label="People in need per region, on the map">
+          <span class="people-step s1">under 10,000</span>
+          <span class="people-step s2">10,000 to 100,000</span>
+          <span class="people-step s3">100,000 to 1 million</span>
+          <span class="people-step s4">over 1 million</span>
+        </div>
+        <label class="source-row">
+          <input type="checkbox" checked>
+          <span><span class="source-name">Food insecurity (IPC)</span>
+            <span class="source-meta"><span class="type-tag">Official</span><span class="when">Data Oct 2026 · updated 18 Dec</span></span></span>
+          <svg class="style-sample" viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="6" width="20" height="20" rx="3" class="people-sample"/></svg>
+        </label>
+        <label class="source-row">
+          <input type="checkbox" checked>
+          <span><span class="source-name">Displaced (IDMC)</span>
+            <span class="source-meta"><span class="type-tag type-automatic">Automatic</span><span class="when">Preliminary · updated 20 Dec</span></span></span>
+          <svg class="style-sample" viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="6" width="20" height="20" rx="3" class="people-sample"/></svg>
+        </label>
+      </fieldset>
+      <p class="hidden-note">The map fills regions with the group picked in the card. Hazards are drawn on top: circle and solid line official, diamond and dashed line automatic, square and dotted line model.</p>
+    </form>
+    <div class="panel-foot">
+      <button class="btn btn-secondary" type="button" disabled>Tick all sources</button>
+      <a class="btn btn-text show-phone-inline" href="about.html">About and sources</a>
+    </div>
+  </aside>
+
+  <!-- Place view: only the clicked place -->
+  <aside class="panel panel-right card place-view" id="place-panel" aria-labelledby="place-title" hidden>
+    <span class="grabber" aria-hidden="true"></span>
+    <div class="panel-head">
+      <div>
+        <p class="place-kicker">Ukraine</p>
+        <h2 id="place-title">Kherson oblast</h2>
+      </div>
+      <button class="icon-btn" type="button" aria-label="Close place">
+        <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-x"></use></svg>
+      </button>
+    </div>
+    <div class="panel-body">
+      <section class="place-section" aria-labelledby="pp-title">
+        <h3 id="pp-title">People here</h3>
+        <dl class="people-figs">
+          <dt>People in need</dt><dd>about 410,000</dd>
+          <dd class="fig-src">HDX HAPI, humanitarian needs, 2026</dd>
+          <dt>Food crisis (IPC Phase 3 or worse)</dt><dd class="is-nodata">no data</dd>
+          <dd class="fig-src">No IPC figure for this region</dd>
+          <dt>Displaced in the last 180 days</dt><dd>about 12,000</dd>
+          <dd class="fig-src">IDMC, preliminary estimate, Jun to Dec 2026</dd>
+        </dl>
+      </section>
+      <section class="place-section" aria-labelledby="ph-title">
+        <h3 id="ph-title">Hazards here (3)</h3>
+        <ul class="hazard-list">
+          <li class="hazard-item sev-Severe">
+            <div class="hazard-item-top">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-waves"></use></svg>
+              <span class="hazard-item-title">Flood warning</span>
+              <span class="type-tag">Official</span>
+            </div>
+            <p class="meta">Severe · issued by Sample National Weather Service (CAP alerts)</p>
+            <p class="meta">From 21 Dec 06:00 until 23 Dec 18:00 UTC</p>
+            <a href="#" target="_blank" rel="noopener">Open the original alert <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-external-link"></use></svg></a>
+          </li>
+          <li class="hazard-item sev-Severe">
+            <div class="hazard-item-top">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-cloud-lightning"></use></svg>
+              <span class="hazard-item-title">Severe storm</span>
+              <span class="type-tag type-automatic">Automatic</span>
+            </div>
+            <p class="meta">Storms and volcanoes (NASA EONET)</p>
+            <p class="meta">Open since 20 Dec</p>
+            <a href="#" target="_blank" rel="noopener">Open the event at NASA EONET <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-external-link"></use></svg></a>
+          </li>
+          <li class="hazard-item sev-Severe">
+            <div class="hazard-item-top">
+              <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-waves"></use></svg>
+              <span class="hazard-item-title">High river flow: Dnipro</span>
+              <span class="type-tag type-model">Model</span>
+            </div>
+            <p class="meta">River floods (Open-Meteo, GloFAS) · above the 1-in-100-days level</p>
+            <p class="meta">Peak expected 23 Dec · model run 21 Dec 00:00 UTC</p>
+            <a href="#" target="_blank" rel="noopener">Open the forecast at Open-Meteo <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-external-link"></use></svg></a>
+          </li>
+        </ul>
+      </section>
+    </div>
+    <div class="panel-foot">
+      <p class="panel-trust">Zarzari combines official warnings with automatic and model-based signals. Every item shows its source.</p>
+    </div>
+  </aside>
+
+  <!-- "N more" countries list -->
+  <aside class="panel panel-right card countries-pop" id="countries-panel" aria-labelledby="countries-title" hidden>
+    <span class="grabber" aria-hidden="true"></span>
+    <div class="panel-head">
+      <h2 id="countries-title">All 14 countries</h2>
+      <button class="icon-btn" type="button" aria-label="Close countries">
+        <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-x"></use></svg>
+      </button>
+    </div>
+    <div class="panel-body">
+      <table class="country-table">
+        <thead><tr><th>Country</th><th class="num">People in need</th></tr></thead>
+        <tbody>
+          <tr><td><button class="country-link" type="button">Ukraine</button></td><td class="num">about 1.4 million</td></tr>
+          <tr><td><button class="country-link" type="button">Sudan</button></td><td class="num">about 900,000</td></tr>
+          <tr><td><button class="country-link" type="button">Myanmar</button></td><td class="num">about 600,000</td></tr>
+          <tr><td><button class="country-link" type="button">Somalia</button></td><td class="num">about 400,000</td></tr>
+          <tr><td><button class="country-link" type="button">Afghanistan</button></td><td class="num">about 300,000</td></tr>
+          <tr><td><button class="country-link" type="button">Mozambique</button></td><td class="num">about 170,000</td></tr>
+          <tr><td><button class="country-link" type="button">Haiti</button></td><td class="num">about 120,000</td></tr>
+          <tr><td><button class="country-link" type="button">Philippines</button></td><td class="num">about 95,000</td></tr>
+          <tr><td><button class="country-link" type="button">Chad</button></td><td class="num">about 60,000</td></tr>
+          <tr><td><button class="country-link" type="button">Ethiopia</button></td><td class="num">about 48,000</td></tr>
+          <tr><td><button class="country-link" type="button">Nigeria</button></td><td class="num">about 31,000</td></tr>
+          <tr><td><button class="country-link" type="button">Colombia</button></td><td class="num">about 12,000</td></tr>
+          <tr><td><button class="country-link" type="button">Venezuela</button></td><td class="num">about 4,000</td></tr>
+          <tr><td><button class="country-link" type="button">Mali</button></td><td class="num">about 900</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </aside>
+
+  <div class="map-controls">
+    <div class="control-group card zoom-group">
+      <button class="icon-btn" type="button" aria-label="Zoom in"><svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-plus"></use></svg></button>
+      <button class="icon-btn" type="button" aria-label="Zoom out"><svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-minus"></use></svg></button>
+    </div>
+    <div class="control-group card">
+      <button class="icon-btn" type="button" aria-label="Show my location"><svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-locate-fixed"></use></svg></button>
+    </div>
+  </div>
+
+  <p class="trust-line">Zarzari combines official warnings with automatic and model-based signals. Every item shows its source. <a href="about.html">About and sources</a></p>
+  <p class="mock-attrib">Boundaries: Natural Earth (public domain). Mock-up map, not the real basemap.</p>
+
+  <div class="phone-sources-bar">
+    <button class="btn btn-secondary" type="button" aria-controls="sources-panel" aria-expanded="false">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-layers"></use></svg>
+      Sources · 5 of 7 hazard sources
+    </button>
+  </div>
+
+  <div class="toast card" id="share-toast" role="status" hidden>
+    <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-link"></use></svg>
+    <span>Link copied. It opens the map as you see it now.</span>
+  </div>
+
+  <script src="../docs/design/mockups/boundaries-sample.js"></script>
+  <script src="../docs/design/mockups/AGPT-97/mock97.js"></script>
+</body>
+</html>

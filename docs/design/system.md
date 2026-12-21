@@ -199,8 +199,97 @@ each one. Names are the CSS classes the code uses.
   `--text-lg`); the full text is shown once in the alert as a
   muted `.where` line with the map-pin icon, after the badge, headline and expiry.
 
+## Finished screen (AGPT-97)
+
+Spec: [AGPT-97.md](AGPT-97.md). Mock-ups: [mockups/AGPT-97/](mockups/AGPT-97/).
+Zarzari combines official warnings with automatic and model-based signals.
+Every item shows its source.
+
+### People fill
+
+One blue hue in four lightness steps, so it is never read as a severity
+colour or the accent, and stays ordered with colour blindness. Drawn at
+`--map-people-fill-opacity` under the hazards; no figure = no fill.
+
+| Token | Value | Step |
+|---|---|---|
+| `--people-fill-1` | `#33416a` | under 10,000 |
+| `--people-fill-2` | `#34497a` | 10,000 to 100,000 |
+| `--people-fill-3` | `#4762a8` | 100,000 to 1 million |
+| `--people-fill-4` | `#6a86d4` | over 1 million |
+| `--map-people-fill-opacity` | 0.6 | fill opacity |
+| `--map-people-line` | 0.5 | px region edge, in `--color-border` |
+
+These are fills, not text. Each legend swatch has a `--color-border` edge and
+a word, and severity outlines (orange, magenta, 2.5 to 3 px) stay clear on
+every step.
+
+### Source type: official, automatic, model
+
+Never colour alone: line style, symbol shape and a word.
+
+| Type | Line token | Value | Symbol | Label border |
+|---|---|---|---|---|
+| Official | `--map-dash-official` | `1 0` (solid) | circle | `--tag-border-official` solid |
+| Automatic | `--map-dash-automatic` | `3 2` (dashed) | diamond | `--tag-border-automatic` dashed |
+| Model | `--map-dash-model` | `0.1 2` (dotted, round caps) | rounded square | `--tag-border-model` dotted |
+
+Dash values are in line-width units (MapLibre `line-dasharray`). Line colour
+and width stay the severity colour and weight.
+
+| Token | Value | Use |
+|---|---|---|
+| `--map-symbol-size` | 28 | px hazard symbol, hazard icon inside |
+| `--map-symbol-stroke` | 2 | px symbol outline, dashed like the type |
+| `--map-dim-opacity` | 0.3 | everything outside the selected place |
+| `--color-skeleton` | `--color-surface-3` | loading blocks |
+| `--motion-skeleton` | 1400ms | skeleton pulse; 0 with reduced motion |
+| `--text-3xl` | 40px (32px phone) | the one main number |
+| `--main-card-width` | 26rem | main card |
+| `--hazard-card-width` | 9.5rem | one hazard card |
+| `--hazard-card-min-height` | 6.5rem (3.5rem phone) | hazard card |
+| `--sources-panel-width` | `--panel-width` | sources panel |
+| `--place-width` | `--detail-width` | place view |
+| `--countries-pop-width` | 22rem | full country list |
+| `--skeleton-line` | 0.75rem | height of a skeleton text line |
+
+`--sources-top` and `--panel-top` are set at runtime by app.js from the
+bottom of `.screen-top`, the same way as `--attrib-height`.
+
+### Components
+
+| Component | Class | Notes |
+|---|---|---|
+| Top block | `.screen-top`, `.card-row` | Brand, main card, hazard strip; countries line under it |
+| Brand column | `.brand-col` | Logo, freshness, "Share this view", About; phone: one row |
+| Main card | `.main-card` (`.is-zero`, `.is-nodata`) | Switch, kicker, `.main-num`, `.main-line`, `.main-sub`, `.main-source` |
+| Group switch | `.group-switch` > `.group-opt[aria-checked]` | Three options, radiogroup |
+| Hazard strip | `.hazard-strip` > `.hazard-cards` > `.hazard-card[aria-pressed]` | Neutral cards, accent border + check when pressed; `.hazard-note`, `.filter-note` |
+| Countries line | `.countries-line` > `.country-link` | "Mostly in:", top countries, "and N more" |
+| Country list | `.countries-pop` + `.country-table` | Panel (desktop), sheet (phone) |
+| Card states | `.skeleton`, `.card-state` (`.is-error`) | Loading, no data, error inside a card |
+| Type label | `.type-tag` (`.type-automatic`, `.type-model`) | Border style follows the map line |
+| Sources panel | `.sources-panel` > `.source-group` > `.source-row` | Tick box, name, `.source-meta`, `.style-sample`; `.is-unavailable`, `.is-stale`, `.is-failed`; `.people-scale` |
+| Place view | `.place-view`, `.place-section`, `.people-figs`, `.hazard-list` > `.hazard-item.sev-*` | Only the clicked place |
+| Phone | `.cards-summary`, `.collapse-btn`, `.phone-sources-bar` | Collapsed cards and the Sources button |
+
+Hazard-type icons (Lucide): flood `waves`, storm `cloud-lightning`, fire
+`flame`, earthquake `activity`, heat `thermometer-sun`, cold `snowflake`,
+other `circle-dot`. Share: `share-2`, `link`.
+
 ## Writing
 
 Plain words. A button says what it does ("Clear filters", "Try again",
 "Show all sources"). Error messages say what happened and what to do, never raw
 error text.
+
+
+## Less severe items (AGPT-97 owner decision)
+
+| Token | Value | Use |
+|---|---|---|
+| `--map-line-muted` | 1 | px line of less severe hazards (shown, not counted) |
+| `--map-symbol-size-muted` | 20 | px symbol of less severe hazards |
+| `--map-muted-opacity` | 0.55 | opacity of less severe hazards |
+
+Icon `volcano` (Lucide, lucide-static 1.94.0) added for the volcano hazard type.

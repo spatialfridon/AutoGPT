@@ -33,7 +33,7 @@
     var sources = (st.sources || []).slice().sort(function (a, b) {
       return ((a.country || "") + a.authority).localeCompare((b.country || "") + b.authority);
     });
-    el("feeds-intro").textContent = sources.length + " official feeds were read at the last update; " +
+    el("feeds-intro").textContent = sources.length + " CAP feeds were read at the last update; " +
       (st.feeds_failed || 0) + " could not be read.";
     var list = el("feeds");
     sources.forEach(function (s) {

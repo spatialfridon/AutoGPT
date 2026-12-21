@@ -1,0 +1,38 @@
+{
+  "what": "Raw figures behind the GFM feasibility decision (Copernicus GFM via the public EODC STAC API)",
+  "measured": "2026-12-21, from a browser session (fetch from a web page); the agent build environment cannot reach stac.eodc.eu",
+  "day": "2026-12-19",
+  "search": {
+    "endpoint": "POST https://stac.eodc.eu/api/v1/search",
+    "body": {"collections": ["GFM"], "datetime": "2026-12-19T00:00:00Z/2026-12-19T23:59:59Z", "limit": 500, "fields": {"include": ["id", "bbox", "properties.flooded_pixels", "properties.floodable_pixels", "properties.anomaly_detected", "properties.Equi7Tile"]}},
+    "pages": 5,
+    "seconds": 1,
+    "items": 2302,
+    "items_with_flooded_pixels_gt_0": 2302,
+    "items_with_anomaly_detected": 540,
+    "sum_flooded_pixels_as_km2_at_20m": 126025
+  },
+  "collection": {"license": "other", "license_link": "https://global-flood.emergency.copernicus.eu/terms-of-service/", "providers": ["JRC CEMS", "EODC"]},
+  "asset_access": {
+    "asset": "ensemble_flood_extent",
+    "example": "https://data.eodc.eu/collections/GFM_LAYERS/flood_extent/NA020M/2026/12/19/ENSEMBLE_FLOOD_20261219T235907_VV_NA020M_E093N015T3.tif",
+    "head_status": 200,
+    "accept_ranges": "bytes",
+    "range_status": 206,
+    "login_needed": false,
+    "rate_limit_headers_seen": false
+  },
+  "whole_tile_bytes_sample_of_20": [202837, 459009, 192978, 2532802, 246615, 125096, 123027, 123916, 161403, 815680, 1230403, 790045, 208038, 512752, 125749, 158024, 139182, 124943, 227101, 155751],
+  "geotiff_layout": {"compression": 50000, "compression_name": "ZSTD", "block_px": 512, "ifd_widths_px": [15000, 7500, 3750, 1875, 937, 468]},
+  "overview_1875px_block_bytes_sample_of_8_anomaly_tiles": [
+    {"tile": "NA020M_E096N006T3", "flooded_pixels": 93507, "blocks": 16, "bytes": 6679},
+    {"tile": "NA020M_E096N003T3", "flooded_pixels": 93507, "blocks": 16, "bytes": 8307},
+    {"tile": "NA020M_E093N006T3", "flooded_pixels": 93507, "blocks": 16, "bytes": 5493},
+    {"tile": "NA020M_E093N003T3", "flooded_pixels": 93507, "blocks": 16, "bytes": 8675},
+    {"tile": "AS020M_E045N042T3", "flooded_pixels": 64764, "blocks": 16, "bytes": 6596},
+    {"tile": "AS020M_E045N039T3", "flooded_pixels": 64764, "blocks": 16, "bytes": 7126},
+    {"tile": "AS020M_E042N042T3", "flooded_pixels": 64764, "blocks": 16, "bytes": 4748},
+    {"tile": "AS020M_E042N039T3", "flooded_pixels": 64764, "blocks": 16, "bytes": 4569}
+  ],
+  "not_measured": ["runtime of the per-region pixel count on a GitHub runner", "size of the per-region summary JSON"]
+}

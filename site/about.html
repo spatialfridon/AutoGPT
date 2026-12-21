@@ -6,6 +6,14 @@
   <meta name="color-scheme" content="dark">
   <title>About and sources · Zarzari</title>
   <meta name="description" content="Where Zarzari's alerts come from, how often they update, and what the map cannot show.">
+  <meta name="theme-color" content="#151a21">
+  <meta property="og:title" content="About and sources · Zarzari">
+  <meta property="og:description" content="Where Zarzari's alerts come from, how often they update, and what the map cannot show.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://spatialfridon.github.io/AutoGPT/assets/brand/social-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="style.css">
@@ -22,13 +30,13 @@
 
   <main class="page-main">
     <h1>About and sources</h1>
-    <p class="lead">Zarzari shows official alerts from national authorities. It is not an official warning service.
-    Always follow the instructions of your national alerting authority.</p>
+    <p class="lead">Zarzari combines official warnings with automatic and model-based signals. Every item shows its source. Always check the official source before acting.</p>
 
     <section>
       <h2>Where the alerts come from</h2>
-      <p>Every alert on the map is copied from a public CAP (Common Alerting Protocol) feed of an official
-      alerting authority, such as a national weather or civil protection service. The list of feeds comes from
+      <p>Official warnings are copied from public CAP (Common Alerting Protocol) feeds of alerting authorities,
+      such as national weather or civil protection services. Automatic and model-based signals come from other
+      public sources and are not official warnings. The list of CAP feeds comes from
       <a href="https://www.alert-hub.org/" rel="noopener">Alert-Hub.org</a>, which lists the authorities in the
       <a href="https://alertingauthority.wmo.int/" rel="noopener">WMO Register of Alerting Authorities</a>.
       Each alert names its issuing authority and links to the original message.</p>
@@ -52,13 +60,128 @@
       </ul>
     </section>
 
+    <section aria-labelledby="credits-title">
+      <h2 id="credits-title">Sources and credits</h2>
+      <p>Every source Zarzari uses, what kind of information it gives, and its terms. Official means issued by an
+      alerting authority. Automatic and model-based signals come from monitoring systems and forecast models;
+      they are not official warnings.</p>
+      <ul class="credits">
+        <li class="credit" data-source="cap">
+          <div class="credit-head">
+            <h3>CAP alerting authorities</h3>
+            <span class="type-tag">Official</span>
+          </div>
+          <dl>
+            <dt>Provides</dt><dd>Warnings from national weather, civil protection and other alerting authorities, from their public CAP feeds.</dd>
+            <dt>Credit</dt><dd class="credit-line">Each alert names its issuing authority and links to the original message. Source list: Alert-Hub.org (public domain), from the WMO Register of Alerting Authorities.</dd>
+            <dt>Terms</dt><dd><a href="https://www.alert-hub.org/" rel="noopener">Alert-Hub.org</a> and <a href="https://alertingauthority.wmo.int/" rel="noopener">WMO Register of Alerting Authorities</a>; each alert is published by its authority for public warning.</dd>
+            <dt>Updated</dt><dd>Every 30 minutes</dd>
+          </dl>
+        </li>
+        <li class="credit" data-source="gdacs">
+          <div class="credit-head">
+            <h3>GDACS</h3>
+            <span class="type-tag type-automatic">Automatic</span>
+          </div>
+          <dl>
+            <dt>Provides</dt><dd>Automatic disaster alerts: earthquakes, tropical cyclones, floods, volcanoes, droughts and wildfires.</dd>
+            <dt>Credit</dt><dd class="credit-line">GDACS (European Commission JRC, UN OCHA, UNOSAT). Automatic, not reviewed by experts.</dd>
+            <dt>Terms</dt><dd><a href="https://www.gdacs.org/About/termofuse.aspx" rel="noopener">GDACS terms of use and disclaimer</a></dd>
+            <dt>Updated</dt><dd>Every 30 minutes</dd>
+          </dl>
+        </li>
+        <li class="credit" data-source="usgs">
+          <div class="credit-head">
+            <h3>USGS Earthquake Hazards Program</h3>
+            <span class="type-tag type-automatic">Automatic</span>
+          </div>
+          <dl>
+            <dt>Provides</dt><dd>Earthquakes of magnitude 4.5 and above from the last 7 days, each linked to its USGS event page.</dd>
+            <dt>Credit</dt><dd class="credit-line">USGS Earthquake Hazards Program (U.S. Geological Survey). Public domain.</dd>
+            <dt>Terms</dt><dd><a href="https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits" rel="noopener">USGS copyrights and credits</a></dd>
+            <dt>Updated</dt><dd>Every 30 minutes</dd>
+          </dl>
+        </li>
+        <li class="credit" data-source="eonet">
+          <div class="credit-head">
+            <h3>NASA EONET</h3>
+            <span class="type-tag type-automatic">Automatic, unofficial</span>
+          </div>
+          <dl>
+            <dt>Provides</dt><dd>Open severe storms and volcanoes, with links to the upstream sources of each event.</dd>
+            <dt>Credit</dt><dd class="credit-line">NASA EONET. Unofficial, not an official source of precise spatial or temporal data. No endorsement by NASA is implied.</dd>
+            <dt>Terms</dt><dd><a href="https://eonet.gsfc.nasa.gov/docs/v3" rel="noopener">EONET documentation and notes</a></dd>
+            <dt>Updated</dt><dd>Every 30 minutes</dd>
+          </dl>
+        </li>
+        <li class="credit" data-source="flood">
+          <div class="credit-head">
+            <h3>Open-Meteo Flood API (GloFAS)</h3>
+            <span class="type-tag type-model">Model</span>
+          </div>
+          <dl>
+            <dt>Provides</dt><dd>River flood signals: 7-day river discharge forecasts, compared with each river's own history.</dd>
+            <dt>Credit</dt><dd class="credit-line">Weather data by Open-Meteo.com (CC BY 4.0). Flood model: GloFAS, Copernicus Emergency Management Service. Automatic model forecast, not an official warning.</dd>
+            <dt>Terms</dt><dd><a href="https://open-meteo.com/en/terms" rel="noopener">Open-Meteo terms</a>, data under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a></dd>
+            <dt>Updated</dt><dd>Twice a day</dd>
+          </dl>
+        </li>
+        <li class="credit" data-source="hapi">
+          <div class="credit-head">
+            <h3>HDX HAPI</h3>
+            <span class="type-tag type-automatic">Automatic</span>
+          </div>
+          <dl>
+            <dt>Provides</dt><dd>Population, people in need and IPC food security per region, and the P-codes that join them to the map regions.</dd>
+            <dt>Credit</dt><dd class="credit-line">Dataset name and provider from HDX, via HDX HAPI; licence of each dataset. P-codes: OCHA COD-AB via HDX (CC BY-IGO).</dd>
+            <dt>Terms</dt><dd><a href="https://docs.humdata.org/about/hdx-terms-of-service/hapi-terms-of-service" rel="noopener">HDX HAPI terms of service</a> and <a href="https://docs.humdata.org/about/data-licenses" rel="noopener">HDX data licences</a></dd>
+            <dt>Updated</dt><dd>Weekly</dd>
+          </dl>
+        </li>
+        <li class="credit" data-source="idmc">
+          <div class="credit-head">
+            <h3>IDMC</h3>
+            <span class="type-tag type-automatic">Automatic</span>
+          </div>
+          <dl>
+            <dt>Provides</dt><dd>Internal displacement figures of the last 180 days, through IDMC's datasets on HDX.</dd>
+            <dt>Credit</dt><dd class="credit-line">IDMC (CC BY 3.0 IGO), preliminary estimate. No endorsement by IDMC is implied.</dd>
+            <dt>Terms</dt><dd><a href="https://www.internal-displacement.org/terms-of-use/" rel="noopener">IDMC terms of use</a></dd>
+            <dt>Updated</dt><dd>Weekly</dd>
+          </dl>
+        </li>
+        <li class="credit" data-source="basemap">
+          <div class="credit-head">
+            <h3>OpenFreeMap and OpenStreetMap</h3>
+            <span class="type-tag type-reference">Base map</span>
+          </div>
+          <dl>
+            <dt>Provides</dt><dd>The base map: land, water, roads and place names.</dd>
+            <dt>Credit</dt><dd class="credit-line"><a href="https://openfreemap.org/" rel="noopener">OpenFreeMap</a>, &copy; <a href="https://www.openmaptiles.org/" rel="noopener">OpenMapTiles</a>, data &copy; OpenStreetMap contributors.</dd>
+            <dt>Terms</dt><dd><a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap copyright and licence (ODbL)</a></dd>
+            <dt>Updated</dt><dd>Loaded live from OpenFreeMap</dd>
+          </dl>
+        </li>
+        <li class="credit" data-source="naturalearth">
+          <div class="credit-head">
+            <h3>Natural Earth</h3>
+            <span class="type-tag type-reference">Borders</span>
+          </div>
+          <dl>
+            <dt>Provides</dt><dd>Simplified region and country borders and country centre points.</dd>
+            <dt>Credit</dt><dd class="credit-line">Boundaries: Natural Earth. Public domain.</dd>
+            <dt>Terms</dt><dd><a href="https://www.naturalearthdata.com/about/terms-of-use/" rel="noopener">Natural Earth terms of use</a></dd>
+            <dt>Updated</dt><dd>Fixed copy, updated by hand</dd>
+          </dl>
+        </li>
+      </ul>
+    </section>
+
     <section>
       <h2>Map, search and privacy</h2>
-      <p>Basemap: <a href="https://openfreemap.org/" rel="noopener">OpenFreeMap</a>, &copy; <a href="https://www.openmaptiles.org/" rel="noopener">OpenMapTiles</a>,
-      data &copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a>.
+      <p>Map: <a href="https://maplibre.org/" rel="noopener">MapLibre GL JS</a>; base map and borders are credited above.
       Place search: <a href="https://nominatim.org/" rel="noopener">Nominatim</a>, data &copy; OpenStreetMap contributors;
       only the words you search for are sent to it.</p>
-      <p>Region and country borders: <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a> (public domain), simplified.</p>
       <p>Zarzari uses no cookies and no tracking. "Show my location" uses your browser's location only after you allow it,
       and the position never leaves your browser.</p>
     </section>

@@ -129,7 +129,7 @@ a:hover { color: var(--color-accent-hover); }
   padding: 0 var(--space-1) 0 var(--space-3);
   border-radius: var(--radius-pill);
 }
-.search:focus-within { border-color: var(--color-accent); }
+.search:focus-within { border-color: var(--color-accent); box-shadow: var(--focus-ring); }
 .search > .icon { color: var(--color-text-muted); }
 .search input {
   flex: 1 1 auto;
@@ -338,8 +338,8 @@ button:disabled, input:disabled, select:disabled, .is-disabled {
   left: 50%;
   transform: translateX(-50%);
   z-index: var(--z-map-ui);
-  /* One row above the map credits, so it never covers them. */
-  bottom: var(--space-7);
+  /* Above the map credits (measured), so it never covers them. */
+  bottom: var(--controls-bottom);
   max-width: min(var(--trust-max-width), calc(100% - 2 * var(--space-4) - 2 * var(--legend-reserve)));
   padding: var(--space-1) var(--space-4);
   border-radius: var(--radius-pill);
@@ -703,7 +703,8 @@ button:disabled, input:disabled, select:disabled, .is-disabled {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  z-index: var(--z-map-ui);
+  /* Under the cards, panels and legend: a note on the map, never a cover over controls. */
+  z-index: calc(var(--z-map-ui) - 1);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -713,7 +714,7 @@ button:disabled, input:disabled, select:disabled, .is-disabled {
   text-align: center;
 }
 .state-card h2 { font-size: var(--text-lg); }
-.state-card p { color: var(--color-text-muted); font-size: var(--text-sm); }
+.state-card p { color: var(--color-text-muted); font-size: var(--text-sm); text-wrap: balance; }
 .state-card .btn { margin-top: var(--space-2); }
 .state-icon { color: var(--color-text-muted); }
 .state-card.is-error .state-icon { color: var(--color-critical); }
@@ -859,3 +860,637 @@ dialog::backdrop { background: var(--color-overlay); }
 @keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
 
 .trust-phone { display: none; font-size: var(--text-xs); color: var(--color-text-muted); }
+
+/* =========================================================================
+ * Finished screen (AGPT-97). Spec: docs/design/AGPT-97.md.
+ * Cards at the top, sources panel on the left, place view on the right.
+ * Component styles only; the build tickets add the markup.
+ * ========================================================================= */
+
+/* Top row: brand, main card, hazard strip --------------------------------- */
+.screen-top {
+  position: absolute;
+  top: var(--space-4);
+  left: var(--space-4);
+  right: var(--space-4);
+  z-index: var(--z-map-ui);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+.screen-top > *, .card-row > * { pointer-events: auto; }
+.card-row { display: flex; align-items: stretch; gap: var(--space-3); max-width: 100%; pointer-events: none; }
+
+.brand-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+.brand-col .fresh { font-size: var(--text-xs); color: var(--color-text-muted); }
+.brand-col .brand-actions { display: flex; flex-direction: column; gap: var(--space-1); margin-top: auto; }
+.brand-col .brand-actions .btn { justify-content: flex-start; }
+
+/* Main card: the one number */
+.main-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex: none;
+  width: var(--main-card-width);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+.main-kicker {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--letter-spacing-caps);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.main-num {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  font-variant-numeric: tabular-nums;
+}
+.main-num .about { font-size: var(--text-lg); font-weight: var(--weight-regular); color: var(--color-text-muted); }
+.main-line { font-size: var(--text-md); line-height: var(--leading-tight); }
+.main-sub { font-size: var(--text-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.main-source { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); font-size: var(--text-xs); color: var(--color-text-muted); }
+.main-card.is-zero .main-num, .main-card.is-nodata .main-num { color: var(--color-text-muted); }
+.main-card.is-nodata .main-num { font-size: var(--text-2xl); }
+.card-state { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-sm); }
+.card-state .icon { color: var(--color-text-muted); margin-top: var(--space-1); }
+.card-state.is-error .icon { color: var(--color-critical); }
+.cards-summary .nowrap { white-space: nowrap; }
+
+/* Group switch: three options, one picked (role="radiogroup") */
+.group-switch {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  justify-content: stretch;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  border: var(--border-width) solid var(--color-border);
+}
+.group-opt {
+  min-height: var(--touch-target);
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-standard);
+}
+.group-opt:hover { background: var(--color-surface-3); color: var(--color-text); }
+.group-opt:active { background: var(--color-border); }
+.group-opt[aria-checked="true"] {
+  background: var(--color-surface-1);
+  border-color: var(--color-accent);
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
+.group-opt:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Hazard strip: one small card per hazard type above zero */
+.hazard-strip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+}
+.hazard-strip h2 { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--color-text-muted); }
+.hazard-cards { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.hazard-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  width: var(--hazard-card-width);
+  min-height: var(--hazard-card-min-height);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-standard),
+    opacity var(--motion-fast) var(--ease-standard);
+}
+.hazard-card:hover { background: var(--color-surface-3); }
+.hazard-card:active { background: var(--color-border); }
+.hazard-card:disabled { opacity: 0.45; cursor: not-allowed; }
+.hz-name { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.hz-num { font-size: var(--text-lg); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; line-height: var(--leading-tight); }
+.hz-num .about { font-size: var(--text-xs); font-weight: var(--weight-regular); color: var(--color-text-muted); }
+.hz-line { font-size: var(--text-xs); color: var(--color-text-muted); line-height: var(--leading-tight); }
+.hazard-card .check { display: none; position: absolute; top: var(--space-2); right: var(--space-2); color: var(--color-accent); }
+.hazard-card[aria-pressed="true"] {
+  border: var(--border-width-strong) solid var(--color-accent);
+  padding: calc(var(--space-2) - var(--border-width)) calc(var(--space-3) - var(--border-width));
+  background: var(--color-surface-1);
+}
+.hazard-card[aria-pressed="true"] .check { display: inline-block; }
+.hazard-cards.has-pressed .hazard-card[aria-pressed="false"] { opacity: 0.6; }
+.hazard-card.is-more { width: auto; justify-content: center; align-items: center; color: var(--color-accent); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.hazard-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.hazard-note { display: flex; align-items: flex-start; gap: var(--space-1); font-size: var(--text-xs); color: var(--color-text-muted); }
+.filter-note { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+
+/* Countries line under the row */
+.countries-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-1);
+  max-width: 100%;
+  padding: 0 var(--space-2) 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+}
+.countries-line .label { color: var(--color-text-muted); margin-right: var(--space-1); }
+.country-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+}
+.country-link:hover { background: var(--color-surface-3); color: var(--color-accent-hover); }
+.country-link:active { background: var(--color-border); }
+.country-link .num { color: var(--color-text-muted); font-size: var(--text-xs); }
+
+.countries-pop { width: var(--countries-pop-width); max-height: var(--dialog-max-height); }
+.country-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.country-table th { text-align: left; font-weight: var(--weight-semibold); color: var(--color-text-muted); padding: var(--space-2) 0; }
+.country-table th.num, .country-table td.num { text-align: right; padding-left: var(--space-3); color: var(--color-text-muted); }
+.country-table td { border-top: var(--border-width) solid var(--color-border); padding: 0; }
+.country-table .country-link { padding-left: 0; }
+
+/* Skeleton while loading: still blocks; the pulse stops when motion is reduced */
+.skeleton {
+  display: block;
+  height: var(--skeleton-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-skeleton);
+  animation: skeleton-pulse var(--motion-skeleton) var(--ease-standard) infinite alternate;
+}
+.skeleton.is-num { height: var(--text-3xl); width: 60%; }
+.skeleton.is-short { width: 40%; }
+@keyframes skeleton-pulse { from { opacity: 1; } to { opacity: 0.55; } }
+
+/* Type label: official / automatic / model. The border style echoes the map line. */
+.type-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border: var(--border-width) var(--tag-border-official) var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.type-tag.type-automatic { border-style: var(--tag-border-automatic); }
+.type-tag.type-model { border-style: var(--tag-border-model); }
+
+/* Sources panel: tick boxes in two groups; it is also the map legend */
+.sources-panel {
+  top: var(--sources-top, var(--panel-top));
+  left: var(--space-4);
+  width: var(--sources-panel-width);
+  max-height: calc(100% - var(--sources-top, var(--panel-top)) - var(--space-6));
+}
+.source-group { border: 0; margin: 0 0 var(--space-4); padding: 0; min-width: 0; }
+.source-group legend {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+}
+.source-row {
+  display: grid;
+  grid-template-columns: var(--icon-md) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--space-3);
+  min-height: var(--touch-target);
+  padding: var(--space-2);
+  margin: 0 calc(-1 * var(--space-2));
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.source-row:hover { background: var(--color-surface-2); }
+.source-row > span:nth-child(2) { min-width: 0; }
+.source-row input { width: var(--icon-md); height: var(--icon-md); margin: 0; accent-color: var(--color-accent); cursor: pointer; }
+.source-row input:focus-visible { box-shadow: var(--focus-ring); }
+.source-row input:disabled { cursor: not-allowed; }
+.source-name { display: block; font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.source-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-top: var(--space-1); font-size: var(--text-xs); color: var(--color-text-muted); }
+.style-sample { display: block; width: var(--icon-lg); height: var(--icon-lg); color: var(--color-text-muted); }
+.style-sample .people-sample { fill: var(--people-fill-3); stroke: var(--color-border); }
+.source-row.is-unavailable { cursor: not-allowed; }
+.source-row.is-unavailable > * { opacity: 0.45; }
+.source-row.is-unavailable:hover { background: transparent; }
+.source-row.is-stale .when { color: var(--color-warning); }
+.source-row.is-failed .when { color: var(--color-critical); }
+.people-scale {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-1);
+  margin: var(--space-1) 0 var(--space-2) calc(var(--icon-md) + var(--space-3));
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.people-step { display: flex; flex-direction: column; gap: var(--space-1); line-height: var(--leading-tight); }
+.people-step::before {
+  content: "";
+  display: block;
+  height: var(--space-2);
+  border-radius: var(--radius-sm);
+  border: var(--border-width) solid var(--color-border);
+  background: var(--step);
+}
+.people-step.s1 { --step: var(--people-fill-1); }
+.people-step.s2 { --step: var(--people-fill-2); }
+.people-step.s3 { --step: var(--people-fill-3); }
+.people-step.s4 { --step: var(--people-fill-4); }
+.sources-count { font-size: var(--text-xs); font-weight: var(--weight-regular); }
+
+/* Sources panel on the current screen (AGPT-51): it sits under the filter bar and
+   ends above the legend card (--legend-height is measured by app.js). */
+.sources-panel, .sources-open-btn { --sources-top: var(--filters-panel-top); }
+@media (min-width: 768px) {
+  .sources-panel {
+    max-height: calc(100% - var(--sources-top) - var(--controls-bottom) - var(--legend-height) - var(--space-4));
+    /* Never shrinks below its header and the first group. */
+    min-height: min(var(--sources-panel-min-height), calc(100% - var(--sources-top) - var(--controls-bottom) - var(--legend-height) - var(--space-4)));
+  }
+  /* The lead repeats the trust line shown under the map on desktop. Hidden visually
+     only (visually-hidden pattern), so screen readers still get it. */
+  .sources-panel .sources-lead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  /* Two lines per source (name, then type and time on one line); a source that is
+     not available yet is one line. Rows keep the 44 px touch target. */
+  .sources-panel .source-row { padding-top: var(--space-1); padding-bottom: var(--space-1); }
+  /* Tags stay whole; the time moves to the next line when it does not fit, never cut. */
+  .sources-panel .source-meta { flex-wrap: wrap; min-width: 0; }
+  .sources-panel .source-meta .type-tag { flex: none; }
+  .sources-panel .source-meta .when { white-space: nowrap; }
+  .sources-panel .source-row.is-unavailable > span:nth-child(2) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); min-width: 0; }
+  .sources-panel .source-row.is-unavailable .source-meta { margin-top: 0; }
+}
+/* Only the body scrolls: the header and "Tick all sources" stay fully visible. */
+.sources-panel .panel-head, .sources-panel .panel-foot { flex-shrink: 0; }
+.sources-panel .panel-body { flex: 1 1 auto; min-height: 0; }
+.sources-open-btn { position: absolute; top: var(--sources-top); left: var(--space-4); z-index: var(--z-map-ui); }
+.sources-about { display: none; }
+.style-sample.muted-sample { opacity: var(--map-muted-opacity); }
+.type-tag.not-counted-tag { color: var(--color-text-muted); border-style: dashed; }
+.type-tag.type-preliminary { border-style: var(--tag-border-automatic); }
+.type-legend {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+.type-legend dt { margin: 0; }
+.type-legend dd { margin: 0; }
+
+/* Place view: only the clicked place */
+.place-section { margin-top: var(--space-4); }
+.place-section h3 { font-size: var(--text-sm); color: var(--color-text-muted); margin-bottom: var(--space-2); }
+.people-figs { display: grid; grid-template-columns: 1fr auto; gap: 0 var(--space-3); margin: 0; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.people-figs dt { color: var(--color-text); }
+.people-figs dd { margin: 0; text-align: right; font-weight: var(--weight-semibold); }
+.people-figs dd.fig-src { grid-column: 1 / -1; text-align: left; font-size: var(--text-xs); font-weight: var(--weight-regular); color: var(--color-text-muted); margin-bottom: var(--space-2); }
+.people-figs .is-nodata { color: var(--color-text-muted); font-weight: var(--weight-regular); }
+.hazard-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.hazard-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  border-left: var(--border-width-strong) solid var(--item-sev, var(--sev-unknown));
+}
+.hazard-item.sev-Extreme { --item-sev: var(--sev-extreme); }
+.hazard-item.sev-Severe { --item-sev: var(--sev-severe); }
+.hazard-item-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.hazard-item-title { font-size: var(--text-md); font-weight: var(--weight-semibold); line-height: var(--leading-tight); }
+.hazard-item .meta { font-size: var(--text-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.hazard-item a { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch-target); font-size: var(--text-sm); }
+.hidden-note { font-size: var(--text-sm); color: var(--color-text-muted); }
+.brand-row .share-btn { margin-left: auto; min-height: var(--touch-target); padding: 0 var(--space-3); gap: var(--space-1); }
+.share-link { width: 100%; margin-top: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border: var(--border-width) solid var(--color-border); background: var(--color-surface-2); color: var(--color-text); font: inherit; font-size: var(--text-sm); }
+.hazard-item .link-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 0;
+  font: inherit;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: var(--border-width-strong);
+}
+.hazard-item .link-btn:hover { color: var(--color-accent); }
+.hazard-item .link-btn:active { background: var(--color-border); }
+.hazard-item .link-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.sources-lead { margin-bottom: var(--space-4); }
+
+/* Cards in the top line next to the logo, then the countries line, then search and
+   the actions above the filter bar (owner layout, 21 Dec 2026). app.js measures
+   --cards-top, --filterbar-top and --panel-top. */
+.topbar .main-card, .topbar .hazard-strip { pointer-events: auto; }
+.topbar .hazard-strip { flex: 1 1 auto; align-self: flex-start; }
+@media (min-width: 768px) {
+  /* Hazard cards fill the strip in as many columns as fit at a readable width
+     (visual QA 21 Dec: one squeezed row made words overflow their cards). */
+  .topbar .hazard-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--hazard-card-width), 1fr));
+  }
+  .topbar .hazard-card { width: auto; min-width: 0; }
+  .topbar .hazard-card .hz-name { overflow-wrap: anywhere; }
+  /* The heading says what the number means; the card's own sentence stays for
+     screen readers only. */
+  .topbar .hz-line {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* Tablet and small laptop: the hazard strip takes its own row under the
+   brand and main cards, so nothing is squeezed and the page never scrolls sideways. */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .topbar { flex-wrap: wrap; }
+  .topbar .main-card { flex: 1 1 auto; min-width: 0; }
+  .topbar .hazard-strip { flex: 1 1 100%; min-width: 0; }
+}
+/* Tablet: all hazard cards in one row, the two page links wrap under the search. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .topbar .hazard-cards { grid-template-columns: repeat(auto-fill, minmax(var(--hazard-card-tablet-width), 1fr)); }
+  .topbar .hz-from { display: none; }
+  .search-row { flex-wrap: wrap; row-gap: var(--space-2); }
+  .search-row .top-actions { margin-left: 0; }
+  /* The trust line sits right of the left column, clear of the sources panel and map buttons. */
+  .trust-line {
+    left: calc(var(--left-col-width) + 2 * var(--space-4));
+    right: calc(var(--space-4) + var(--touch-target) + var(--space-3));
+    transform: none;
+    max-width: none;
+    border-radius: var(--radius-md);
+  }
+}
+.topbar .brand-card { flex: none; max-width: var(--brand-card-narrow-width); }
+.topbar .brand-tag { display: none; }
+.main-head { display: flex; align-items: flex-start; gap: var(--space-2); }
+.main-head .group-switch { flex: 1 1 auto; }
+.cards-under {
+  position: absolute;
+  top: var(--cards-top, var(--panel-top));
+  left: var(--space-4);
+  right: var(--space-4);
+  z-index: var(--z-map-ui);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+.cards-under > *, .search-row > * { pointer-events: auto; }
+.search-row { display: flex; align-items: center; gap: var(--space-3); width: 100%; pointer-events: none; }
+.search-row .search { margin: 0; }
+.search-row .top-actions { margin-left: auto; }
+.countries-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.countries-table th { text-align: left; color: var(--color-text-muted); font-weight: var(--weight-semibold); padding: var(--space-1) 0; }
+.countries-table td { padding: 0; border-top: var(--border-width) solid var(--color-border); }
+.countries-table td:last-child { text-align: right; color: var(--color-text-muted); }
+@media (max-width: 767px) {
+  .topbar .brand-card { max-width: none; }
+  .cards-under { left: var(--space-2); right: var(--space-2); align-items: stretch; }
+  .search-row .search { flex: 1 1 auto; }
+  body.cards-collapsed .topbar .main-card,
+  body.cards-collapsed .topbar .hazard-strip,
+  body.cards-collapsed .countries-line { display: none; }
+  body.cards-collapsed .collapse-btn { display: none; }
+  body.cards-collapsed .cards-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: var(--touch-target);
+    padding: 0 var(--space-1) 0 var(--space-3);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Phone: cards collapse, panels become sheets ----------------------------- */
+.cards-summary, .phone-sources-bar, .collapse-btn { display: none; }
+/* Phone, figures open: the cards are one scrollable sheet above the map credits, and
+   the legend, map buttons and search wait until the figures close (visual QA 21 Dec). */
+@media (max-width: 767px) {
+  body:not(.cards-collapsed) .topbar {
+    bottom: var(--phone-legend-bottom);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+  }
+  body:not(.cards-collapsed) .legend,
+  body:not(.cards-collapsed) .legend-open-btn,
+  body:not(.cards-collapsed) .map-controls,
+  body:not(.cards-collapsed) .cards-under { visibility: hidden; }
+}
+/* Phone: a tighter switch so the brand card stays short (design review, PR 72). */
+@media (max-width: 767px) {
+  .mode-switch { margin-top: var(--space-1); }
+}
+@media (max-width: 767px) {
+  .screen-top { top: var(--space-2); left: var(--space-2); right: var(--space-2); align-items: stretch; }
+  .card-row { flex-direction: column; gap: var(--space-2); }
+  .brand-col { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-2); padding: 0 var(--space-1) 0 var(--space-3); border-radius: var(--radius-md); }
+  .brand-col .brand-actions { flex-direction: row; margin: 0 0 0 auto; }
+  .brand-col .brand-actions .btn-text { display: none; }
+  .brand-col .brand-actions .btn-secondary { width: var(--touch-target); padding: 0; justify-content: center; box-shadow: none; border-color: transparent; background: transparent; }
+  .brand-col .brand-actions .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .main-card { width: 100%; padding: var(--space-3); gap: var(--space-1); border-radius: var(--radius-md); }
+  .main-card .main-kicker { display: none; }
+  .collapse-btn { display: inline-flex; }
+  .screen-top.is-collapsed .collapse-btn { display: none; }
+  .group-switch { margin-bottom: var(--space-1); }
+  .hazard-strip { padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); }
+  .hazard-strip h2 { display: none; }
+  .hazard-cards { display: grid; grid-template-columns: 1fr 1fr; }
+  .hazard-card { width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--space-2); }
+  .hz-num { white-space: nowrap; }
+  .hazard-card[aria-pressed="true"] .check { position: static; }
+  .hz-line, .hz-from { display: none; }
+  .hz-num { font-size: var(--text-md); }
+  .countries-line { border-radius: var(--radius-md); padding-left: var(--space-3); }
+  .screen-top.is-collapsed .card-row > :not(.brand-col),
+  .screen-top.is-collapsed .countries-line { display: none; }
+  .screen-top.is-collapsed .cards-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: var(--touch-target);
+    padding: 0 var(--space-1) 0 var(--space-3);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+  .phone-sources-bar {
+    position: absolute;
+    left: var(--space-2);
+    right: var(--space-2);
+    bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+    z-index: var(--z-map-ui);
+    display: flex;
+    gap: var(--space-2);
+  }
+  .phone-sources-bar .btn { flex: 1 1 auto; }
+  .sources-panel { top: auto; left: 0; width: 100%; max-height: var(--dialog-max-height); }
+  .sources-open-btn { display: none; }
+  .sources-about { display: inline-flex; }
+  /* Phone bar: Filters, Sources, and the bell as an icon button (its name stays for screen readers). */
+  .phone-bar .btn-bell { flex: none; width: var(--touch-target); padding: 0; }
+  .countries-pop { width: 100%; }
+}
+
+.hazard-card .hz-from { font-size: var(--text-xs); color: var(--color-text-muted); }
+
+/* Left column on desktop (owner, 21 Dec 2026): the countries line, search, filter bar
+   and the panels under them share one width, one left edge and one gap. */
+@media (min-width: 768px) {
+  .cards-under { gap: var(--left-col-gap); }
+  .countries-line, .search-row .search { width: var(--left-col-width); max-width: 100%; flex: none; }
+  .countries-line { min-height: var(--touch-target); border-radius: var(--radius-md); padding-left: var(--space-3); }
+  .filterbar { width: var(--left-col-width); }
+  .filterbar .filter-btn { flex: 1 1 0; justify-content: center; min-width: 0; }
+  .panel-left, .sources-panel { width: var(--left-col-width); }
+}
+
+/* Map switch under the logo (owner, 21 Dec 2026): Hazards (default) or People. */
+.mode-switch {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+}
+.mode-opt {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--touch-target);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.mode-opt:hover { color: var(--color-text); }
+.mode-opt:active { background: var(--color-border); }
+.mode-opt:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.mode-opt[aria-checked="true"] { color: var(--color-text); background: var(--color-surface-1); border-color: var(--color-accent); }
+/* Hazards mode: the cards count everyone; the vulnerable groups and their sources belong to People. */
+body[data-mode="hazards"] .group-switch,
+body[data-mode="hazards"] .source-group[data-group="people"] { display: none; }
+
+/* "Experimental project" label under the map switch (owner request 21 Dec). */
+.experimental-tag {
+  align-self: center;
+  margin: 0;
+  padding: 0 var(--space-2);
+  border: var(--border-width) dashed var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  letter-spacing: var(--letter-spacing-caps);
+  text-transform: uppercase;
+}
+.topbar .hazard-empty { grid-column: 1 / -1; }
+.filter-empty { color: var(--color-text-muted); font-size: var(--text-sm); }
+/* Desktop: the Filters panel ends above the legend and trust line like the Sources
+   panel, and the trust line starts right of the left column (design review, PR 72). */
+@media (min-width: 768px) {
+  .panel-left:not([data-only]) {
+    max-height: calc(100% - var(--filters-panel-top) - var(--controls-bottom) - var(--legend-height) - var(--space-4));
+  }
+}
+@media (min-width: 1024px) {
+  .trust-line {
+    left: calc(var(--left-col-width) + 2 * var(--space-4));
+    right: calc(var(--space-4) + var(--touch-target) + var(--space-3));
+    transform: none;
+    max-width: none;
+    margin: 0 auto;
+    width: fit-content;
+  }
+}

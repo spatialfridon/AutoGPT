@@ -17,8 +17,8 @@ def test_no_capf_left_in_site_pages_and_scripts():
 def test_page_titles_and_logo_alt_say_zarzari():
     index = (SITE / "index.html").read_text(encoding="utf-8")
     about = (SITE / "about.html").read_text(encoding="utf-8")
-    assert "<title>Zarzari: official alerts worldwide, last 24 hours</title>" in index
-    assert 'content="Zarzari: official alerts worldwide, last 24 hours"' in index
+    assert "<title>Zarzari: hazards and people, worldwide</title>" in index
+    assert 'content="Zarzari: hazards and people, worldwide"' in index
     assert "<title>About and sources · Zarzari</title>" in about
     for page in (index, about):
         assert 'alt="Zarzari" width="111" height="28"' in page
@@ -49,8 +49,7 @@ def test_internal_names_unchanged():
 def test_readme_uses_zarzari():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert readme.startswith("# Zarzari: CAP alert map")
-    assert "Zarzari (formerly capF)" in readme
-    assert readme.count("capF") == 1
+    assert "capF" not in readme  # AGPT-106: no visible capF left in README.md
 
 
 def test_bell_is_used_for_the_symbol_and_tab_icon():

@@ -104,7 +104,9 @@ def test_deployment_claims_match_workflow():
 def test_about_page_has_no_new_attribution():
     pages = (ROOT / "site").rglob("*.html")
     text = "".join(p.read_text(encoding="utf-8") for p in pages)
-    assert "GLIDE" not in text and "IDMC" not in text
+    # AGPT-106 requires IDMC credited on the About page; GLIDE is switched off
+    # and must stay off the site.
+    assert "GLIDE" not in text
 
 
 def test_phase1_match_value_is_outline():

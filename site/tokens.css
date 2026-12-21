@@ -62,6 +62,7 @@
    * blur or gradients, because the data is not that precise.
    */
   --map-fit-gap: 40;                /* px around a fitted area */
+  --map-fit-gap-phone: 8;           /* px around a fitted area on phone */
   --map-fit-top: 200;               /* px: header and filter cards */
   --map-fit-bottom: 160;            /* px: trust line and credits */
   --map-fit-search: 60;             /* px around a searched place */
@@ -77,11 +78,60 @@
   --map-chip-radius: 12;            /* px: neutral count chip */
   --map-chip-border: 1;             /* px chip border, in --color-border-strong */
   --map-chip-text-size: 12;         /* px count in the chip */
+  --map-signal-chip-offset: 1.6;    /* em: signal chip to the lower right of the CAP chip */
   --map-line-country: 1;            /* country border at world zoom */
+  --map-ua-blue: #0057b7;           /* Ukraine border, outer half (flag blue) */
+  --map-ua-yellow: #ffd700;         /* Ukraine border, inner half (flag yellow) */
+  --map-line-ua-half: 2.5;          /* width of each half of the Ukraine border */
   --map-line-region: 1.25;
   --map-line-matched-dash: 2 1.5;   /* dashed border: area matched by us, approximate */
   --map-line-place-selected: 3;     /* outline of the selected place, in --color-text */
   --map-line-related: 1.5;
+
+  /*
+   * Finished screen (docs/design/AGPT-97.md). People data is a soft fill
+   * under everything: one blue hue, four steps of lightness, so it never
+   * looks like a severity colour or the accent. Hazards are outlines and
+   * symbols on top. Source type is shown by line style and symbol shape,
+   * never by colour alone.
+   */
+  --people-fill-1: #33416a;         /* fewer than 10,000 */
+  --people-fill-2: #34497a;         /* 10,000 to 100,000 */
+  --people-fill-3: #4762a8;         /* 100,000 to 1 million */
+  --people-fill-4: #6a86d4;         /* over 1 million */
+  /* Each people group has its own ramp (owner, 21 Dec 2026), none of them a severity colour:
+     people in need blue (the ramp above), food crisis green, displaced violet. */
+  --people-in_need-fill-1: var(--people-fill-1);
+  --people-in_need-fill-2: var(--people-fill-2);
+  --people-in_need-fill-3: var(--people-fill-3);
+  --people-in_need-fill-4: var(--people-fill-4);
+  --people-ipc3-fill-1: #2c4f3e;
+  --people-ipc3-fill-2: #2f5e45;
+  --people-ipc3-fill-3: #3f8a5c;
+  --people-ipc3-fill-4: #62bd7c;
+  --people-displaced-fill-1: #44365f;
+  --people-displaced-fill-2: #4f3b78;
+  --people-displaced-fill-3: #7054a8;
+  --people-displaced-fill-4: #9d80dc;
+  --map-people-fill-opacity: 0.6;
+  --map-people-line: 0.5;           /* px region edge inside the people fill, in --color-border */
+  --map-dim-opacity: 0.3;           /* everything outside the selected place or hazard */
+  --map-dash-official: 1 0;         /* solid line: official warning */
+  --map-dash-automatic: 3 2;        /* dashed line: automatic detection */
+  --map-dash-model: 0.1 2;          /* dotted line (round caps): model or forecast */
+  --map-symbol-size: 28;            /* px hazard symbol: circle official, diamond automatic, square model */
+  --map-symbol-stroke: 2;           /* px symbol outline; the dash follows the source type */
+  --map-symbol-icon-share: 0.5;     /* part of the symbol the hazard icon fills */
+  --map-symbol-inset: 1;            /* px extra gap so the model square's corners stay inside */
+  --map-symbol-raster: 2;           /* pixel ratio the symbol images are drawn at */
+  --map-line-muted: 1;              /* px line of less severe items (shown, not counted) */
+  --map-symbol-size-muted: 20;      /* px symbol of less severe items */
+  --map-muted-opacity: 0.55;        /* opacity of less severe items */
+  --legend-height: 0px;             /* app.js sets the measured legend card height */
+  --tag-border-official: solid;     /* type label border echoes the map line */
+  --tag-border-automatic: dashed;
+  --tag-border-model: dotted;
+  --color-skeleton: var(--color-surface-3);
 
   /* Typography: one family, one scale. Numbers use tabular figures. */
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
@@ -91,6 +141,7 @@
   --text-lg: 1.125rem;  /* 18px panel titles */
   --text-xl: 1.375rem;  /* 22px alert headline */
   --text-2xl: 1.75rem;  /* 28px key numbers */
+  --text-3xl: 2.5rem;   /* 40px the one main number (desktop) */
   --weight-regular: 400;
   --weight-semibold: 600;
   --weight-bold: 700;
@@ -136,13 +187,15 @@
 
   /* Layout of the map page (floating controls over the full-screen map) */
   --brand-card-width: 24rem;
+  --brand-card-narrow-width: 16rem; /* brand card beside the cards in the top line */
   --logo-height: 28px;
   --search-width: 26rem;
   --filterbar-top: 8.75rem;
   --filters-panel-top: calc(var(--filterbar-top) + var(--touch-target) + var(--space-4));
   --panel-top: 5.25rem;
   --phone-bar-height: calc(var(--touch-target) + var(--space-4));
-  --controls-bottom: var(--space-6);
+  /* Legend, map buttons and trust line sit above the map credits, which app.js measures. */
+  --controls-bottom: calc(var(--attrib-height, var(--space-5)) + var(--space-3));
   --legend-reserve: 12rem;
   --legend-text-width: 15rem;
   --toast-top: 9.5rem;
@@ -153,6 +206,21 @@
   --letter-spacing-caps: 0.04em;
   --hover-scale: 1.08;
   --reading-width: 44rem;
+
+  /* Finished screen (AGPT-97): card row, sources panel, place view */
+  --main-card-width: 26rem;
+  --hazard-card-width: 9.5rem;
+  --hazard-card-tablet-width: 10rem; /* three or four cards a row on a tablet */
+  --hazard-card-min-height: 6.5rem;
+  --cards-top: calc(var(--space-4) + var(--header-height) + var(--space-3));
+  --left-col-width: 24rem;          /* desktop: countries line, search, filter bar and panels share one width */
+  --left-col-gap: var(--space-3);   /* and one gap between them */
+  --sources-panel-width: var(--left-col-width);
+  --sources-panel-min-height: 360px; /* desktop: header and the Hazards group (lead is visually hidden there) */
+  --place-width: var(--detail-width);
+  --countries-pop-width: 22rem;
+  --skeleton-line: 0.75rem;
+  --motion-skeleton: 1400ms;
 
   /* Motion: subtle; switched off when the user asks for reduced motion. */
   --motion-fast: 120ms;
@@ -180,6 +248,8 @@
     --toast-top: 11rem;
     --sheet-max-height: 58dvh;
     --legend-reserve: 0rem;
+    --text-3xl: 2rem;               /* 32px main number on phones */
+    --hazard-card-min-height: 3.5rem;
   }
 }
 
@@ -188,5 +258,6 @@
     --motion-fast: 0ms;
     --motion-base: 0ms;
     --motion-slow: 0ms;
+    --motion-skeleton: 0ms;
   }
 }
