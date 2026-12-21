@@ -7,7 +7,7 @@ import pytest
 import requests
 from test_fetcher import cap_xml, rfc822, rss, run
 
-from cap_alerts import fetch, gdacs, usgs
+from cap_alerts import eonet, fetch, gdacs, usgs
 
 SAMPLES = Path(__file__).parent / "samples" / "feeds"
 
@@ -123,7 +123,7 @@ def test_alerts_embedded_in_atom_entries_are_read_without_fetching(tmp_path):
     assert status["alerts_unreadable"] == 0
     # The entry ids ("204998/2026") are never fetched as if they were links.
     # (The one GDACS and one USGS request per build are separate sources.)
-    feed_calls = [u for u in web.calls if u not in (gdacs.FEED_URL, usgs.FEED_URL)]
+    feed_calls = [u for u in web.calls if u not in (gdacs.FEED_URL, usgs.FEED_URL, eonet.FEED_URL)]
     assert sorted(feed_calls) == [
         "https://feeds.test/bh.xml",
         "https://feeds.test/down.xml",
