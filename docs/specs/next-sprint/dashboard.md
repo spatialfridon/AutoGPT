@@ -49,9 +49,10 @@ So a headline built from official alerts alone would read "0 people in need
 under a severe warning" on most days. That is true, and it is the honest
 result, but it hides the real picture.
 
-### Repeat with the new hazard sources (measured 2026-12-21, about 07:20 UTC)
+### Repeat with the new hazard sources (point-in-time snapshot, 2026-12-21, about 07:20 UTC)
 
-Measured on the live site after release 4. A people region is one of the
+Measured once on the live site after release 4. These are point-in-time
+numbers and will change with every data refresh. A people region is one of the
 1,184 region ids that carry any HDX HAPI figure (population, people in need
 or IPC). A region counts once however many sources report it; sources are
 linked, never added together.
@@ -76,9 +77,10 @@ linked, never added together.
 - The CAP side was not re-measured with the new sources; yesterday 2 of 46
   alerted regions had any people data.
 
-The new sources more than double the regions where a vulnerable population
-meets a hazard signal, but every one of those signals is automatic or
-unofficial. The headline rule above (official only, other signals on a
+The new sources raise the regions where a vulnerable population meets a
+hazard signal from 34 to 55 (about 1.6 times). The whole gain comes from the
+new sources: GDACS itself went from 34 to 32 regions. Every one of those
+signals is automatic or unofficial. The headline rule above (official only, other signals on a
 second line) stays.
 
 ## Proposed dashboard (next sprint)
