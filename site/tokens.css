@@ -193,7 +193,9 @@
   --hazard-card-width: 9.5rem;
   --hazard-card-min-height: 6.5rem;
   --cards-top: calc(var(--space-4) + var(--header-height) + var(--space-3));
-  --sources-panel-width: var(--panel-width);
+  --left-col-width: 24rem;          /* desktop: countries line, search, filter bar and panels share one width */
+  --left-col-gap: var(--space-3);   /* and one gap between them */
+  --sources-panel-width: var(--left-col-width);
   --sources-panel-min-height: 360px; /* desktop: header and the Hazards group (lead is visually hidden there) */
   --place-width: var(--detail-width);
   --countries-pop-width: 22rem;

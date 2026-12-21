@@ -1160,7 +1160,7 @@ dialog::backdrop { background: var(--color-overlay); }
   .sources-panel {
     max-height: calc(100% - var(--sources-top) - var(--controls-bottom) - var(--legend-height) - var(--space-4));
     /* Never shrinks below its header and the first group. */
-    min-height: min(var(--sources-panel-min-height), calc(100% - var(--sources-top) - var(--controls-bottom)));
+    min-height: min(var(--sources-panel-min-height), calc(100% - var(--sources-top) - var(--controls-bottom) - var(--legend-height) - var(--space-4)));
   }
   /* The lead repeats the trust line shown under the map on desktop. Hidden visually
      only (visually-hidden pattern), so screen readers still get it. */
@@ -1358,4 +1358,15 @@ dialog::backdrop { background: var(--color-overlay); }
   /* Phone bar: Filters, Sources, and the bell as an icon button (its name stays for screen readers). */
   .phone-bar .btn-bell { flex: none; width: var(--touch-target); padding: 0; }
   .countries-pop { width: 100%; }
+}
+
+/* Left column on desktop (owner, 21 Dec 2026): the countries line, search, filter bar
+   and the panels under them share one width, one left edge and one gap. */
+@media (min-width: 768px) {
+  .cards-under { gap: var(--left-col-gap); }
+  .countries-line, .search-row .search { width: var(--left-col-width); max-width: 100%; flex: none; }
+  .countries-line { min-height: var(--touch-target); border-radius: var(--radius-md); padding-left: var(--space-3); }
+  .filterbar { width: var(--left-col-width); }
+  .filterbar .filter-btn { flex: 1 1 0; justify-content: center; min-width: 0; }
+  .panel-left, .sources-panel { width: var(--left-col-width); }
 }

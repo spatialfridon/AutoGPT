@@ -1323,7 +1323,13 @@
       search(el("search-input").value);
     });
     el("locate").addEventListener("click", locate);
-    el("legend-toggle").addEventListener("click", function () { setLegend(el("legend-body").hidden, true); });
+    el("legend-toggle").addEventListener("click", function () {
+      var open = el("legend-body").hidden;
+      // Desktop: the legend and the sources panel share the left column, so opening
+      // the legend folds the sources panel to its "Sources" button (owner, 21 Dec).
+      if (open && !isPhone()) closePanel("sources-panel", true);
+      setLegend(open, true);
+    });
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
       PANELS.forEach(function (p) { if (!el(p).hidden && !keepsOpen(p)) closePanel(p); });
@@ -1880,15 +1886,26 @@
   // Owner layout (21 Dec 2026): the cards sit in the top line next to the logo;
   // under them the countries line, then search; the filter bar and the panels start
   // under that block (measured, the same pattern as --attrib-height).
+  // A spacing token in pixels; tokens.css gives spacing in rem.
+  function remPx(name) {
+    var v = token(name), n = parseFloat(v) || 0;
+    return /rem$/.test(v) ? n * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) : n;
+  }
+
   function measureCards() {
     var top = document.querySelector(".topbar"), under = el("cards");
     if (!top || !under) return;
-    var root = document.documentElement.style, gap = px("--space-2");
+    var root = document.documentElement.style, gap = remPx("--left-col-gap");
     root.setProperty("--cards-top", Math.round(top.getBoundingClientRect().bottom + gap) + "px");
     if (isPhone()) { root.removeProperty("--filterbar-top"); root.removeProperty("--panel-top"); return; }
     var bottom = Math.round(under.getBoundingClientRect().bottom + gap) + "px";
     root.setProperty("--filterbar-top", bottom);
     root.setProperty("--panel-top", bottom);
+    var bar = document.querySelector(".filterbar");
+    if (bar && bar.offsetHeight) {
+      root.setProperty("--filters-panel-top",
+        Math.round(under.getBoundingClientRect().bottom + gap + bar.offsetHeight + gap) + "px");
+    }
   }
 
   function setCollapsed(on) {
