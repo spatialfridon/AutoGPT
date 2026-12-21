@@ -70,10 +70,9 @@ Checked 21 Dec 2026 from a browser (the build environment cannot reach
 - **Not used**: the GFM portal and REST API (`portal.gfm.eodc.eu`). They need a
   registered account with a password, which the sprint rule does not allow.
 - **Licence**: the collection's `license_link` is the GloFAS/GFM terms of
-  service (global-flood.emergency.copernicus.eu/terms-of-service/). The rights
-  and the notice below were read from the
-  [CEMS terms of use](https://ewds.climate.copernicus.eu/licences/terms-of-use-cems)
-  give free access for reproduction, distribution, public communication,
+  service (global-flood.emergency.copernicus.eu/terms-of-service/). The
+  [CEMS terms of use](https://ewds.climate.copernicus.eu/licences/terms-of-use-cems),
+  where the rights and the notice below were read, give free access for reproduction, distribution, public communication,
   adaptation and combination with other data. Required notice for adapted
   data: "Contains modified Copernicus Emergency Management Service information
   [year]". The data is for information only, is not an official early warning,

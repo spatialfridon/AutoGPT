@@ -45,7 +45,7 @@ import argparse
 import json
 import sys
 import time
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
@@ -340,7 +340,7 @@ def measure_item(item: dict, regions: list[dict], factor: int) -> dict:
 def tile_key(item: dict) -> str:
     """Equi7Grid tile of an item; falls back to the rounded bbox."""
     props = item.get("properties", {})
-    for key in ("grid:code", "Equi7_TileID", "equi7:tile", "tile_id"):
+    for key in ("Equi7Tile", "grid:code", "Equi7_TileID", "equi7:tile", "tile_id"):
         if props.get(key):
             return str(props[key])
     return json.dumps([round(v, 3) for v in item.get("bbox") or []])
@@ -367,7 +367,7 @@ def main(argv: list[str] | None = None) -> dict:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
         "--date",
-        default=(date.today() - timedelta(days=1)).isoformat(),
+        default=(datetime.now(timezone.utc).date() - timedelta(days=1)).isoformat(),
         help="UTC day to measure (default: yesterday)",
     )
     parser.add_argument("--people", type=Path, help="people-data artifact folder")
