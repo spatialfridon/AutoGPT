@@ -49,6 +49,40 @@ So a headline built from official alerts alone would read "0 people in need
 under a severe warning" on most days. That is true, and it is the honest
 result, but it hides the real picture.
 
+### Repeat with the new hazard sources (point-in-time snapshot, 2026-12-21, about 07:20 UTC)
+
+Measured once on the live site after release 4. These are point-in-time
+numbers and will change with every data refresh. A people region is one of the
+1,184 region ids that carry any HDX HAPI figure (population, people in need
+or IPC). A region counts once however many sources report it; sources are
+linked, never added together.
+
+| Source | Records live | People regions with a signal | Last night |
+| --- | --- | --- | --- |
+| GDACS (automatic) | 231 events | 32 | 34 |
+| USGS earthquakes M4.5+, 7 days (automatic) | 107 events | 12 | not measured |
+| NASA EONET storms and volcanoes (unofficial) | 41 events | 13 | not measured |
+| Open-Meteo river flood (automatic) | 109 river points | 0 (no point above its threshold; 13 of 109 points have 10-year thresholds so far, the rest fill over about 4 days) | not measured |
+| **Any hazard signal** | | **55 of 1,184** | 34 |
+
+- 23 of the 55 regions are new: only USGS or EONET reports them, GDACS does
+  not. They are mostly earthquakes (Iran, Türkiye, Afghanistan, Myanmar,
+  Bhutan, Chile, Bolivia) and volcanoes (Vanuatu, Papua New Guinea,
+  Nicaragua, Peru, Colombia, Mexico, Guatemala, Ecuador).
+- The 55 regions hold about 138 million people (population). Only 5 of
+  them have a people-in-need figure (about 3.4 million in need) and 30 have
+  IPC figures.
+- GDACS Orange or Red events in people regions: still 2.
+- No same-event links between GDACS, USGS and EONET in this snapshot.
+- The CAP side was not re-measured with the new sources; yesterday 2 of 46
+  alerted regions had any people data.
+
+The new sources raise the regions where a vulnerable population meets a
+hazard signal from 34 to 55 (about 1.6 times). The whole gain comes from the
+new sources: GDACS itself went from 34 to 32 regions. Every one of those
+signals is automatic or unofficial. The headline rule above (official only, other signals on a
+second line) stays.
+
 ## Proposed dashboard (next sprint)
 
 One static page, `site/today.html`, built from one file,
