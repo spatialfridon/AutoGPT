@@ -7,7 +7,7 @@ import pytest
 import requests
 from test_fetcher import cap_xml, rfc822, rss, run
 
-from cap_alerts import fetch, gdacs
+from cap_alerts import eonet, fetch, gdacs, usgs
 
 SAMPLES = Path(__file__).parent / "samples" / "feeds"
 
@@ -122,11 +122,13 @@ def test_alerts_embedded_in_atom_entries_are_read_without_fetching(tmp_path):
     assert feature["link"] == "https://feeds.test/bh.xml"
     assert status["alerts_unreadable"] == 0
     # The entry ids ("204998/2026") are never fetched as if they were links.
-    # (The GDACS and Open-Meteo flood requests per build are separate sources.)
+    # (The GDACS, USGS and EONET requests and the Open-Meteo flood requests
+    # per build are separate sources.)
     feed_calls = [
         u
         for u in web.calls
-        if u != gdacs.FEED_URL and not u.startswith("https://flood-api.open-meteo.com/")
+        if u not in (gdacs.FEED_URL, usgs.FEED_URL, eonet.FEED_URL)
+        and not u.startswith("https://flood-api.open-meteo.com/")
     ]
     assert sorted(feed_calls) == [
         "https://feeds.test/bh.xml",

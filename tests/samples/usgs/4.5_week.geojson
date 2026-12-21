@@ -1,0 +1,9 @@
+{"type":"FeatureCollection","metadata":{"generated":1766318400000,"title":"USGS Magnitude 4.5+ Earthquakes, Past Week","status":200,"count":6},
+"features":[
+{"type":"Feature","id":"us1001","properties":{"mag":6.1,"place":"5 km N of Test A","time":1766311200000,"alert":"yellow","tsunami":1,"url":"https://earthquake.usgs.gov/earthquakes/eventpage/us1001"},"geometry":{"type":"Point","coordinates":[0.5,0.5,10.5]}},
+{"type":"Feature","id":"us1002","properties":{"mag":4.7,"place":"Mid ocean","time":1766311200000,"alert":null,"tsunami":0,"url":"https://earthquake.usgs.gov/earthquakes/eventpage/us1002"},"geometry":{"type":"Point","coordinates":[-150.0,-30.0,33.0]}},
+{"type":"Feature","id":"us1003","properties":{"mag":5.0,"place":"Days before the GDACS quake","time":1765800000000,"alert":null,"tsunami":0,"url":"https://earthquake.usgs.gov/earthquakes/eventpage/us1003"},"geometry":{"type":"Point","coordinates":[5.5,5.5,20]}},
+{"type":"Feature","id":"us1004","properties":{"mag":4.6,"place":"No time","time":null,"alert":null,"tsunami":0,"url":"https://earthquake.usgs.gov/earthquakes/eventpage/us1004"},"geometry":{"type":"Point","coordinates":[0.5,1.5]}},
+{"type":"Feature","id":"us1001","properties":{"mag":6.1,"place":"duplicate","time":1766311200000,"url":"u"},"geometry":{"type":"Point","coordinates":[0.5,0.5,10.5]}},
+{"type":"Feature","id":"us1005","properties":{"mag":4.5,"place":"no geometry","time":1766311200000},"geometry":null}
+]}
