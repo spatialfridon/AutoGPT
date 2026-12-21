@@ -41,7 +41,7 @@ in code as SVG; no AI-generated images.
 - Do not use or imitate the red cross, red crescent or red crystal emblems,
   or the logos and colours of IFRC, WMO, the UN or any government agency.
 - Do not add words such as "official", "warning service", "authority" or a
-  government crest next to the logo. capF is not an alerting authority.
+  government crest next to the logo. Zarzari is not an alerting authority.
 - Do not recolour the mark in severity colours (yellow, orange, red, magenta):
   those colours mean danger levels on the map.
 - Do not stretch, rotate, outline, add shadows, glows or gradients.
@@ -49,11 +49,4 @@ in code as SVG; no AI-generated images.
 
 ## Name
 
-"capF" is provisional. Three alternatives, none checked for trademarks yet:
-
-1. **Alertscope**: says what it is (a wide view across alerts) and does not
-   sound like an authority.
-2. **Warnmap**: plain and memorable; a first-time visitor knows it is a map of
-   warnings.
-3. **CAP Atlas**: keeps the link to the CAP standard for experts, and "atlas"
-   says world map.
+Name: Zarzari, chosen by the owner on 20 Dec 2026 (formerly capF). File names keep the `capf-` prefix.
