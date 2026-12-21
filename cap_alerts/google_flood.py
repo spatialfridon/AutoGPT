@@ -173,6 +173,8 @@ def build(
         "ok": False,
         "error": None,
         "failed_countries": [],
+        "skipped_countries": [],
+        "truncated": False,
     }
     if not key:
         return status
@@ -187,7 +189,11 @@ def build(
         return status
     budget = _Budget(post or http_post(), key, max_requests)
     records: list[dict] = []
-    for cc in countries:
+    for i, cc in enumerate(countries):
+        if budget.used >= budget.limit:
+            # The request cap stopped the run: list what was never requested.
+            status["skipped_countries"] = countries[i:]
+            break
         try:
             gauges = budget.pages(GAUGES_URL, cc, "gauges")
             statuses = budget.pages(STATUS_URL, cc, "floodStatuses")
@@ -195,8 +201,6 @@ def build(
         except Exception as exc:  # noqa: BLE001 - a failed country is data
             msg = f"{type(exc).__name__}: {exc}".replace(key, "***")[:300]
             status["failed_countries"].append({"country_code": cc, "error": msg})
-            if budget.used >= budget.limit:
-                break
     # The same gauge may come back for two neighbouring countries.
     unique = {r["id"]: r for r in records}
     records = list(unique.values())
@@ -207,10 +211,12 @@ def build(
         return status
     joined = sum(1 for r in records if r["region_id"])
     data_date = max((r["data_date"] for r in records), default="")
-    ok_countries = len(countries) - len(status["failed_countries"])
+    requested = len(countries) - len(status["skipped_countries"])
+    ok_countries = requested - len(status["failed_countries"])
     status.update(
         requests=budget.used,
-        countries_requested=len(countries),
+        countries_requested=requested,
+        truncated=bool(status["skipped_countries"]),
         records=len(records),
         joined=joined,
         data_date=data_date,
