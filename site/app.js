@@ -2068,7 +2068,8 @@
         '<span class="meta">' + esc(sevText(isCounted(sev) || sev === "Unknown" ? sev : "Muted") + " · issued by " +
           (p.authority || "the authority") + " (CAP alerts)") + "</span>" +
         '<span class="meta">From ' + fmtTime(p.onset || p.effective || p.sent) + (p.expires ? " until " + fmtTime(p.expires) : "") + "</span>" +
-        (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + icon("external-link") + "Open the original alert</a>" : "") +
+        (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + icon("external-link") + "Open the original alert</a>" :
+          '<span class="meta">No link given</span>') +
         "</li>" });
     });
     SIGNAL_SOURCES.forEach(function (id) {
@@ -2084,8 +2085,9 @@
           '<span class="hazard-item-top">' + icon(HZ_ICON[p.htype] || "circle-dot") +
           '<span class="hazard-item-title">' + esc(p.title || HZ_NAME[p.htype] || "Event") + "</span>" + typeTag(type) + "</span>" +
           '<span class="meta">' + esc(sevText(p.sev) + " · " + row.name) + "</span>" +
-          (p.when ? '<span class="meta">' + esc(p.when) + "</span>" : "") +
-          (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + icon("external-link") + esc(linkText) + "</a>" : "") +
+          '<span class="meta">' + (p.when ? esc(p.when) : "Time not given") + "</span>" +
+          (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + icon("external-link") + esc(linkText) + "</a>" :
+            '<span class="meta">No link given</span>') +
           "</li>" });
       });
     });
