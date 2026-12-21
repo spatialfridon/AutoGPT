@@ -1455,10 +1455,8 @@
   function whenText(r, info) {
     if (!state.sourcesReady) return "Checking…";
     if (!info.available) return "Not available yet";
-    // EONET has no severity levels, so it is never counted (owner decision).
-    var note = r.id === "eonet" ? " · not counted" : "";
-    if (!info.date) return "Update time unknown" + note;
-    return (r.group === "hazard" && info.type === "model" ? "Model run " : "Updated ") + shortDate(info.date) + note;
+    if (!info.date) return "Update time unknown";
+    return (r.group === "hazard" && info.type === "model" ? "Model run " : "Updated ") + shortDate(info.date);
   }
 
   // The sample beside each row is drawn from the same tokens and shapes as the map.
@@ -1494,7 +1492,9 @@
     return '<label class="source-row' + (state.sourcesReady && !info.available ? " is-unavailable" : "") + '" data-row="' + r.id + '">' +
       '<input type="checkbox" data-source="' + r.id + '"' + (off ? " disabled" : "") + (!off && state.sources[r.id] ? " checked" : "") + ">" +
       '<span><span class="source-name">' + esc(r.name) + "</span>" +
-      '<span class="source-meta">' + typeTag(info.type) + '<span class="when">' + esc(whenText(r, info)) + "</span></span></span>" +
+      // EONET has no severity levels, so it is never counted (owner decision): a tag says so.
+      '<span class="source-meta">' + typeTag(info.type) +
+      (r.id === "eonet" ? '<span class="type-tag not-counted-tag">Not counted</span>' : "") + '<span class="when">' + esc(whenText(r, info)) + "</span></span></span>" +
       sampleHtml(r, info.type) + "</label>";
   }
 
