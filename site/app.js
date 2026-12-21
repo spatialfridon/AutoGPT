@@ -662,23 +662,42 @@
     if (!map) return;
     var b = placeBounds(place, extra);
     if (!isFinite(b[0])) return;
-    var panel = el("detail-panel").getBoundingClientRect();
-    var phone = window.matchMedia("(max-width: 767px)").matches;
-    var gap = px("--map-fit-gap"), top = px("--map-fit-top");
+    var bounds = [[b[0], b[1]], [b[2], b[3]]];
+    var panelEl = el("detail-panel"), duration = CFG.data ? 0 : 600;
+    if (window.matchMedia("(max-width: 767px)").matches) { fitPlacePhone(bounds, panelEl, duration); return; }
+    var panel = panelEl.getBoundingClientRect(), gap = px("--map-fit-gap");
     // Left: the info and filter cards are one panel width wide.
-    // Phone: fit between the bottom of the cards block (summary bar) and the sheet.
-    var maxH = token("--sheet-max-height"), under = el("cards");
-    var sheet = Math.max(panel.height, /vh$/.test(maxH) ? parseFloat(maxH) * window.innerHeight / 100 : px("--sheet-max-height"));
-    if (phone && under) top = Math.max(top, Math.round(under.getBoundingClientRect().bottom) + gap);
-    var pad = phone ?
-      { top: top, bottom: Math.round(sheet) + gap, left: gap, right: gap } :
-      { top: top, bottom: px("--map-fit-bottom"), left: px("--panel-width") + 3 * gap,
-        right: Math.round(panel.width) + 3 * gap };
+    var pad = { top: px("--map-fit-top"), bottom: px("--map-fit-bottom"),
+      left: px("--panel-width") + 3 * gap, right: Math.round(panel.width) + 3 * gap };
     try {
-      map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: pad, maxZoom: 6, duration: CFG.data ? 0 : 600 });
+      map.fitBounds(bounds, { padding: pad, maxZoom: 6, duration: duration });
     } catch (e) {
-      map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: gap, maxZoom: 6, duration: 0 });
+      map.fitBounds(bounds, { padding: gap, maxZoom: 6, duration: 0 });
     }
+  }
+
+  // Phone: fit the place into the strip between the summary bar and the sheet.
+  // The sheet's top comes from its layout height (it is pinned to the screen's bottom edge), not from
+  // its rect, so the slide-up animation does not change the measurement.
+  function fitPlacePhone(bounds, panelEl, duration) {
+    var gap = px("--map-fit-gap-phone"), h = window.innerHeight, w = window.innerWidth;
+    var under = el("cards");
+    var stripTop = under ? Math.max(0, Math.round(under.getBoundingClientRect().bottom)) : 0;
+    var stripBottom = panelEl.hidden ? h : h - panelEl.offsetHeight;
+    var pad = { top: stripTop + gap, bottom: h - stripBottom + gap, left: gap, right: gap };
+    var cam = null;
+    if (pad.top + pad.bottom < h && 2 * gap < w) {
+      try { cam = map.cameraForBounds(bounds, { padding: pad, maxZoom: 6 }); } catch (e) { cam = null; }
+    }
+    if (cam && isFinite(cam.zoom)) {
+      map.fitBounds(bounds, { padding: pad, maxZoom: 6, duration: duration });
+      return;
+    }
+    // Strip too small to fit the place: put its centre in the middle of the strip.
+    map.easeTo({
+      center: [(bounds[0][0] + bounds[1][0]) / 2, (bounds[0][1] + bounds[1][1]) / 2],
+      zoom: 6, offset: [0, Math.round((stripTop + stripBottom) / 2 - h / 2)], duration: duration,
+    });
   }
 
   function highlight() {
