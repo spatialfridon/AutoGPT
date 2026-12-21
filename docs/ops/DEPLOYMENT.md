@@ -50,7 +50,16 @@ Actions → people-data → Run workflow). Scheduled runs use the default branch
    of the last 180 days from HDX, one file per country, 5 s apart, stopped
    after 25 minutes or 5 failures in a row (it writes what it has).
 3. `python -m cap_alerts.glide --out people/glide.json`: GLIDE disaster
-   numbers of the last 90 days, one request.
+   numbers of the last 90 days, one request. **Off** until ADRC replies to the
+   owner's written confirmation: the step runs only when the repository
+   variable `GLIDE_ENABLED` is `true` (Settings → Secrets and variables →
+   Actions → Variables). While it is off, `status.json` says "no GLIDE data in
+   this build". `scripts/get-people-data.sh` also deletes a `glide.json` left
+   in an older artifact unless its environment has `GLIDE_ENABLED=true`, so
+   no GLIDE data reaches the site from the next pages build on. The pages
+   workflow does not pass that variable yet, so to switch GLIDE on, also add
+   `GLIDE_ENABLED: ${{ vars.GLIDE_ENABLED }}` to the `env` of the step "Add
+   the newest weekly people data" in `.github/workflows/pages.yml`.
 4. Uploads the `people` folder as the artifact `people-data` (kept 90 days).
 
 Steps 2 and 3 may fail without losing the files of step 1. Every pages build

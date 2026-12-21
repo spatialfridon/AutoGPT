@@ -72,7 +72,7 @@ and decisions per source: [docs/research/data-sources.md](docs/research/data-sou
 | --- | --- | --- |
 | `people/<ISO3>.json`, `people/summary.json` | [HDX HAPI](https://hapi.humdata.org/): population, people in need, IPC food security per region | Weekly |
 | `people/idmc.json` | [IDMC](https://www.internal-displacement.org/) via HDX: displacement events, last 180 days | Weekly |
-| `people/glide.json` | [GLIDE](https://www.glidenumber.net/) (ADRC): disaster numbers, last 90 days | Weekly |
+| `people/glide.json` | [GLIDE](https://www.glidenumber.net/) (ADRC): disaster numbers, last 90 days | Off until ADRC replies (no file published) |
 | `gdacs.geojson` | [GDACS](https://www.gdacs.org/): automatic disaster alerts | Every build |
 
 Regions get P-codes from the HDX global P-code list (CC BY-IGO), in
