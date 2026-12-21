@@ -27,11 +27,12 @@ Needs (not in requirements.txt, because this is not production code):
 
 Usage:
     python scripts/gfm-measure.py --date 2026-12-19 [--people DIR] [--factor 8]
-        [--max-items N] [--out report.json]
+        [--max-items N] [--all-items] [--out report.json]
 
-Two items of the same day over the same tile (two Sentinel-1 passes) are both
-counted, so a region's km² can be counted twice. The report's item list shows
-when that happens; a real build would keep the newest item per tile.
+By default only items with properties.anomaly_detected true are measured
+(--anomaly-only, the set the feasibility figures use); --all-items measures every
+item. Two items of the same day over the same tile (two Sentinel-1 passes) are
+reduced to the newest one per tile, so a region's km² is not counted twice.
 
 Equi7Grid is an azimuthal equidistant projection, so pixel area is close to, not
 exactly, true area (a few per cent off at tile edges). Good enough for a
@@ -184,9 +185,7 @@ def overlaps(a, b) -> bool:
 
 
 def touches(item_bbox: list[float], region: dict) -> bool:
-    return any(
-        overlaps(a, b) for a in item_bboxes(item_bbox) for b in region["bboxes"]
-    )
+    return any(overlaps(a, b) for a in item_bboxes(item_bbox) for b in region["bboxes"])
 
 
 # --- Range-read file for rasterio ------------------------------------------------
@@ -335,6 +334,32 @@ def measure_item(item: dict, regions: list[dict], factor: int) -> dict:
     return result
 
 
+# --- Item selection --------------------------------------------------------------
+
+
+def tile_key(item: dict) -> str:
+    """Equi7Grid tile of an item; falls back to the rounded bbox."""
+    props = item.get("properties", {})
+    for key in ("grid:code", "Equi7_TileID", "equi7:tile", "tile_id"):
+        if props.get(key):
+            return str(props[key])
+    return json.dumps([round(v, 3) for v in item.get("bbox") or []])
+
+
+def select_items(items: list[dict], anomaly_only: bool) -> list[dict]:
+    """Optionally keep only anomaly items, then the newest item per tile."""
+    if anomaly_only:
+        items = [i for i in items if i.get("properties", {}).get("anomaly_detected")]
+    newest: dict[str, dict] = {}
+    for item in items:
+        key = tile_key(item)
+        when = item.get("properties", {}).get("datetime") or ""
+        old = newest.get(key)
+        if old is None or when > (old.get("properties", {}).get("datetime") or ""):
+            newest[key] = item
+    return list(newest.values())
+
+
 # --- Main ------------------------------------------------------------------------
 
 
@@ -350,6 +375,19 @@ def main(argv: list[str] | None = None) -> dict:
         "--factor", type=int, default=8, help="overview factor (8 = 160 m pixels)"
     )
     parser.add_argument("--max-items", type=int, help="stop after N items (testing)")
+    parser.add_argument(
+        "--anomaly-only",
+        dest="anomaly_only",
+        action="store_true",
+        default=True,
+        help="measure only items with anomaly_detected true (default)",
+    )
+    parser.add_argument(
+        "--all-items",
+        dest="anomaly_only",
+        action="store_false",
+        help="measure every item, not only anomaly items",
+    )
     parser.add_argument("--out", type=Path, help="also write the report here")
     args = parser.parse_args(argv)
 
@@ -358,8 +396,9 @@ def main(argv: list[str] | None = None) -> dict:
     items, pages = search_day(date.fromisoformat(args.date), args.max_items)
     search_seconds = round(time.monotonic() - started, 1)
 
+    selected = select_items(items, args.anomaly_only)
     kept = []
-    for item in items:
+    for item in selected:
         bbox = item.get("bbox")
         hits = [r for r in regions if bbox and touches(bbox, r)]
         if hits and ASSET in item.get("assets", {}):
@@ -388,6 +427,8 @@ def main(argv: list[str] | None = None) -> dict:
         "search_pages": pages,
         "search_seconds": search_seconds,
         "items_found": len(items),
+        "mode": "anomaly-only" if args.anomaly_only else "all-items",
+        "items_selected": len(selected),
         "items_over_people_regions": len(kept),
         "items_measured": len(per_item),
         "item_errors": errors[:20],
