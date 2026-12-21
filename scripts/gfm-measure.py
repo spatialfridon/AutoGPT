@@ -93,7 +93,10 @@ def search_day(day: date, max_items: int | None) -> tuple[list[dict], int]:
         items.extend(page.get("features", []))
         if max_items and len(items) >= max_items:
             return items[:max_items], pages
-        nxt = next((l for l in page.get("links", []) if l.get("rel") == "next"), None)
+        nxt = next(
+            (link for link in page.get("links", []) if link.get("rel") == "next"),
+            None,
+        )
         if not nxt:
             break
         url = nxt["href"]
@@ -135,6 +138,7 @@ def load_regions(people_dir: Path | None) -> list[dict]:
             if geom["type"] == "MultiPolygon"
             else [geom["coordinates"]]
         )
+        # Outer rings are enough: holes lie inside them.
         xs = [p[0] for poly in polys for p in poly[0]]
         ys = [p[1] for poly in polys for p in poly[0]]
         regions.append(
@@ -142,14 +146,45 @@ def load_regions(people_dir: Path | None) -> list[dict]:
                 "id": f["properties"]["id"],
                 "name": f["properties"]["name"],
                 "geometry": geom,
-                "bbox": (min(xs), min(ys), max(xs), max(ys)),
+                "bboxes": region_bboxes(xs, ys),
             }
         )
     return regions
 
 
+def region_bboxes(xs: list[float], ys: list[float]) -> list[tuple]:
+    """One bbox, or two when the region crosses the antimeridian.
+
+    A region with points near both +180 and -180 would otherwise get a bbox that
+    spans the whole world and match every item. Such regions (Chukotka, Fiji, ...)
+    get one bbox on each side of the antimeridian instead.
+    """
+    south, north = min(ys), max(ys)
+    if max(xs) - min(xs) <= 180:
+        return [(min(xs), south, max(xs), north)]
+    east = [x for x in xs if x >= 0]
+    west = [x for x in xs if x < 0]
+    return [(min(east), south, 180.0, north), (-180.0, south, max(west), north)]
+
+
+def item_bboxes(bbox: list[float]) -> list[tuple]:
+    """STAC item bbox as one or two boxes (west > east means it crosses 180°)."""
+    if len(bbox) == 6:  # 3D bbox: west, south, low, east, north, high
+        bbox = [bbox[0], bbox[1], bbox[3], bbox[4]]
+    west, south, east, north = bbox
+    if west <= east:
+        return [(west, south, east, north)]
+    return [(west, south, 180.0, north), (-180.0, south, east, north)]
+
+
 def overlaps(a, b) -> bool:
     return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
+
+
+def touches(item_bbox: list[float], region: dict) -> bool:
+    return any(
+        overlaps(a, b) for a in item_bboxes(item_bbox) for b in region["bboxes"]
+    )
 
 
 # --- Range-read file for rasterio ------------------------------------------------
@@ -218,6 +253,13 @@ class RangeFile:
         return True
 
     def close(self) -> None:
+        # rasterio closes the handle after each `with rasterio.open(...)`. The
+        # script opens the same file twice (overview list, then the chosen
+        # level), so the cache is kept: the second open must not fetch the TIFF
+        # header again and inflate bytes_read. release() frees it at the end.
+        self.pos = 0
+
+    def release(self) -> None:
         self.cache.clear()
 
 
@@ -229,6 +271,7 @@ def measure_item(item: dict, regions: list[dict], factor: int) -> dict:
     import rasterio
     from rasterio.features import geometry_mask
     from rasterio.warp import transform_geom
+    from rasterio.errors import WindowError
     from rasterio.windows import Window, from_bounds
 
     href = item["assets"][ASSET]["href"]
@@ -268,7 +311,7 @@ def measure_item(item: dict, regions: list[dict], factor: int) -> dict:
                 win = from_bounds(min(xs), min(ys), max(xs), max(ys), src.transform)
                 try:
                     win = win.round_offsets().round_lengths().intersection(whole)
-                except Exception:  # rasterio WindowError: no overlap
+                except WindowError:  # region window does not overlap the tile
                     continue
                 if win.width < 1 or win.height < 1:
                     continue
@@ -286,7 +329,7 @@ def measure_item(item: dict, regions: list[dict], factor: int) -> dict:
                         "flooded_km2": round(flooded * pixel_km2, 2),
                         "observed_km2": round(observed * pixel_km2, 2),
                     }
-    handle.close()
+    handle.release()
     return result
 
 
@@ -316,7 +359,7 @@ def main(argv: list[str] | None = None) -> dict:
     kept = []
     for item in items:
         bbox = item.get("bbox")
-        hits = [r for r in regions if bbox and overlaps(bbox, r["bbox"])]
+        hits = [r for r in regions if bbox and touches(bbox, r)]
         if hits and ASSET in item.get("assets", {}):
             kept.append((item, hits))
 
