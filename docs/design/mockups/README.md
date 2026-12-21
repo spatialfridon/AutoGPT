@@ -25,6 +25,12 @@ ribbon "Mock-up · sample data, not real alerts".
 | `areas.html?view=striped` | A country whose alerts give no matchable area |
 | `areas.html?view=loading` | Loading |
 
+| `AGPT-97/screen.html?view=desktop` | Finished screen (AGPT-97): cards, countries line, sources panel, map. Other views: `hazard`, `countries`, `place`, `share`, `loading`, `phone-collapsed`, `phone-sources`; open at 390 px for phone |
+| `AGPT-97/cards.html` | Finished screen: every state of the main card, hazard cards and countries line |
+
+The AGPT-97 pages draw an offline SVG map from `boundaries-sample.js` (no
+basemap, no network) and run `AGPT-97/mock97.js`.
+
 `areas.html` runs `areas-mock.js` (a reference implementation of the new
 behaviour, not `site/app.js`) on its own sample alerts and Natural Earth
 boundaries (`boundaries-sample.js`, public domain, simplified).
