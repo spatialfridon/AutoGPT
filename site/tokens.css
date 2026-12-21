@@ -105,6 +105,9 @@
   --map-symbol-icon-share: 0.5;     /* part of the symbol the hazard icon fills */
   --map-symbol-inset: 1;            /* px extra gap so the model square's corners stay inside */
   --map-symbol-raster: 2;           /* pixel ratio the symbol images are drawn at */
+  --map-line-muted: 1;              /* px line of less severe items (shown, not counted) */
+  --map-symbol-size-muted: 20;      /* px symbol of less severe items */
+  --map-muted-opacity: 0.55;        /* opacity of less severe items */
   --legend-height: 0px;             /* app.js sets the measured legend card height */
   --tag-border-official: solid;     /* type label border echoes the map line */
   --tag-border-automatic: dashed;
