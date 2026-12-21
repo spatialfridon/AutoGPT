@@ -94,8 +94,9 @@ def test_page_works_on_a_phone():
 
 def test_trust_line_and_about_page():
     line = (
-        "Zarzari shows official alerts from national authorities. "
-        "It is not an official warning service."
+        "Zarzari combines official warnings with automatic and model-based "
+        "signals. Every item shows its source. Always check the official "
+        "source before acting."
     )
     assert line in HTML
     assert 'href="about.html"' in HTML

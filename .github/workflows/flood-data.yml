@@ -1,0 +1,78 @@
+name: flood-data
+# Twice a day: river flood signals from the Open-Meteo Flood API (GloFAS v4).
+# 1. Thresholds: python -m cap_alerts.build_flood_points fills p90/p99 for
+#    river points that have none yet (10-year history 2015-2024), within a
+#    budget of 4,000 API calls per run, taking the thresholds already computed
+#    from the last successful run's artifact (--previous). All points are
+#    filled after a few days; later runs spend almost nothing here.
+# 2. Forecast: python -m cap_alerts.flood requests the 7-day river discharge
+#    forecast for all points (about 110 calls) and writes flood_signals.json
+#    and flood_status.json.
+# Kept as the "flood-data" artifact; the pages build copies the newest one into
+# data/ (scripts/get-flood-data.sh). Free limits: 5,000 calls an hour, 10,000 a
+# day; two runs use at most about 8,300. No key, no commits, no server.
+on:
+  schedule:
+    - cron: "41 5,17 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: flood-data
+  cancel-in-progress: false
+
+jobs:
+  flood:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Take the thresholds of the last run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p flood previous
+          cp cap_alerts/flood_points.json flood/flood_points.json
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/flood-data.yml/runs?status=success&per_page=1" \
+            --jq '.workflow_runs[0].id // empty' || true)
+          if [ -n "$run_id" ]; then
+            gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name flood-data --dir previous \
+              || echo "::warning::Could not download the last flood-data artifact (run $run_id); thresholds are computed again from the start."
+          else
+            echo "::notice::No earlier flood-data run; all thresholds are computed from the start."
+          fi
+          ls previous
+      - name: Fill missing thresholds (budget 4,000 calls)
+        # A failed point is retried next run; the forecast still runs.
+        continue-on-error: true
+        timeout-minutes: 15
+        run: >-
+          python -m cap_alerts.build_flood_points --points flood/flood_points.json
+          --previous previous/flood_points.json --budget 4000
+      - name: Fetch the river discharge forecast
+        run: python -m cap_alerts.flood --points flood/flood_points.json --out flood
+      - name: Summary
+        run: |
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          s = json.load(open("flood/flood_status.json"))
+          print(f"Flood signals: {s['records']} points, {s['signals']}, "
+                f"{s['points_without_thresholds']} without thresholds, ok={s['ok']}")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flood-data
+          path: |
+            flood/flood_points.json
+            flood/flood_signals.json
+            flood/flood_status.json
+          retention-days: 30
