@@ -2321,7 +2321,11 @@
     if (typeof sh.s === "string") {
       var want = {};
       sh.s.split(",").forEach(function (id) { want[id] = true; });
-      SOURCE_ROWS.forEach(function (r) { state.sources[r.id] = offered(r.id) && !!want[r.id]; });
+      SOURCE_ROWS.forEach(function (r) {
+        // Same rule as offered(), inlined so this function stands on its own.
+        var info = state.sourceInfo[r.id];
+        state.sources[r.id] = !!info && (info.available || !!info.pending) && !!want[r.id];
+      });
     }
     if (sh.l === "0" || sh.l === "1") state.lessSevere = sh.l === "1";
   }
@@ -2372,6 +2376,8 @@
       var n = cardCounts(g).total;
       if (n > most) { most = n; best = g; }
     });
+    // best is only set from available groups, except the "in_need" start value; if
+    // People in need is unavailable and every total is 0, use the first available group.
     return groupAvailable(best) ? best : PEOPLE.filter(function (g) {
       return g !== "population" && groupAvailable(g);
     })[0] || "in_need";
