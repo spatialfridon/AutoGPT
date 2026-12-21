@@ -32,7 +32,9 @@
     sources: {}, sourceInfo: {}, sourcesReady: false, group: "in_need",
     situation: null, signals: {},
     // "Show less severe items (not counted)": on by default (owner decision, 21 Dec 2026).
-    lessSevere: true
+    lessSevere: true,
+    // Cards: the hazard type the map shows alone (a pressed hazard card), or "".
+    hazardType: ""
   };
 
   // Helpers -----------------------------------------------------------------
@@ -824,6 +826,8 @@
 
     wireMapPlaces();
     map.on("moveend", checkEmptyView);
+    map.on("dragstart", foldCardsOnPhone);
+    map.on("zoomstart", function (e) { if (e.originalEvent) foldCardsOnPhone(); });
 
     el("zoom-in").addEventListener("click", function () { map.zoomIn(); });
     el("zoom-out").addEventListener("click", function () { map.zoomOut(); });
@@ -851,7 +855,8 @@
     return (!anySeverity() || state.sev[sevKey(p.severity)]) &&
       (state.lessSevere || isCounted(p.severity)) &&
       (!state.event || p.event === state.event) &&
-      (!state.country || p.country_code === state.country);
+      (!state.country || p.country_code === state.country) &&
+      (!state.hazardType || capHazard(p) === state.hazardType);
   }
 
   function countriesOf(list) {
@@ -1056,7 +1061,7 @@
   }
 
   // Panels ---------------------------------------------------------------------
-  var PANELS = ["filters-panel", "detail-panel", "soon-panel", "sources-panel"];
+  var PANELS = ["filters-panel", "detail-panel", "soon-panel", "sources-panel", "countries-panel"];
 
   function isPhone() { return window.matchMedia("(max-width: 767px)").matches; }
 
@@ -1067,6 +1072,7 @@
   function openPanel(id, focusEl) {
     PANELS.forEach(function (p) { if (p !== id && !keepsOpen(p)) closePanel(p, true); });
     if (el(id).hidden) state.opener = document.activeElement;
+    foldCardsOnPhone();
     el(id).hidden = false;
     document.body.dataset.panel = id;
     document.querySelectorAll('[aria-controls="' + id + '"]').forEach(function (b) {
@@ -1303,6 +1309,7 @@
     });
     initialLegend();
     wireSources();
+    wireCards();
   }
 
   // Sources panel and source layers (docs/design/AGPT-97.md, AGPT-51) ----------------
@@ -1427,6 +1434,7 @@
     saveTicks();
     applySourceLayers();
     syncSources();
+    renderCards();
     // An open place or event from a source that is now unticked closes with it.
     var detail = el("detail-panel");
     if (!on && !detail.hidden && (detail.dataset.signal === id || (id === "cap" && state.place))) {
@@ -1439,6 +1447,7 @@
     saveTicks();
     applySourceLayers();
     syncSources();
+    renderCards();
   }
 
   // Panel ----------------------------------------------------------------------
@@ -1601,6 +1610,297 @@
     }).observe(legend);
   }
 
+  // Cards ------------------------------------------------------------------------
+  // The same rules as count() in cap_alerts/situation.py: people of the picked group
+  // in regions with at least one active severe hazard from a ticked hazard source.
+  // Each region once, the whole region's figure; a region without a figure adds
+  // nothing and is never 0. Spec: docs/design/AGPT-97.md, "Cards".
+  var HAZARD_SOURCE_IDS = SOURCE_ROWS.filter(function (r) { return r.group === "hazard"; })
+    .map(function (r) { return r.id; });
+  var GROUP_KICKER = {
+    in_need: "People in need", ipc3: "Food crisis (IPC Phase 3 or worse)", displaced: "Displaced in the last 180 days"
+  };
+  var GROUP_SOURCE = {
+    in_need: "HDX HAPI, humanitarian needs", ipc3: "IPC via HDX HAPI", displaced: "IDMC, preliminary estimates"
+  };
+  var HZ_ORDER = ["flood", "storm", "fire", "earthquake", "heat", "cold", "volcano", "other"];
+
+  function tickedHazardSources() {
+    return HAZARD_SOURCE_IDS.filter(function (id) {
+      return state.sourcesReady && state.sourceInfo[id].available && state.sources[id];
+    });
+  }
+
+  function cardCounts(group, sources) {
+    var wanted = {};
+    (sources || tickedHazardSources()).forEach(function (id) { wanted[id] = true; });
+    var out = { total: 0, byType: {}, byCountry: {}, groupTotal: 0, countriesWithData: 0, names: {}, regions: 0 };
+    var withData = {};
+    var regions = (state.situation && state.situation.regions) || {};
+    Object.keys(regions).forEach(function (rid) {
+      var r = regions[rid] || {};
+      var fig = (r.people || {})[group];
+      var v = fig && typeof fig.value === "number" ? fig.value : null;
+      var cc = r.country_code || "";
+      if (cc && r.country) out.names[cc] = r.country;
+      if (v !== null) { out.groupTotal += v; withData[cc] = true; }
+      var types = {};
+      (r.hazards || []).forEach(function (h) {
+        if (wanted[h.source] && h.active === true && h.severe === true) types[h.type] = true;
+      });
+      if (!Object.keys(types).length) return;
+      out.regions += 1;
+      if (v === null) return;
+      out.total += v;
+      out.byCountry[cc] = (out.byCountry[cc] || 0) + v;
+      Object.keys(types).forEach(function (t) { out.byType[t] = (out.byType[t] || 0) + v; });
+    });
+    out.countriesWithData = Object.keys(withData).length;
+    return out;
+  }
+
+  // Rounded figures (spec "Numbers"): {about: true|false, text}.
+  function roundFigure(n) {
+    if (!n) return { about: false, text: "0" };
+    if (n < 10) return { about: false, text: "fewer than 10" };
+    if (n < 1000) return { about: true, text: String(Math.round(n / 10) * 10) };
+    if (n < 1e6) {
+      var p = Math.pow(10, Math.floor(Math.log10(n)) - 1);
+      var r = Math.round(n / p) * p;
+      if (r >= 1e6) return { about: true, text: "1.0 million" };
+      return { about: true, text: r.toLocaleString("en-GB") };
+    }
+    if (n < 1e7) return { about: true, text: (Math.round(n / 1e5) / 10).toFixed(1) + " million" };
+    return { about: true, text: Math.round(n / 1e6).toLocaleString("en-GB") + " million" };
+  }
+  function figureHtml(n) {
+    var f = roundFigure(n);
+    return (f.about ? '<span class="about">about</span> ' : "") + esc(f.text);
+  }
+  function figureText(n) { var f = roundFigure(n); return (f.about ? "about " : "") + f.text; }
+  function shortFigure(n) {
+    if (n < 10) return n ? "<10" : "0";
+    if (n < 1000) return String(Math.round(n / 10) * 10);
+    if (n < 1e6) return Math.round(n / 1000) + " k";
+    return (Math.round(n / 1e5) / 10).toFixed(1) + " M";
+  }
+
+  function groupAvailable(g) {
+    return state.sourcesReady && state.sourceInfo[g].available && !!state.sources[g];
+  }
+
+  function setGroup(g) {
+    if (PEOPLE.indexOf(g) < 0 || (state.sourcesReady && !groupAvailable(g))) return;
+    state.group = g;
+    applySourceLayers();
+    if (state.sourcesReady) renderSources();
+    renderCards();
+  }
+
+  function setHazardType(t) {
+    state.hazardType = state.hazardType === t ? "" : (t || "");
+    render();
+    drawSources();
+    renderCards();
+  }
+
+  function cardsBusy(on) { el("main-card").setAttribute("aria-busy", on ? "true" : "false"); }
+
+  function cardsError() {
+    if (!el("main-card")) return;
+    cardsBusy(false);
+    el("main-num").innerHTML = "";
+    el("main-line").innerHTML = '<span class="card-state is-error">' + icon("octagon-alert") +
+      "<span><strong>The figures could not be loaded.</strong> The map still works. Try again in a moment.</span></span>";
+    el("main-sub").textContent = "";
+    el("main-source").textContent = "";
+    el("hazard-cards").innerHTML = '<p class="hazard-empty">Not available while the figures cannot be loaded.</p>';
+    el("countries-line").innerHTML = '<span class="label">Countries: no data</span>';
+  }
+
+  function renderCards() {
+    if (!el("main-card")) return;
+    // If the picked group's source is unticked, move to the first group still offered.
+    if (state.sourcesReady && !groupAvailable(state.group)) {
+      var next = PEOPLE.filter(groupAvailable)[0];
+      if (next && next !== state.group) { state.group = next; applySourceLayers(); renderSources(); }
+    }
+    el("group-switch").querySelectorAll(".group-opt").forEach(function (b) {
+      var on = b.dataset.people === state.group;
+      b.setAttribute("aria-checked", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+      b.disabled = state.sourcesReady && !groupAvailable(b.dataset.people);
+    });
+    el("main-kicker").textContent = GROUP_KICKER[state.group];
+    if (!state.sourcesReady) return;
+    if (!state.situation) { cardsError(); return; }
+    cardsBusy(false);
+    var ticked = tickedHazardSources();
+    var c = cardCounts(state.group, ticked);
+    var card = el("main-card");
+    var noData = c.countriesWithData === 0;
+    card.classList.toggle("is-nodata", noData);
+    card.classList.toggle("is-zero", !noData && c.total === 0);
+    el("main-tick-all").hidden = ticked.length > 0;
+    var noun = GROUP_TEXT[state.group];
+    if (noData) {
+      el("main-num").textContent = "no data";
+      el("main-line").textContent = "There are no " + noun + " figures in this update, so we cannot count. This is not zero.";
+    } else if (!ticked.length) {
+      el("main-num").textContent = "0";
+      el("main-line").textContent = "No hazard source is ticked";
+    } else if (!c.total) {
+      el("main-num").textContent = "0";
+      el("main-line").textContent = "No overlap with the selected sources right now";
+    } else {
+      el("main-num").innerHTML = figureHtml(c.total);
+      el("main-line").textContent = "live in a region with an active severe hazard";
+    }
+    el("main-sub").textContent = (noData ? "" : "of " + figureText(c.groupTotal) + " " + noun + " in " +
+      plural(c.countriesWithData, "country", "countries") + " with data · ") +
+      "based on " + ticked.length + " of " + HAZARD_SOURCE_IDS.length + " hazard sources";
+    var info = state.sourceInfo[state.group];
+    el("main-source").innerHTML = "<span>Source: " + esc(GROUP_SOURCE[state.group]) + "</span>" +
+      (info && info.date ? "<span>Updated " + esc(shortDate(info.date)) + "</span>" : "");
+    renderHazardCards(c, noData);
+    renderCountries(c, noData);
+    el("cards-summary-text").innerHTML = "<strong>" + esc(noData ? "no data" : figureText(c.total)) + "</strong> " +
+      esc(noun) + " · " + ticked.length + " of " + HAZARD_SOURCE_IDS.length + " sources";
+    measureCards();
+  }
+
+  function renderHazardCards(c, noData) {
+    var types = HZ_ORDER.filter(function (t) { return c.byType[t] > 0; })
+      .sort(function (a, b) { return c.byType[b] - c.byType[a]; });
+    var box = el("hazard-cards");
+    box.classList.toggle("has-pressed", !!state.hazardType);
+    if (noData) box.innerHTML = '<p class="hazard-empty">no data: there are no figures for this group in this update.</p>';
+    else if (!types.length) box.innerHTML = '<p class="hazard-empty">No hazard type overlaps this group right now.</p>';
+    else {
+      var max = isPhone() ? 4 : 8, open = box.dataset.more === "open";
+      box.innerHTML = types.map(function (t, i) {
+        var hidden = !open && types.length > max && i >= max - 1;
+        var article = /^[aeiou]/.test(t) ? "an " : "a ";
+        return '<button class="hazard-card" type="button" data-kind="' + esc(t) + '" aria-pressed="' +
+          (state.hazardType === t ? "true" : "false") + '"' + (hidden ? " hidden" : "") + ">" +
+          '<span class="hz-name">' + icon(HZ_ICON[t] || "circle-dot") + esc(HZ_NAME[t] || "Other") + "</span>" +
+          '<span class="hz-num">' + figureHtml(c.byType[t]) + "</span>" +
+          '<span class="hz-line">live where ' + (t === "other" ? "another" : article + t) + " hazard is active</span>" +
+          icon("check", "sm", "check") + "</button>";
+      }).join("") + (!open && types.length > max ?
+        '<button class="hazard-card is-more" type="button" data-more>+' + (types.length - max + 1) + " more</button>" : "");
+    }
+    el("hazard-note").hidden = noData || !types.length;
+    el("filter-note").hidden = !state.hazardType;
+    if (state.hazardType) el("filter-note-text").textContent = "Map shows " + (HZ_NAME[state.hazardType] || "Other").toLowerCase() + " only.";
+  }
+
+  function countryName(c, cc) {
+    return c.names[cc] || (state.admin0[cc] && state.admin0[cc].properties.name) || cc;
+  }
+
+  function renderCountries(c, noData) {
+    var line = el("countries-line");
+    var ccs = Object.keys(c.byCountry).filter(function (cc) { return c.byCountry[cc] > 0; })
+      .sort(function (a, b) { return c.byCountry[b] - c.byCountry[a]; });
+    if (noData) { line.innerHTML = '<span class="label">Countries: no data</span>'; return; }
+    if (!ccs.length) { line.innerHTML = '<span class="label">Mostly in: no country right now</span>'; return; }
+    var top = isPhone() ? 3 : 5;
+    var link = function (cc) {
+      return '<button class="country-link" type="button" data-cc="' + esc(cc) + '">' + esc(countryName(c, cc)) +
+        ' <span class="num">' + esc(shortFigure(c.byCountry[cc])) + "</span></button>";
+    };
+    line.innerHTML = '<span class="label">Mostly in:</span>' + ccs.slice(0, top).map(link).join("") +
+      (ccs.length > top ? '<span class="label">and</span><button class="country-link" type="button" data-all ' +
+        'aria-haspopup="dialog" aria-controls="countries-panel">' + (ccs.length - top) + " more</button>" : "");
+    el("countries-title").textContent = "All " + ccs.length + " countries";
+    el("countries-body").innerHTML = '<table class="countries-table"><thead><tr><th scope="col">Country</th>' +
+      '<th scope="col">' + esc(GROUP_KICKER[state.group]) + "</th></tr></thead><tbody>" +
+      ccs.map(function (cc) {
+        return '<tr><td><button class="country-link" type="button" data-cc="' + esc(cc) + '">' +
+          esc(countryName(c, cc)) + "</button></td><td>" + esc(figureText(c.byCountry[cc])) + "</td></tr>";
+      }).join("") + "</tbody></table>";
+  }
+
+  function zoomCountry(cc) {
+    var f = state.admin0[cc];
+    if (!f || !map) return;
+    var b = bbox(f.geometry);
+    map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: px("--map-fit-gap"), maxZoom: 6 });
+  }
+
+  // Owner layout (21 Dec 2026): the cards sit in the top line next to the logo;
+  // under them the countries line, then search; the filter bar and the panels start
+  // under that block (measured, the same pattern as --attrib-height).
+  function measureCards() {
+    var top = document.querySelector(".topbar"), under = el("cards");
+    if (!top || !under) return;
+    var root = document.documentElement.style, gap = px("--space-2");
+    root.setProperty("--cards-top", Math.round(top.getBoundingClientRect().bottom + gap) + "px");
+    if (isPhone()) { root.removeProperty("--filterbar-top"); root.removeProperty("--panel-top"); return; }
+    var bottom = Math.round(under.getBoundingClientRect().bottom + gap) + "px";
+    root.setProperty("--filterbar-top", bottom);
+    root.setProperty("--panel-top", bottom);
+  }
+
+  function setCollapsed(on) {
+    document.body.classList.toggle("cards-collapsed", on);
+    el("cards-collapse").setAttribute("aria-expanded", on ? "false" : "true");
+    el("cards-expand").setAttribute("aria-expanded", on ? "false" : "true");
+    measureCards();
+  }
+
+  function wireCards() {
+    var sw = el("group-switch");
+    sw.addEventListener("click", function (e) {
+      var b = e.target.closest(".group-opt");
+      if (b && !b.disabled) setGroup(b.dataset.people);
+    });
+    sw.addEventListener("keydown", function (e) {
+      var step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      var opts = Array.prototype.slice.call(sw.querySelectorAll(".group-opt:not(:disabled)"));
+      var i = opts.findIndex(function (b) { return b.dataset.people === state.group; });
+      var next = opts[(i + step + opts.length) % opts.length];
+      if (next) { setGroup(next.dataset.people); next.focus(); }
+    });
+    el("hazard-cards").addEventListener("click", function (e) {
+      var more = e.target.closest("[data-more]");
+      if (more) { el("hazard-cards").dataset.more = "open"; renderCards(); return; }
+      var b = e.target.closest(".hazard-card[data-kind]");
+      if (b) setHazardType(b.dataset.kind);
+    });
+    el("filter-clear").addEventListener("click", function () { setHazardType(""); });
+    el("main-tick-all").addEventListener("click", tickAll);
+    var onCountry = function (e) {
+      var b = e.target.closest(".country-link");
+      if (!b) return;
+      if (b.hasAttribute("data-all")) { openPanel("countries-panel"); return; }
+      zoomCountry(b.dataset.cc);
+      if (!el("countries-panel").hidden) closePanel("countries-panel", true);
+    };
+    el("countries-line").addEventListener("click", onCountry);
+    el("countries-body").addEventListener("click", onCountry);
+    el("cards-collapse").addEventListener("click", function () { setCollapsed(true); el("cards-expand").focus(); });
+    el("cards-expand").addEventListener("click", function () { setCollapsed(false); el("cards-collapse").focus(); });
+    // Phone: start folded to the one-line summary, so the map stays visible.
+    if (isPhone()) setCollapsed(true);
+    renderCards();
+    measureCards();
+    window.addEventListener("resize", measureCards);
+    if (window.ResizeObserver) {
+      var ro = new ResizeObserver(measureCards);
+      ro.observe(document.querySelector(".topbar"));
+      ro.observe(el("cards"));
+    }
+  }
+
+  // Phone: the figures fold away when the user moves the map or opens a sheet.
+  function foldCardsOnPhone() {
+    if (isPhone() && el("main-card") && !document.body.classList.contains("cards-collapsed")) setCollapsed(true);
+  }
+
   // Data -----------------------------------------------------------------------
   // Active severe items are counted and drawn strong, the same rules as
   // cap_alerts/situation.py. Less severe active items get sev "Muted" (drawn thin and
@@ -1676,6 +1976,10 @@
       state.sourcesReady = true;
       renderSources();
       drawSources();
+      renderCards();
+    }).catch(function (err) {
+      console.error("Could not load the figures:", err);
+      cardsError();
     });
   }
 
@@ -1929,7 +2233,8 @@
     SIGNAL_SOURCES.forEach(function (id) {
       var type = typeOf(id), regions = {};
       var shown = (state.signals[id] || []).filter(function (f) {
-        return state.lessSevere || f.properties.sev !== "Muted";
+        return (state.lessSevere || f.properties.sev !== "Muted") &&
+          (!state.hazardType || f.properties.htype === state.hazardType);
       });
       var feats = shown.map(function (f) {
         var p = f.properties;
@@ -1974,6 +2279,7 @@
       (state.signals[id] || []).forEach(function (f) {
         var p = f.properties;
         if (!p.cc || (!state.lessSevere && p.sev === "Muted")) return;
+        if (state.hazardType && p.htype !== state.hazardType) return;
         per[p.cc] = (per[p.cc] || 0) + 1;
       });
     });
@@ -2099,6 +2405,7 @@
     regionPlace: regionPlace, countryPlace: countryPlace, placesInView: placesInView, hover: hover,
     openPanel: openPanel, closePanel: closePanel, showToast: showToast, setLegend: setLegend,
     setSource: setSource, isTicked: isTicked, tickAll: tickAll, openSources: openSources,
+    counts: cardCounts, setGroup: setGroup, setHazardType: setHazardType,
     get map() { return map; }
   };
   window.capMap = api; // for tests, mock-ups and debugging only

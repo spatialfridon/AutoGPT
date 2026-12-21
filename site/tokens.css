@@ -168,6 +168,7 @@
 
   /* Layout of the map page (floating controls over the full-screen map) */
   --brand-card-width: 24rem;
+  --brand-card-narrow-width: 16rem; /* brand card beside the cards in the top line */
   --logo-height: 28px;
   --search-width: 26rem;
   --filterbar-top: 8.75rem;
