@@ -31,7 +31,6 @@ PIPELINE_WORKFLOWS = [
     "pages",
     "pages-preview",
     "people-data",
-    "flood-data",
 ]
 
 pytestmark = pytest.mark.skipif(not GITHUB.is_dir(), reason=".github not available")
