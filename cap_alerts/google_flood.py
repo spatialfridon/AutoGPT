@@ -174,6 +174,7 @@ def build(
         "error": None,
         "failed_countries": [],
         "skipped_countries": [],
+        "unmapped_countries": [],
         "truncated": False,
     }
     if not key:
@@ -181,9 +182,10 @@ def build(
     status["status"] = "configured"
     pcodes = pcodes or {}
     iso2_of = iso2_by_iso3(pcodes)
-    countries = [
-        iso2_of[c] for c in people_countries(out_dir / "people") if c in iso2_of
-    ]
+    iso3_codes = people_countries(out_dir / "people")
+    countries = [iso2_of[c] for c in iso3_codes if c in iso2_of]
+    # People-data countries with no ISO2 code cannot be requested: list them.
+    status["unmapped_countries"] = [c for c in iso3_codes if c not in iso2_of]
     if not countries:
         status["error"] = "no countries with people data in this build"
         return status
@@ -194,6 +196,9 @@ def build(
             # The request cap stopped the run: list what was never requested.
             status["skipped_countries"] = countries[i:]
             break
+        # Intended: if the status pages fail after the gauge pages succeeded, the
+        # whole country is dropped and listed in failed_countries. Its gauges
+        # would otherwise all show UNKNOWN and look like real "no status" data.
         try:
             gauges = budget.pages(GAUGES_URL, cc, "gauges")
             statuses = budget.pages(STATUS_URL, cc, "floodStatuses")
