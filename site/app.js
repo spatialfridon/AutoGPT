@@ -1582,8 +1582,8 @@
 
   // People fill classes (fixed bins, the same for every group): the map and the scale read this one list.
   var PEOPLE_STEPS = [10000, 100000, 1000000];
-  // All people: regions hold far more people, so the bins are wider.
-  function stepsOf(g) { return g === "population" ? [100000, 1000000, 5000000] : PEOPLE_STEPS; }
+  // Groups drawn on the map in People mode; "population" (all people) is only counted.
+  var MAP_PEOPLE = PEOPLE.filter(function (g) { return g !== "population"; });
 
   // Each group has its own colour ramp (tokens --people-<group>-fill-1..4).
   function peopleFill(g, i) { return token("--people-" + g + "-fill-" + i) || token("--people-fill-" + i); }
@@ -1591,7 +1591,7 @@
   function peopleNumber(n) { return n >= 1000000 ? n / 1000000 + " million" : n.toLocaleString("en-GB"); }
 
   function scaleHtml() {
-    var t = stepsOf(state.group).map(peopleNumber);
+    var t = PEOPLE_STEPS.map(peopleNumber);
     var steps = ["under " + t[0], t[0] + " to " + t[1], t[1] + " to " + t[2], "over " + t[2]];
     return '<div class="people-scale" aria-label="' + esc(GROUP_TEXT[state.group]) + ' per region, on the map">' +
       steps.map(function (s, i) {
@@ -1927,7 +1927,7 @@
         ? (tried ? "<span>Last tried " + esc(shortDate(tried)) + "</span>" : "")
         : (info && info.date ? "<span>Updated " + esc(shortDate(info.date)) + "</span>" : ""));
     renderHazardCards(c, noData);
-    renderCountries(c, noData);
+    if (!el("countries-line").hidden) renderCountries(c, noData);
     // "{k} of {n} sources" never breaks inside; the line may only wrap before it.
     var srcCount = ' · <span class="nowrap">' + ticked.length + " of " + nHz + " sources</span>";
     el("cards-summary-text").innerHTML = noTicks
@@ -2463,6 +2463,9 @@
       // an unknown or unavailable shared group counts as absent.
       var sharedGroup = state.share && PEOPLE.indexOf(state.share.g) >= 0 && groupAvailable(state.share.g) &&
         state.share.g !== "population";
+      // In Hazards mode state.group is "population"; a pick made there sits in
+      // state.peopleGroup (setGroup stores every pick), so start from that.
+      if (state.peopleGroup) state.group = state.peopleGroup;
       if (!state.groupPicked && !sharedGroup) state.group = busiestGroup();
       else if (sharedGroup) state.group = state.share.g;
       // Hazards mode counts all people; the vulnerable group waits for People mode.
@@ -2564,7 +2567,7 @@
     });
     drawSignalChips();
     // People: the group picked in the main card is filled, if its source is ticked.
-    PEOPLE.forEach(function (g) {
+    MAP_PEOPLE.forEach(function (g) {
       var on = state.mode === "people" && state.sourcesReady && isTicked(g) && state.group === g;
       visible("people-" + g, on);
       visible("people-" + g + "-line", on);
@@ -2660,12 +2663,12 @@
     if (!map || map.getSource("people-in_need")) return;
     var labels = firstSymbolLayer();
     var underAlerts = map.getLayer("country-fill") ? "country-fill" : labels;
-    PEOPLE.forEach(function (g) {
+    MAP_PEOPLE.forEach(function (g) {
       map.addSource("people-" + g, { type: "geojson", data: EMPTY, attribution: rowOf(g).credit });
       map.addLayer({ id: "people-" + g, type: "fill", source: "people-" + g, layout: { visibility: "none" },
         paint: {
-          "fill-color": ["step", ["get", "v"], peopleFill(g, 1), stepsOf(g)[0], peopleFill(g, 2),
-            stepsOf(g)[1], peopleFill(g, 3), stepsOf(g)[2], peopleFill(g, 4)],
+          "fill-color": ["step", ["get", "v"], peopleFill(g, 1), PEOPLE_STEPS[0], peopleFill(g, 2),
+            PEOPLE_STEPS[1], peopleFill(g, 3), PEOPLE_STEPS[2], peopleFill(g, 4)],
           "fill-opacity": num("--map-people-fill-opacity")
         } }, underAlerts);
       map.addLayer({ id: "people-" + g + "-line", type: "line", source: "people-" + g, layout: { visibility: "none" },
@@ -2678,7 +2681,7 @@
       map.addSource("src-" + id + "-areas", { type: "geojson", data: EMPTY });
       map.addLayer({ id: "src-" + id + "-fill", type: "fill", source: "src-" + id + "-areas",
         layout: { visibility: state.mode === "hazards" ? "visible" : "none" },
-        paint: { "fill-color": sevFill("sev"), "fill-opacity": num("--map-region-fill-opacity", 0.34) } }, labels);
+        paint: { "fill-color": sevFill("sev"), "fill-opacity": num("--map-region-fill-opacity") } }, labels);
       map.addLayer({ id: "src-" + id + "-line", type: "line", source: "src-" + id + "-areas",
         layout: { "line-join": "round" },
         paint: { "line-color": lookColour("sev"), "line-width": lookWidth("sev") } }, labels);
@@ -2825,7 +2828,7 @@
       map.setLayoutProperty("src-" + id + "-line", "line-cap", type === "model" ? "round" : "butt");
     });
     var regions = (state.situation && state.situation.regions) || {};
-    PEOPLE.forEach(function (g) {
+    MAP_PEOPLE.forEach(function (g) {
       var feats = [];
       Object.keys(regions).forEach(function (rid) {
         var v = (((regions[rid] || {}).people || {})[g] || {}).value;

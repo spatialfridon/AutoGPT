@@ -1404,8 +1404,6 @@ dialog::backdrop { background: var(--color-overlay); }
 /* Hazards mode: the cards count everyone; the vulnerable groups and their sources belong to People. */
 body[data-mode="hazards"] .group-switch,
 body[data-mode="hazards"] .source-group[data-group="people"] { display: none; }
-/* General statistics are gone (owner): no "Mostly in" line. */
-.countries-line { display: none !important; }
 
 /* "Experimental project" label under the map switch (owner request 21 Dec). */
 .experimental-tag {

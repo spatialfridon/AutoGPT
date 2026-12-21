@@ -395,8 +395,8 @@ def count(
     """People of one group in regions with an active severe hazard.
 
     hazard_sources: source ids to look at, for example ["cap"] or ["gdacs"].
-    group: "in_need", "ipc3", "displaced" or "population". hazard_type: one of HAZARD_TYPES
-    or None for all.
+    group: "in_need", "ipc3", "displaced" or "population".
+    hazard_type: one of HAZARD_TYPES or None for all.
 
     Returns total (each region once), by_type (a region counts once in each of
     its types), by_country, group_total (the group's figure over every region

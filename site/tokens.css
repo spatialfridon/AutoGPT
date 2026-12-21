@@ -98,10 +98,6 @@
   --people-fill-4: #6a86d4;         /* over 1 million */
   /* Each people group has its own ramp (owner, 21 Dec 2026), none of them a severity colour:
      people in need blue (the ramp above), food crisis green, displaced violet. */
-  --people-population-fill-1: #2e3138;  /* all people: neutral grey */
-  --people-population-fill-2: #444953;
-  --people-population-fill-3: #636a77;
-  --people-population-fill-4: #8f98a8;
   --people-in_need-fill-1: var(--people-fill-1);
   --people-in_need-fill-2: var(--people-fill-2);
   --people-in_need-fill-3: var(--people-fill-3);
