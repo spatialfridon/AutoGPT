@@ -1592,8 +1592,22 @@
       return o + '<rect x="' + w + '" y="' + w + '" width="' + (s - 2 * w) + '" height="' + (s - 2 * w) +
         '" rx="' + w + '" class="people-sample" style="fill: var(--people-' + r.id + '-fill-3)"/></svg>';
     }
-    return o + shapeSvg(type, s, w, "none", "currentColor") + "</svg>";
+    // Owner, 21 Dec 2026: a real legend, the sample looks like the source on the map.
+    if (r.id === "flood") {
+      var blue = token("--map-river-flood");
+      return o + shapeSvg("model", s, w, blue, blue).replace(/ stroke-dasharray="[^"]*"/, "") + "</svg>";
+    }
+    if (r.id === "cap") {
+      return o + shapeSvg(type, s, w, "none", "currentColor") +
+        '<text x="' + s / 2 + '" y="' + s / 2 + '" class="sample-count" text-anchor="middle" dominant-baseline="central">XX</text></svg>';
+    }
+    var icon = SAMPLE_ICON[r.id], box = s * num("--map-symbol-icon-share");
+    return o + shapeSvg(type, s, w, "none", "currentColor") + (icon ?
+      '<svg x="' + (s - box) / 2 + '" y="' + (s - box) / 2 + '" width="' + box + '" height="' + box +
+      '" viewBox="0 0 ' + ICON_BOX + " " + ICON_BOX + '" class="sample-icon"><use href="' + SPRITE + "#i-" + icon + '"></use></svg>' : "") + "</svg>";
   }
+  // The icon each source's symbols mostly carry on the map (HZ_ICON by hazard type).
+  var SAMPLE_ICON = { gdacs: "circle-dot", usgs: "activity", eonet: "cloud-lightning", fires: "flame", forecast: "thermometer-sun" };
 
   // Less severe items: the official circle, small, thin and faded, as on the map.
   function lessSevereSampleHtml() {
@@ -2691,7 +2705,9 @@
     var s = num(muted ? "--map-symbol-size-muted" : "--map-symbol-size"), w = num("--map-symbol-stroke"), c = s / 2;
     var line = muted ? num("--map-line-muted") : w;
     var colour = isCounted(sev) ? token("--sev-" + sev.toLowerCase()) : token("--color-text-muted");
-    var shape = shapeSvg(type, s, line, token("--color-surface-1"), colour);
+    var shape = type === "model"
+      ? shapeSvg(type, s, line, token("--map-river-flood"), token("--map-river-flood")).replace(/ stroke-dasharray="[^"]*"/, "")
+      : shapeSvg(type, s, line, token("--color-surface-1"), colour);
     var inner = "";
     var sym = doc && doc.querySelector('[id="i-' + HZ_ICON[htype] + '"]');
     if (sym) {

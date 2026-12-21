@@ -264,6 +264,7 @@ button:disabled, input:disabled, select:disabled, .is-disabled {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  align-items: flex-end;
 }
 .control-group { display: flex; flex-direction: column; overflow: hidden; padding: 0; border-radius: var(--radius-md); }
 .control-group .icon-btn { border-radius: 0; color: var(--color-text); }
@@ -361,7 +362,9 @@ button:disabled, input:disabled, select:disabled, .is-disabled {
 }
 .panel-right { top: var(--panel-top); right: var(--space-4); width: var(--detail-width); }
 .panel-left { top: var(--filters-panel-top); left: var(--space-4); width: var(--panel-width); max-height: calc(100% - var(--filters-panel-top) - var(--space-6)); }
-[data-panel="filters-panel"] .legend { visibility: hidden; }
+/* The Filters panel covers the legend on phone and on short screens; on taller
+   desktop and tablet screens it ends above the legend, which stays visible. */
+@media (max-width: 767px), (max-height: 799px) { [data-panel="filters-panel"] .legend { visibility: hidden; } }
 /* Desktop: one filter at a time, as a dropdown under its own button. */
 @media (min-width: 768px) {
   .panel-left[data-only] { left: var(--pop-left, var(--space-4)); width: var(--filter-pop-width); }
@@ -1125,6 +1128,8 @@ dialog::backdrop { background: var(--color-overlay); }
 .source-name { display: block; font-size: var(--text-sm); font-weight: var(--weight-semibold); }
 .source-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-top: var(--space-1); font-size: var(--text-xs); color: var(--color-text-muted); }
 .style-sample { display: block; width: var(--icon-lg); height: var(--icon-lg); color: var(--color-text-muted); }
+.style-sample .sample-count { fill: currentColor; font-size: var(--text-xs); font-weight: var(--weight-semibold); }
+.style-sample .sample-icon { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 .style-sample .people-sample { fill: var(--people-fill-3); stroke: var(--color-border); }
 .source-row.is-unavailable { cursor: not-allowed; }
 .source-row.is-unavailable > * { opacity: 0.45; }
@@ -1230,7 +1235,18 @@ dialog::backdrop { background: var(--color-overlay); }
 .hazard-item .meta { font-size: var(--text-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .hazard-item a { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch-target); font-size: var(--text-sm); }
 .hidden-note { font-size: var(--text-sm); color: var(--color-text-muted); }
-.brand-row .share-btn { margin-left: auto; min-height: var(--touch-target); padding: 0 var(--space-3); gap: var(--space-1); }
+.map-corner {
+  position: absolute;
+  right: calc(100% + var(--space-2));
+  bottom: 0;
+  width: max-content;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+.map-corner .share-btn { min-height: var(--touch-target); padding: 0 var(--space-3); gap: var(--space-1); }
+.map-corner .experimental-tag { background: var(--color-surface-1); white-space: nowrap; }
 .share-link { width: 100%; margin-top: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border: var(--border-width) solid var(--color-border); background: var(--color-surface-2); color: var(--color-text); font: inherit; font-size: var(--text-sm); }
 .hazard-item .link-btn {
   display: inline-flex;
@@ -1256,7 +1272,8 @@ dialog::backdrop { background: var(--color-overlay); }
    the actions above the filter bar (owner layout, 21 Dec 2026). app.js measures
    --cards-top, --filterbar-top and --panel-top. */
 .topbar .main-card, .topbar .hazard-strip { pointer-events: auto; }
-.topbar .hazard-strip { flex: 1 1 auto; align-self: flex-start; }
+.topbar .hazard-strip { flex: 1 1 auto; }
+@media (max-width: 767px) { .topbar .hazard-strip { align-self: flex-start; } }
 @media (min-width: 768px) {
   /* Hazard cards fill the strip in as many columns as fit at a readable width
      (visual QA 21 Dec: one squeezed row made words overflow their cards). */
@@ -1277,12 +1294,15 @@ dialog::backdrop { background: var(--color-overlay); }
     white-space: nowrap;
   }
 }
-/* Tablet and small laptop: the hazard strip takes its own row under the
-   brand and main cards, so nothing is squeezed and the page never scrolls sideways. */
+/* Tablet and small laptop: the logo card spans two rows on the left; the main card
+   and the hazard strip stack on the right. Nothing is squeezed, the page never
+   scrolls sideways, and the logo card and the hazard strip end on one bottom line
+   (owner, 21 Dec 2026; review of PR 75). */
 @media (min-width: 768px) and (max-width: 1279px) {
-  .topbar { flex-wrap: wrap; }
-  .topbar .main-card { flex: 1 1 auto; min-width: 0; }
-  .topbar .hazard-strip { flex: 1 1 100%; min-width: 0; }
+  .topbar { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .topbar .brand-card { grid-row: 1 / span 2; }
+  .topbar .main-card, .topbar .hazard-strip { grid-column: 2; min-width: 0; }
+  .topbar .main-card { width: auto; }
 }
 /* Tablet: all hazard cards in one row, the two page links wrap under the search. */
 @media (min-width: 768px) and (max-width: 1023px) {
@@ -1293,7 +1313,7 @@ dialog::backdrop { background: var(--color-overlay); }
   /* The trust line sits right of the left column, clear of the sources panel and map buttons. */
   .trust-line {
     left: calc(var(--left-col-width) + 2 * var(--space-4));
-    right: calc(var(--space-4) + var(--touch-target) + var(--space-3));
+    right: calc(var(--space-4) + var(--touch-target) + var(--space-3) + var(--map-corner-width) + var(--space-2));
     transform: none;
     max-width: none;
     border-radius: var(--radius-md);
@@ -1346,24 +1366,11 @@ dialog::backdrop { background: var(--color-overlay); }
 
 /* Phone: cards collapse, panels become sheets ----------------------------- */
 .cards-summary, .phone-sources-bar, .collapse-btn { display: none; }
-/* Share button (design review, PR 68; spec "Share button"): desktop reads "Share this
-   view" on its own row under the logo; phone is a 44 px icon button. */
-@media (min-width: 768px) {
-  .topbar .brand-row { display: contents; }
-  .topbar .brand-row .share-btn { order: 1; align-self: flex-start; margin-left: 0; margin-top: var(--space-2); }
-}
+/* Share button (spec "Share button"; owner 21 Dec: bottom-right corner above the map
+   buttons): desktop reads "Share this view"; phone is a 44 px icon button. */
 @media (max-width: 767px) {
-  .brand-row .share-btn {
-    width: var(--touch-target);
-    padding: 0;
-    justify-content: center;
-    border-color: transparent;
-    background: transparent;
-    box-shadow: none;
-  }
-  .brand-row .share-btn:hover { background: var(--color-surface-3); color: var(--color-text); }
-  .brand-row .share-btn:active { background: var(--color-border); }
-  .brand-row .share-btn .share-label {
+  .map-corner .share-btn { width: var(--touch-target); padding: 0; justify-content: center; }
+  .map-corner .share-btn .share-label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1389,6 +1396,19 @@ dialog::backdrop { background: var(--color-overlay); }
 /* Phone: a tighter switch so the brand card stays short (design review, PR 72). */
 @media (max-width: 767px) {
   .mode-switch { margin-top: var(--space-1); }
+}
+/* Desktop: the top boxes (logo, main number, hazard strip) share one height so their
+   bottoms line up; tablet gets the same bottom line from the grid above. The search
+   row sits one --left-col-gap under that line (owner, 21 Dec 2026). */
+@media (min-width: 768px) {
+  .topbar { align-items: stretch; }
+  /* The stretched hazard strip is filled, never a blank block: the cards area takes
+     the free height, the note sits at the bottom, and the no-figures notice is a
+     centred empty card (design review of PR 75). */
+  .topbar .hazard-cards { flex: 1 1 auto; align-content: start; }
+  .topbar .hazard-cards:has(> .hazard-empty) { display: flex; align-content: stretch; }
+  .topbar .hazard-empty { flex: 1 1 auto; align-items: center; justify-content: center; text-align: center; }
+  .topbar .hazard-note { margin-top: auto; }
 }
 @media (max-width: 767px) {
   .screen-top { top: var(--space-2); left: var(--space-2); right: var(--space-2); align-items: stretch; }
@@ -1488,10 +1508,14 @@ dialog::backdrop { background: var(--color-overlay); }
 /* Hazards mode: the cards count everyone; the vulnerable groups and their sources belong to People. */
 body[data-mode="hazards"] .group-switch,
 body[data-mode="hazards"] .source-group[data-group="people"] { display: none; }
+/* PIN mode: the Sources panel lists only the people layers (owner, 21 Dec 2026):
+   no hazard rows, no less-severe tick, no hazard symbol key. */
+body[data-mode="people"] .source-group[data-group="hazard"],
+body[data-mode="people"] .less-severe-row,
+body[data-mode="people"] .type-legend { display: none; }
 
 /* "Experimental project" label under the map switch (owner request 21 Dec). */
 .experimental-tag {
-  align-self: center;
   margin: 0;
   padding: 0 var(--space-2);
   border: var(--border-width) dashed var(--color-border-strong);
@@ -1510,10 +1534,15 @@ body[data-mode="hazards"] .source-group[data-group="people"] { display: none; }
     max-height: calc(100% - var(--filters-panel-top) - var(--controls-bottom) - var(--legend-height) - var(--space-4));
   }
 }
+@media (min-width: 768px) and (min-height: 800px) {
+  .panel-left[data-only] {
+    max-height: calc(100% - var(--filters-panel-top) - var(--controls-bottom) - var(--legend-height) - var(--space-4));
+  }
+}
 @media (min-width: 1024px) {
   .trust-line {
     left: calc(var(--left-col-width) + 2 * var(--space-4));
-    right: calc(var(--space-4) + var(--touch-target) + var(--space-3));
+    right: calc(var(--space-4) + var(--touch-target) + var(--space-3) + var(--map-corner-width) + var(--space-2));
     transform: none;
     max-width: none;
     margin: 0 auto;
