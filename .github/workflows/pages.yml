@@ -51,6 +51,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: scripts/get-people-data.sh _site
+      - name: Add the newest river flood signals
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/get-flood-data.sh _site
       - name: Fetch alerts and build the page
         run: scripts/build-site.sh _site
       - name: Data report

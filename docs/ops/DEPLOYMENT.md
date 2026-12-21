@@ -73,6 +73,19 @@ None of these files is shown on the map yet. If a source asks us to stop, delete
 its step and its status entry in one pull request; the next weekly run drops
 its file.
 
+## River flood signals
+
+Workflow `flood-data` (`.github/workflows/flood-data.yml`) runs at 05:41 and
+17:41 UTC and on demand (Actions → flood-data → Run workflow). It fills the
+missing river thresholds (`python -m cap_alerts.build_flood_points`, at most
+4,000 Open-Meteo calls a run), fetches the 7-day river discharge forecast
+(`python -m cap_alerts.flood`) and keeps `flood_points.json`,
+`flood_signals.json` and `flood_status.json` as the `flood-data` artifact (30
+days). The pages build copies the newest successful artifact into `data/`
+(`scripts/get-flood-data.sh`); without one, `status.json` →
+`open_meteo_flood` says "no flood data in this build". No key and no secret.
+Like every scheduled workflow, it runs only from the default branch.
+
 ## Staging (pull requests)
 
 Every pull request into `develop` or `master` runs `tests` (`./run-tests.sh`)
