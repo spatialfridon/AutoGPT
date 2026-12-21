@@ -15,6 +15,8 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <!-- The cards need only this file: fetch it while the map library downloads. -->
+  <link rel="preload" href="data/situation.json" as="fetch" crossorigin="anonymous">
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="style.css">

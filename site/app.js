@@ -2237,14 +2237,17 @@
     return out;
   }
 
+  // Starts once, at the very start of load(): the cards need only situation.json, so they
+  // do not wait for the alert file, the areas or the boundaries (first view under 3 s on a phone).
   function loadSources() {
+    if (state.sourcesLoading) return state.sourcesLoading;
     var nul = function () { return null; };
     var p = CFG.data ?
       Promise.resolve([CFG.situation || null].concat(SIGNAL_SOURCES.map(function (id) { return (CFG.signals || {})[id] || null; }))) :
       Promise.all([getJson("data/situation.json").catch(nul)].concat(SIGNAL_SOURCES.map(function (id) {
         return getJson("data/" + rowOf(id).file).catch(nul);
       })));
-    return p.then(function (r) {
+    state.sourcesLoading = p.then(function (r) {
       state.situation = r[0];
       var now = Date.now();
       SIGNAL_SOURCES.forEach(function (id, i) { state.signals[id] = signalsOf(id, r[i + 1], now); });
@@ -2255,11 +2258,30 @@
       renderSources();
       drawSources();
       renderCards();
-      applyShareView();
+      if (state.ready) sourcesAfterAlerts();
     }).catch(function (err) {
       console.error("Could not load the figures:", err);
       cardsError();
     });
+    return state.sourcesLoading;
+  }
+
+  // Once both the figures and the alert file (with the boundaries) are in: CAP's
+  // availability, the region outlines of the other hazards and a shared view.
+  function sourcesAfterAlerts() {
+    if (!state.sourcesReady || !state.ready) return;
+    var capWas = !!(state.sourceInfo.cap && state.sourceInfo.cap.available);
+    state.sourceInfo = sourceInfo(state.situation);
+    if (!capWas && state.sourceInfo.cap.available) {
+      var less = state.lessSevere;
+      state.sources.cap = initialTicks().cap;
+      state.lessSevere = less;
+      if (state.share && typeof state.share.s === "string") state.sources.cap = state.share.s.split(",").indexOf("cap") >= 0;
+    }
+    renderSources();
+    drawSources();
+    renderCards();
+    applyShareView();
   }
 
   // Map layers -------------------------------------------------------------------
@@ -2649,6 +2671,7 @@
     setState("loading", "Loading alerts…", "Reading the latest alert file.", null);
     el("s-fresh-text").textContent = "Loading alerts…";
     if (CFG.view === "loading") return;
+    loadSources();
     var p = CFG.view === "error" ? Promise.reject(new Error("mock-up error state")) :
       Promise.all([loadData(), loadBoundaries()]).then(function (r) { return r[0]; });
     p.then(function (res) {
@@ -2663,7 +2686,7 @@
       buildFilters();
       updateFigures();
       render();
-      loadSources();
+      sourcesAfterAlerts();
       if (CFG.onReady) CFG.onReady(api);
     }).catch(function (err) {
       console.error("Could not load alerts:", err);
