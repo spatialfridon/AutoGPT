@@ -3,8 +3,8 @@ name: people-data
 # food security) from HDX HAPI, joined to our regions by admin-1 P-code
 # (python -m cap_alerts.people), and the IDMC displacement events of the last
 # 180 days (python -m cap_alerts.idmc), and the GLIDE disaster numbers of the
-# last 90 days (python -m cap_alerts.glide), and keeps them as the "people-data"
-# artifact.
+# last 90 days (python -m cap_alerts.glide, off unless the repository variable
+# GLIDE_ENABLED is true), and keeps them as the "people-data" artifact.
 # The pages build copies the newest successful artifact into data/people/
 # (scripts/get-people-data.sh). No commits, no server.
 # Needs the repository secret HAPI_APP_IDENTIFIER (HAPI app identifier for the
@@ -44,6 +44,11 @@ jobs:
         continue-on-error: true
         run: python -m cap_alerts.idmc --out people/idmc.json
       - name: Fetch GLIDE disaster numbers
+        # OFF until ADRC replies to the owner's written confirmation (owner's
+        # decision, 21 Dec 2026). The code stays; no GLIDE data is published.
+        # To switch it on, the owner sets the repository variable
+        # GLIDE_ENABLED to true.
+        if: ${{ vars.GLIDE_ENABLED == 'true' }}
         # One request. A failure must not lose the other files.
         continue-on-error: true
         timeout-minutes: 5
