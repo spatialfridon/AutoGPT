@@ -924,6 +924,12 @@
       });
       chips.appendChild(b);
     });
+    if (!chips.children.length) {
+      var none = document.createElement("p");
+      none.className = "filter-empty";
+      none.textContent = "No severities in the current alerts.";
+      chips.appendChild(none);
+    }
     fill(el("f-event"), Object.keys(counts("event"))
       .sort(function (a, b) { return counts("event")[b] - counts("event")[a] || a.localeCompare(b); }));
     var names = {};
@@ -978,7 +984,10 @@
     el("f-done").textContent = "Show " + plural(shown.length, "alert", "alerts");
     filterSummary();
 
-    if (!total) {
+    if (!total && otherHazardsShown()) {
+      // No CAP alert, but another ticked hazard source has items on the map: no empty card.
+      setState(null);
+    } else if (!total) {
       setState("empty", "No active alerts right now",
         "No alert from the last 24 hours is in force. Checked " + relTime(state.status.generated) + ".", null);
     } else if (!shown.length) {
@@ -987,6 +996,13 @@
     } else {
       setState(null);
     }
+  }
+
+  // True when a ticked hazard source other than CAP has items to draw.
+  function otherHazardsShown() {
+    return SIGNAL_SOURCES.some(function (id) {
+      return !!(state.sources && state.sources[id]) && (state.signals[id] || []).length > 0;
+    });
   }
 
   function clearFilters() {
@@ -1944,6 +1960,9 @@
       .sort(function (a, b) { return c.byType[b] - c.byType[a]; });
     var box = el("hazard-cards");
     box.classList.toggle("has-pressed", !!state.hazardType);
+    // The strip heading carries the explanation once, so each card stays short.
+    el("hz-title").textContent = "How many " + GROUP_TEXT[state.group] +
+      " live in regions with a severe hazard now, by type";
     if (noData) box.innerHTML = '<p class="hazard-empty">' + icon("info") + "<span>no data: there are no figures for this group in this update.</span></p>";
     else if (!types.length) box.innerHTML = '<p class="hazard-empty">' + icon("info") + "<span>No hazard type overlaps this group right now.</span></p>";
     else {
@@ -2798,6 +2817,8 @@
 
   function drawSources() {
     if (!map || !map.getSource("people-in_need")) return;
+    // The empty card depends on the other sources too (no CAP alert, but other hazards).
+    if (state.ready && !state.features.length) render();
     SIGNAL_SOURCES.forEach(function (id) {
       var type = typeOf(id), regions = {};
       var shown = (state.signals[id] || []).filter(function (f) {

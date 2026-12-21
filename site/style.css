@@ -129,7 +129,7 @@ a:hover { color: var(--color-accent-hover); }
   padding: 0 var(--space-1) 0 var(--space-3);
   border-radius: var(--radius-pill);
 }
-.search:focus-within { border-color: var(--color-accent); }
+.search:focus-within { border-color: var(--color-accent); box-shadow: var(--focus-ring); }
 .search > .icon { color: var(--color-text-muted); }
 .search input {
   flex: 1 1 auto;
@@ -338,8 +338,8 @@ button:disabled, input:disabled, select:disabled, .is-disabled {
   left: 50%;
   transform: translateX(-50%);
   z-index: var(--z-map-ui);
-  /* One row above the map credits, so it never covers them. */
-  bottom: var(--space-7);
+  /* Above the map credits (measured), so it never covers them. */
+  bottom: var(--controls-bottom);
   max-width: min(var(--trust-max-width), calc(100% - 2 * var(--space-4) - 2 * var(--legend-reserve)));
   padding: var(--space-1) var(--space-4);
   border-radius: var(--radius-pill);
@@ -703,7 +703,8 @@ button:disabled, input:disabled, select:disabled, .is-disabled {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  z-index: var(--z-map-ui);
+  /* Under the cards, panels and legend: a note on the map, never a cover over controls. */
+  z-index: calc(var(--z-map-ui) - 1);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -713,7 +714,7 @@ button:disabled, input:disabled, select:disabled, .is-disabled {
   text-align: center;
 }
 .state-card h2 { font-size: var(--text-lg); }
-.state-card p { color: var(--color-text-muted); font-size: var(--text-sm); }
+.state-card p { color: var(--color-text-muted); font-size: var(--text-sm); text-wrap: balance; }
 .state-card .btn { margin-top: var(--space-2); }
 .state-icon { color: var(--color-text-muted); }
 .state-card.is-error .state-icon { color: var(--color-critical); }
@@ -1257,9 +1258,46 @@ dialog::backdrop { background: var(--color-overlay); }
 .topbar .main-card, .topbar .hazard-strip { pointer-events: auto; }
 .topbar .hazard-strip { flex: 1 1 auto; align-self: flex-start; }
 @media (min-width: 768px) {
-  /* Every hazard card in one row beside the main card. */
-  .topbar .hazard-cards { flex-wrap: nowrap; }
-  .topbar .hazard-card { flex: 1 1 0; width: auto; min-width: 0; }
+  /* Hazard cards fill the strip in as many columns as fit at a readable width
+     (visual QA 21 Dec: one squeezed row made words overflow their cards). */
+  .topbar .hazard-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--hazard-card-width), 1fr));
+  }
+  .topbar .hazard-card { width: auto; min-width: 0; }
+  .topbar .hazard-card .hz-name { overflow-wrap: anywhere; }
+  /* The heading says what the number means; the card's own sentence stays for
+     screen readers only. */
+  .topbar .hz-line {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* Tablet and small laptop: the hazard strip takes its own row under the
+   brand and main cards, so nothing is squeezed and the page never scrolls sideways. */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .topbar { flex-wrap: wrap; }
+  .topbar .main-card { flex: 1 1 auto; min-width: 0; }
+  .topbar .hazard-strip { flex: 1 1 100%; min-width: 0; }
+}
+/* Tablet: all hazard cards in one row, the two page links wrap under the search. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .topbar .hazard-cards { grid-template-columns: repeat(auto-fill, minmax(var(--hazard-card-tablet-width), 1fr)); }
+  .topbar .hz-from { display: none; }
+  .search-row { flex-wrap: wrap; row-gap: var(--space-2); }
+  .search-row .top-actions { margin-left: 0; }
+  /* The trust line sits right of the left column, clear of the sources panel and map buttons. */
+  .trust-line {
+    left: calc(var(--left-col-width) + 2 * var(--space-4));
+    right: calc(var(--space-4) + var(--touch-target) + var(--space-3));
+    transform: none;
+    max-width: none;
+    border-radius: var(--radius-md);
+  }
 }
 .topbar .brand-card { flex: none; max-width: var(--brand-card-narrow-width); }
 .topbar .brand-tag { display: none; }
@@ -1308,6 +1346,20 @@ dialog::backdrop { background: var(--color-overlay); }
 
 /* Phone: cards collapse, panels become sheets ----------------------------- */
 .cards-summary, .phone-sources-bar, .collapse-btn { display: none; }
+/* Phone, figures open: the cards are one scrollable sheet above the map credits, and
+   the legend, map buttons and search wait until the figures close (visual QA 21 Dec). */
+@media (max-width: 767px) {
+  body:not(.cards-collapsed) .topbar {
+    bottom: var(--phone-legend-bottom);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+  }
+  body:not(.cards-collapsed) .legend,
+  body:not(.cards-collapsed) .legend-open-btn,
+  body:not(.cards-collapsed) .map-controls,
+  body:not(.cards-collapsed) .cards-under { visibility: hidden; }
+}
 @media (max-width: 767px) {
   .screen-top { top: var(--space-2); left: var(--space-2); right: var(--space-2); align-items: stretch; }
   .card-row { flex-direction: column; gap: var(--space-2); }
@@ -1324,7 +1376,8 @@ dialog::backdrop { background: var(--color-overlay); }
   .hazard-strip { padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); }
   .hazard-strip h2 { display: none; }
   .hazard-cards { display: grid; grid-template-columns: 1fr 1fr; }
-  .hazard-card { width: auto; flex-direction: row; align-items: center; justify-content: space-between; }
+  .hazard-card { width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--space-2); }
+  .hz-num { white-space: nowrap; }
   .hazard-card[aria-pressed="true"] .check { position: static; }
   .hz-line, .hz-from { display: none; }
   .hz-num { font-size: var(--text-md); }
@@ -1410,10 +1463,12 @@ body[data-mode="hazards"] .source-group[data-group="people"] { display: none; }
   align-self: flex-start;
   margin: 0;
   padding: 0 var(--space-2);
-  border: 1px dashed var(--color-border);
+  border: var(--border-width) dashed var(--color-border-strong);
   border-radius: var(--radius-sm);
   color: var(--color-text-muted);
   font-size: var(--text-xs);
-  letter-spacing: 0.04em;
+  letter-spacing: var(--letter-spacing-caps);
   text-transform: uppercase;
 }
+.topbar .hazard-empty { grid-column: 1 / -1; }
+.filter-empty { color: var(--color-text-muted); font-size: var(--text-sm); }
