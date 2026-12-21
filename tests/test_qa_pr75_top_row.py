@@ -161,3 +161,21 @@ def test_ac8_pin_mode_sources_panel_rules():
 def test_ac8_hidden_classes_exist_in_markup_or_script():
     for cls in ("source-group", "less-severe-row", "type-legend"):
         assert cls in HTML or cls in JS, cls
+
+
+def test_ac6_corner_sits_left_of_map_buttons_on_their_bottom_line():
+    rule = CSS[CSS.index(".map-corner {") :].split("}")[0]
+    assert "position: absolute" in rule
+    assert "right: calc(100% + var(--space-2))" in rule
+    assert "bottom: 0" in rule
+    tag = CSS[CSS.index(".map-corner .experimental-tag") :].split("}")[0]
+    assert "white-space: nowrap" in tag
+
+
+def test_ac6_trust_line_leaves_room_for_corner_on_desktop_and_tablet():
+    assert re.search(r"--map-corner-width:\s*\S+", TOKENS)
+    rules = [
+        m for m in re.findall(r"\.trust-line \{[^}]*\}", CSS) if "right: calc(" in m
+    ]
+    assert len(rules) >= 2
+    assert all("var(--map-corner-width)" in m for m in rules)
