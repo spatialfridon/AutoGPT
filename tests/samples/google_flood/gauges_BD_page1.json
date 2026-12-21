@@ -1,0 +1,25 @@
+{
+  "gauges": [
+    {
+      "location": {"latitude": 25.1712, "longitude": 89.6703},
+      "siteName": "Bahadurabad",
+      "source": "BWDB",
+      "river": "Jamuna",
+      "countryCode": "BD",
+      "gaugeId": "subhybas_4120034560",
+      "qualityVerified": true,
+      "hasModel": true
+    },
+    {
+      "location": {"latitude": 23.6017, "longitude": 89.7522},
+      "siteName": "Goalundo",
+      "source": "BWDB",
+      "river": "Padma",
+      "countryCode": "BD",
+      "gaugeId": "subhybas_4120041230",
+      "qualityVerified": true,
+      "hasModel": true
+    }
+  ],
+  "nextPageToken": "page-2"
+}

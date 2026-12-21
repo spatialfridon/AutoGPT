@@ -1,0 +1,24 @@
+{
+  "gauges": [
+    {
+      "location": {"latitude": 24.9045, "longitude": 91.8611},
+      "siteName": "Sylhet",
+      "source": "HYBAS",
+      "river": "Surma",
+      "countryCode": "BD",
+      "gaugeId": "subhybas_4120052210",
+      "qualityVerified": false,
+      "hasModel": true
+    },
+    {
+      "location": {"latitude": 22.3569, "longitude": 91.7832},
+      "siteName": "",
+      "source": "HYBAS",
+      "river": "",
+      "countryCode": "BD",
+      "gaugeId": "subhybas_4120060001",
+      "qualityVerified": false,
+      "hasModel": false
+    }
+  ]
+}
