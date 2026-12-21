@@ -1,0 +1,1882 @@
+{
+ "source": "Open-Meteo Flood API (GloFAS v4 reanalysis, model consolidated_v4)",
+ "credit": "Open-Meteo, GloFAS (Copernicus Emergency Management Service)",
+ "licence": "CC BY 4.0",
+ "about": "River points on main rivers of countries with HDX HAPI people data. site is the town [lon, lat]; lat and lon are the GloFAS grid cell used (set by build_flood_points). p90 and p99 are daily discharge thresholds in m3/s from the river's own history, see docs/research/flood-thresholds.md. Recompute with: python -m cap_alerts.build_flood_points",
+ "points": [
+  {
+   "id": "SDN-nile-dongola",
+   "name": "Dongola",
+   "river": "Nile",
+   "iso3": "SDN",
+   "country_code": "SD",
+   "lat": 19.175,
+   "lon": 30.425,
+   "site": [
+    30.48,
+    19.17
+   ],
+   "region_id": "SD-NO",
+   "p90": 23013.42,
+   "p99": 28036.56,
+   "thresholds": {
+    "years": "1997-2024",
+    "first_day": "1997-01-01",
+    "last_day": "2024-12-31",
+    "days": 10227,
+    "method": "p90 and p99 of the daily river_discharge of the GloFAS v4 reanalysis (Open-Meteo consolidated_v4) at the grid cell, all days with a value; linear interpolation between ranks",
+    "computed": "2026-12-21"
+   }
+  },
+  {
+   "id": "SDN-nile-shendi",
+   "name": "Shendi",
+   "river": "Nile",
+   "iso3": "SDN",
+   "country_code": "SD",
+   "lat": 16.725,
+   "lon": 33.425,
+   "site": [
+    33.42,
+    16.69
+   ],
+   "region_id": "SD-NR",
+   "p90": 18878.91,
+   "p99": 23495.32,
+   "thresholds": {
+    "years": "1997-2024",
+    "first_day": "1997-01-01",
+    "last_day": "2024-12-31",
+    "days": 10227,
+    "method": "p90 and p99 of the daily river_discharge of the GloFAS v4 reanalysis (Open-Meteo consolidated_v4) at the grid cell, all days with a value; linear interpolation between ranks",
+    "computed": "2026-12-21"
+   }
+  },
+  {
+   "id": "SDN-atbara-khashm-el-girba",
+   "name": "Khashm el Girba",
+   "river": "Atbara",
+   "iso3": "SDN",
+   "country_code": "SD",
+   "lat": 14.93,
+   "lon": 35.9,
+   "site": [
+    35.9,
+    14.93
+   ],
+   "region_id": "SD-KA",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "SDN-blue-nile-wad-madani",
+   "name": "Wad Madani",
+   "river": "Blue Nile",
+   "iso3": "SDN",
+   "country_code": "SD",
+   "lat": 14.475,
+   "lon": 33.475,
+   "site": [
+    33.52,
+    14.4
+   ],
+   "region_id": "SD-GZ",
+   "p90": 11667.09,
+   "p99": 13898.53,
+   "thresholds": {
+    "years": "1997-2024",
+    "first_day": "1997-01-01",
+    "last_day": "2024-12-31",
+    "days": 10227,
+    "method": "p90 and p99 of the daily river_discharge of the GloFAS v4 reanalysis (Open-Meteo consolidated_v4) at the grid cell, all days with a value; linear interpolation between ranks",
+    "computed": "2026-12-21"
+   }
+  },
+  {
+   "id": "SDN-blue-nile-ed-damazin",
+   "name": "Ed Damazin",
+   "river": "Blue Nile",
+   "iso3": "SDN",
+   "country_code": "SD",
+   "lat": 11.79,
+   "lon": 34.36,
+   "site": [
+    34.36,
+    11.79
+   ],
+   "region_id": "SD-NB",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "SDN-white-nile-kosti",
+   "name": "Kosti",
+   "river": "White Nile",
+   "iso3": "SDN",
+   "country_code": "SD",
+   "lat": 13.17,
+   "lon": 32.67,
+   "site": [
+    32.67,
+    13.17
+   ],
+   "region_id": "SD-NW",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "SSD-white-nile-juba",
+   "name": "Juba",
+   "river": "White Nile (Bahr al Jabal)",
+   "iso3": "SSD",
+   "country_code": "SS",
+   "lat": 4.85,
+   "lon": 31.6,
+   "site": [
+    31.6,
+    4.85
+   ],
+   "region_id": "SS-EC",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "SSD-white-nile-bor",
+   "name": "Bor",
+   "river": "White Nile (Bahr al Jabal)",
+   "iso3": "SSD",
+   "country_code": "SS",
+   "lat": 6.21,
+   "lon": 31.56,
+   "site": [
+    31.56,
+    6.21
+   ],
+   "region_id": "SS-JG",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "SSD-white-nile-malakal",
+   "name": "Malakal",
+   "river": "White Nile",
+   "iso3": "SSD",
+   "country_code": "SS",
+   "lat": 9.53,
+   "lon": 31.65,
+   "site": [
+    31.65,
+    9.53
+   ],
+   "region_id": "SS-NU",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "SSD-sobat-nasir",
+   "name": "Nasir",
+   "river": "Sobat",
+   "iso3": "SSD",
+   "country_code": "SS",
+   "lat": 8.6,
+   "lon": 33.07,
+   "site": [
+    33.07,
+    8.6
+   ],
+   "region_id": "SS-NU",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "SSD-jur-wau",
+   "name": "Wau",
+   "river": "Jur",
+   "iso3": "SSD",
+   "country_code": "SS",
+   "lat": 7.7,
+   "lon": 28.0,
+   "site": [
+    28.0,
+    7.7
+   ],
+   "region_id": "SS-BW",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "ETH-baro-gambela",
+   "name": "Gambela",
+   "river": "Baro",
+   "iso3": "ETH",
+   "country_code": "ET",
+   "lat": 8.25,
+   "lon": 34.59,
+   "site": [
+    34.59,
+    8.25
+   ],
+   "region_id": "ET-GA",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "ETH-awash-awash",
+   "name": "Awash",
+   "river": "Awash",
+   "iso3": "ETH",
+   "country_code": "ET",
+   "lat": 8.98,
+   "lon": 40.17,
+   "site": [
+    40.17,
+    8.98
+   ],
+   "region_id": "ET-AF",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "ETH-omo-omorate",
+   "name": "Omorate",
+   "river": "Omo",
+   "iso3": "ETH",
+   "country_code": "ET",
+   "lat": 4.8,
+   "lon": 36.05,
+   "site": [
+    36.05,
+    4.8
+   ],
+   "region_id": "ET-SN",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "ETH-wabe-shebelle-gode",
+   "name": "Gode",
+   "river": "Wabe Shebelle",
+   "iso3": "ETH",
+   "country_code": "ET",
+   "lat": 5.95,
+   "lon": 43.55,
+   "site": [
+    43.55,
+    5.95
+   ],
+   "region_id": "ET-SO",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "ETH-genale-dolo-ado",
+   "name": "Dolo Ado",
+   "river": "Genale (Juba)",
+   "iso3": "ETH",
+   "country_code": "ET",
+   "lat": 4.17,
+   "lon": 42.05,
+   "site": [
+    42.05,
+    4.17
+   ],
+   "region_id": "ET-SO",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "SOM-shabelle-beledweyne",
+   "name": "Beledweyne",
+   "river": "Shabelle",
+   "iso3": "SOM",
+   "country_code": "SO",
+   "lat": 4.74,
+   "lon": 45.2,
+   "site": [
+    45.2,
+    4.74
+   ],
+   "region_id": "SO-HI",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "SOM-shabelle-jowhar",
+   "name": "Jowhar",
+   "river": "Shabelle",
+   "iso3": "SOM",
+   "country_code": "SO",
+   "lat": 2.78,
+   "lon": 45.5,
+   "site": [
+    45.5,
+    2.78
+   ],
+   "region_id": "SO-SD",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "SOM-juba-luuq",
+   "name": "Luuq",
+   "river": "Juba",
+   "iso3": "SOM",
+   "country_code": "SO",
+   "lat": 3.8,
+   "lon": 42.55,
+   "site": [
+    42.55,
+    3.8
+   ],
+   "region_id": "SO-GE",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "SOM-juba-bardheere",
+   "name": "Bardheere",
+   "river": "Juba",
+   "iso3": "SOM",
+   "country_code": "SO",
+   "lat": 2.34,
+   "lon": 42.28,
+   "site": [
+    42.28,
+    2.34
+   ],
+   "region_id": "SO-GE",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "SOM-juba-jamaame",
+   "name": "Jamaame",
+   "river": "Juba",
+   "iso3": "SOM",
+   "country_code": "SO",
+   "lat": 0.07,
+   "lon": 42.75,
+   "site": [
+    42.75,
+    0.07
+   ],
+   "region_id": "SO-JH",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "KEN-tana-garissa",
+   "name": "Garissa",
+   "river": "Tana",
+   "iso3": "KEN",
+   "country_code": "KE",
+   "lat": -0.46,
+   "lon": 39.65,
+   "site": [
+    39.65,
+    -0.46
+   ],
+   "region_id": "KE-500",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "KEN-tana-hola",
+   "name": "Hola",
+   "river": "Tana",
+   "iso3": "KEN",
+   "country_code": "KE",
+   "lat": -1.5,
+   "lon": 40.03,
+   "site": [
+    40.03,
+    -1.5
+   ],
+   "region_id": "KE-300",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "COD-congo-kisangani",
+   "name": "Kisangani",
+   "river": "Congo",
+   "iso3": "COD",
+   "country_code": "CD",
+   "lat": 0.52,
+   "lon": 25.2,
+   "site": [
+    25.2,
+    0.52
+   ],
+   "region_id": "CD-OR",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "COD-congo-bumba",
+   "name": "Bumba",
+   "river": "Congo",
+   "iso3": "COD",
+   "country_code": "CD",
+   "lat": 2.19,
+   "lon": 22.47,
+   "site": [
+    22.47,
+    2.19
+   ],
+   "region_id": "CD-EQ",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "COD-congo-mbandaka",
+   "name": "Mbandaka",
+   "river": "Congo",
+   "iso3": "COD",
+   "country_code": "CD",
+   "lat": 0.05,
+   "lon": 18.26,
+   "site": [
+    18.26,
+    0.05
+   ],
+   "region_id": "CD-EQ",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "COD-congo-kinshasa",
+   "name": "Kinshasa",
+   "river": "Congo",
+   "iso3": "COD",
+   "country_code": "CD",
+   "lat": -4.3,
+   "lon": 15.3,
+   "site": [
+    15.3,
+    -4.3
+   ],
+   "region_id": "CD-KN",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "COD-lualaba-kindu",
+   "name": "Kindu",
+   "river": "Lualaba",
+   "iso3": "COD",
+   "country_code": "CD",
+   "lat": -2.95,
+   "lon": 25.92,
+   "site": [
+    25.92,
+    -2.95
+   ],
+   "region_id": "CD-MA",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "COD-kasai-bandundu",
+   "name": "Bandundu",
+   "river": "Kasai",
+   "iso3": "COD",
+   "country_code": "CD",
+   "lat": -3.31,
+   "lon": 17.37,
+   "site": [
+    17.37,
+    -3.31
+   ],
+   "region_id": "CD-BN",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "COD-kasai-ilebo",
+   "name": "Ilebo",
+   "river": "Kasai",
+   "iso3": "COD",
+   "country_code": "CD",
+   "lat": -4.32,
+   "lon": 20.59,
+   "site": [
+    20.59,
+    -4.32
+   ],
+   "region_id": "CD-KW",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "CAF-ubangi-bangui",
+   "name": "Bangui",
+   "river": "Ubangi",
+   "iso3": "CAF",
+   "country_code": "CF",
+   "lat": 4.39,
+   "lon": 18.55,
+   "site": [
+    18.55,
+    4.39
+   ],
+   "region_id": "CF-BGF",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "CAF-mbomou-bangassou",
+   "name": "Bangassou",
+   "river": "Mbomou",
+   "iso3": "CAF",
+   "country_code": "CF",
+   "lat": 4.73,
+   "lon": 22.82,
+   "site": [
+    22.82,
+    4.73
+   ],
+   "region_id": "CF-MB",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "CMR-benue-garoua",
+   "name": "Garoua",
+   "river": "Benue",
+   "iso3": "CMR",
+   "country_code": "CM",
+   "lat": 9.3,
+   "lon": 13.4,
+   "site": [
+    13.4,
+    9.3
+   ],
+   "region_id": "CM-NO",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "CMR-sanaga-edea",
+   "name": "Edea",
+   "river": "Sanaga",
+   "iso3": "CMR",
+   "country_code": "CM",
+   "lat": 3.8,
+   "lon": 10.13,
+   "site": [
+    10.13,
+    3.8
+   ],
+   "region_id": "CM-LT",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "CMR-logone-kousseri",
+   "name": "Kousseri",
+   "river": "Logone",
+   "iso3": "CMR",
+   "country_code": "CM",
+   "lat": 12.08,
+   "lon": 15.03,
+   "site": [
+    15.03,
+    12.08
+   ],
+   "region_id": "CM-EN",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "TCD-chari-n-djamena",
+   "name": "N'Djamena",
+   "river": "Chari",
+   "iso3": "TCD",
+   "country_code": "TD",
+   "lat": 12.1,
+   "lon": 15.05,
+   "site": [
+    15.05,
+    12.1
+   ],
+   "region_id": "TD-ND",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "TCD-chari-sarh",
+   "name": "Sarh",
+   "river": "Chari",
+   "iso3": "TCD",
+   "country_code": "TD",
+   "lat": 9.15,
+   "lon": 18.39,
+   "site": [
+    18.39,
+    9.15
+   ],
+   "region_id": "TD-MC",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "TCD-logone-moundou",
+   "name": "Moundou",
+   "river": "Logone",
+   "iso3": "TCD",
+   "country_code": "TD",
+   "lat": 8.57,
+   "lon": 16.08,
+   "site": [
+    16.08,
+    8.57
+   ],
+   "region_id": "TD-LO",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "NER-niger-niamey",
+   "name": "Niamey",
+   "river": "Niger",
+   "iso3": "NER",
+   "country_code": "NE",
+   "lat": 13.5,
+   "lon": 2.1,
+   "site": [
+    2.1,
+    13.5
+   ],
+   "region_id": "NE-8",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "NER-niger-gaya",
+   "name": "Gaya",
+   "river": "Niger",
+   "iso3": "NER",
+   "country_code": "NE",
+   "lat": 11.88,
+   "lon": 3.45,
+   "site": [
+    3.45,
+    11.88
+   ],
+   "region_id": "NE-3",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "NER-komadugu-yobe-diffa",
+   "name": "Diffa",
+   "river": "Komadugu Yobe",
+   "iso3": "NER",
+   "country_code": "NE",
+   "lat": 13.31,
+   "lon": 12.61,
+   "site": [
+    12.61,
+    13.31
+   ],
+   "region_id": "NE-2",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MLI-niger-bamako",
+   "name": "Bamako",
+   "river": "Niger",
+   "iso3": "MLI",
+   "country_code": "ML",
+   "lat": 12.63,
+   "lon": -8.0,
+   "site": [
+    -8.0,
+    12.63
+   ],
+   "region_id": "ML-BKO",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MLI-niger-segou",
+   "name": "Segou",
+   "river": "Niger",
+   "iso3": "MLI",
+   "country_code": "ML",
+   "lat": 13.45,
+   "lon": -6.27,
+   "site": [
+    -6.27,
+    13.45
+   ],
+   "region_id": "ML-4",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MLI-niger-mopti",
+   "name": "Mopti",
+   "river": "Niger",
+   "iso3": "MLI",
+   "country_code": "ML",
+   "lat": 14.5,
+   "lon": -4.2,
+   "site": [
+    -4.2,
+    14.5
+   ],
+   "region_id": "ML-5",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MLI-niger-timbuktu",
+   "name": "Timbuktu",
+   "river": "Niger",
+   "iso3": "MLI",
+   "country_code": "ML",
+   "lat": 16.7,
+   "lon": -3.0,
+   "site": [
+    -3.0,
+    16.7
+   ],
+   "region_id": "ML-6",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MLI-niger-gao",
+   "name": "Gao",
+   "river": "Niger",
+   "iso3": "MLI",
+   "country_code": "ML",
+   "lat": 16.27,
+   "lon": -0.05,
+   "site": [
+    -0.05,
+    16.27
+   ],
+   "region_id": "ML-7",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MLI-senegal-kayes",
+   "name": "Kayes",
+   "river": "Senegal",
+   "iso3": "MLI",
+   "country_code": "ML",
+   "lat": 14.45,
+   "lon": -11.43,
+   "site": [
+    -11.43,
+    14.45
+   ],
+   "region_id": "ML-1",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "BFA-mouhoun-dedougou",
+   "name": "Dedougou",
+   "river": "Mouhoun",
+   "iso3": "BFA",
+   "country_code": "BF",
+   "lat": 12.45,
+   "lon": -3.6,
+   "site": [
+    -3.6,
+    12.45
+   ],
+   "region_id": "BF-BAN",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "BFA-nakambe-bagre",
+   "name": "Bagre",
+   "river": "Nakambe",
+   "iso3": "BFA",
+   "country_code": "BF",
+   "lat": 11.47,
+   "lon": -0.55,
+   "site": [
+    -0.55,
+    11.47
+   ],
+   "region_id": "BF-BLG",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "NGA-niger-jebba",
+   "name": "Jebba",
+   "river": "Niger",
+   "iso3": "NGA",
+   "country_code": "NG",
+   "lat": 9.13,
+   "lon": 4.82,
+   "site": [
+    4.82,
+    9.13
+   ],
+   "region_id": "NG-KW",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "NGA-niger-lokoja",
+   "name": "Lokoja",
+   "river": "Niger",
+   "iso3": "NGA",
+   "country_code": "NG",
+   "lat": 7.8,
+   "lon": 6.75,
+   "site": [
+    6.75,
+    7.8
+   ],
+   "region_id": "NG-KO",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "NGA-niger-onitsha",
+   "name": "Onitsha",
+   "river": "Niger",
+   "iso3": "NGA",
+   "country_code": "NG",
+   "lat": 6.15,
+   "lon": 6.77,
+   "site": [
+    6.77,
+    6.15
+   ],
+   "region_id": "NG-AN",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "NGA-benue-yola",
+   "name": "Yola",
+   "river": "Benue",
+   "iso3": "NGA",
+   "country_code": "NG",
+   "lat": 9.21,
+   "lon": 12.48,
+   "site": [
+    12.48,
+    9.21
+   ],
+   "region_id": "NG-AD",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "NGA-benue-ibi",
+   "name": "Ibi",
+   "river": "Benue",
+   "iso3": "NGA",
+   "country_code": "NG",
+   "lat": 8.18,
+   "lon": 9.75,
+   "site": [
+    9.75,
+    8.18
+   ],
+   "region_id": "NG-TA",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "NGA-benue-makurdi",
+   "name": "Makurdi",
+   "river": "Benue",
+   "iso3": "NGA",
+   "country_code": "NG",
+   "lat": 7.73,
+   "lon": 8.53,
+   "site": [
+    8.53,
+    7.73
+   ],
+   "region_id": "NG-BE",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MOZ-zambezi-tete",
+   "name": "Tete",
+   "river": "Zambezi",
+   "iso3": "MOZ",
+   "country_code": "MZ",
+   "lat": -16.16,
+   "lon": 33.59,
+   "site": [
+    33.59,
+    -16.16
+   ],
+   "region_id": "MZ-T",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MOZ-zambezi-caia",
+   "name": "Caia",
+   "river": "Zambezi",
+   "iso3": "MOZ",
+   "country_code": "MZ",
+   "lat": -17.82,
+   "lon": 35.33,
+   "site": [
+    35.33,
+    -17.82
+   ],
+   "region_id": "MZ-S",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MOZ-limpopo-chokwe",
+   "name": "Chokwe",
+   "river": "Limpopo",
+   "iso3": "MOZ",
+   "country_code": "MZ",
+   "lat": -24.53,
+   "lon": 33.0,
+   "site": [
+    33.0,
+    -24.53
+   ],
+   "region_id": "MZ-G",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MOZ-limpopo-xai-xai",
+   "name": "Xai-Xai",
+   "river": "Limpopo",
+   "iso3": "MOZ",
+   "country_code": "MZ",
+   "lat": -25.04,
+   "lon": 33.65,
+   "site": [
+    33.65,
+    -25.04
+   ],
+   "region_id": "MZ-G",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MOZ-buzi-buzi",
+   "name": "Buzi",
+   "river": "Buzi",
+   "iso3": "MOZ",
+   "country_code": "MZ",
+   "lat": -19.87,
+   "lon": 34.6,
+   "site": [
+    34.6,
+    -19.87
+   ],
+   "region_id": "MZ-S",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MOZ-save-nova-mambone",
+   "name": "Nova Mambone",
+   "river": "Save",
+   "iso3": "MOZ",
+   "country_code": "MZ",
+   "lat": -20.98,
+   "lon": 35.0,
+   "site": [
+    35.0,
+    -20.98
+   ],
+   "region_id": "MZ-S",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MOZ-licungo-mocuba",
+   "name": "Mocuba",
+   "river": "Licungo",
+   "iso3": "MOZ",
+   "country_code": "MZ",
+   "lat": -16.84,
+   "lon": 36.98,
+   "site": [
+    36.98,
+    -16.84
+   ],
+   "region_id": "MZ-Q",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MWI-shire-chikwawa",
+   "name": "Chikwawa",
+   "river": "Shire",
+   "iso3": "MWI",
+   "country_code": "MW",
+   "lat": -16.03,
+   "lon": 34.8,
+   "site": [
+    34.8,
+    -16.03
+   ],
+   "region_id": "MW-CK",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MWI-shire-nsanje",
+   "name": "Nsanje",
+   "river": "Shire",
+   "iso3": "MWI",
+   "country_code": "MW",
+   "lat": -16.92,
+   "lon": 35.27,
+   "site": [
+    35.27,
+    -16.92
+   ],
+   "region_id": "MW-NS",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MDG-betsiboka-ambato-boeni",
+   "name": "Ambato-Boeni",
+   "river": "Betsiboka",
+   "iso3": "MDG",
+   "country_code": "MG",
+   "lat": -16.47,
+   "lon": 46.71,
+   "site": [
+    46.71,
+    -16.47
+   ],
+   "region_id": "MG-M",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "AFG-kabul-jalalabad",
+   "name": "Jalalabad",
+   "river": "Kabul",
+   "iso3": "AFG",
+   "country_code": "AF",
+   "lat": 34.43,
+   "lon": 70.45,
+   "site": [
+    70.45,
+    34.43
+   ],
+   "region_id": "AF-NAN",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "AFG-kunduz-kunduz",
+   "name": "Kunduz",
+   "river": "Kunduz",
+   "iso3": "AFG",
+   "country_code": "AF",
+   "lat": 36.73,
+   "lon": 68.86,
+   "site": [
+    68.86,
+    36.73
+   ],
+   "region_id": "AF-KDZ",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "AFG-hari-rud-herat",
+   "name": "Herat",
+   "river": "Hari Rud",
+   "iso3": "AFG",
+   "country_code": "AF",
+   "lat": 34.33,
+   "lon": 62.2,
+   "site": [
+    62.2,
+    34.33
+   ],
+   "region_id": "AF-HER",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "AFG-helmand-lashkar-gah",
+   "name": "Lashkar Gah",
+   "river": "Helmand",
+   "iso3": "AFG",
+   "country_code": "AF",
+   "lat": 31.59,
+   "lon": 64.36,
+   "site": [
+    64.36,
+    31.59
+   ],
+   "region_id": "AF-HEL",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "PAK-indus-attock",
+   "name": "Attock",
+   "river": "Indus",
+   "iso3": "PAK",
+   "country_code": "PK",
+   "lat": 33.89,
+   "lon": 72.24,
+   "site": [
+    72.24,
+    33.89
+   ],
+   "region_id": "PK-PB",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "PAK-kabul-nowshera",
+   "name": "Nowshera",
+   "river": "Kabul",
+   "iso3": "PAK",
+   "country_code": "PK",
+   "lat": 34.01,
+   "lon": 71.98,
+   "site": [
+    71.98,
+    34.01
+   ],
+   "region_id": "PK-KP",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "PAK-ravi-lahore",
+   "name": "Lahore",
+   "river": "Ravi",
+   "iso3": "PAK",
+   "country_code": "PK",
+   "lat": 31.6,
+   "lon": 74.27,
+   "site": [
+    74.27,
+    31.6
+   ],
+   "region_id": "PK-PB",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "PAK-chenab-multan",
+   "name": "Multan",
+   "river": "Chenab",
+   "iso3": "PAK",
+   "country_code": "PK",
+   "lat": 30.25,
+   "lon": 71.33,
+   "site": [
+    71.33,
+    30.25
+   ],
+   "region_id": "PK-PB",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "PAK-indus-sukkur",
+   "name": "Sukkur",
+   "river": "Indus",
+   "iso3": "PAK",
+   "country_code": "PK",
+   "lat": 27.7,
+   "lon": 68.85,
+   "site": [
+    68.85,
+    27.7
+   ],
+   "region_id": "PK-SD",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "PAK-indus-kotri",
+   "name": "Kotri",
+   "river": "Indus",
+   "iso3": "PAK",
+   "country_code": "PK",
+   "lat": 25.37,
+   "lon": 68.32,
+   "site": [
+    68.32,
+    25.37
+   ],
+   "region_id": "PK-SD",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "BGD-teesta-dalia",
+   "name": "Dalia",
+   "river": "Teesta",
+   "iso3": "BGD",
+   "country_code": "BD",
+   "lat": 26.18,
+   "lon": 89.03,
+   "site": [
+    89.03,
+    26.18
+   ],
+   "region_id": "BD-F",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "BGD-jamuna-bahadurabad",
+   "name": "Bahadurabad",
+   "river": "Jamuna (Brahmaputra)",
+   "iso3": "BGD",
+   "country_code": "BD",
+   "lat": 25.15,
+   "lon": 89.67,
+   "site": [
+    89.67,
+    25.15
+   ],
+   "region_id": "BD-E",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "BGD-padma-hardinge-bridge",
+   "name": "Hardinge Bridge",
+   "river": "Padma (Ganges)",
+   "iso3": "BGD",
+   "country_code": "BD",
+   "lat": 24.07,
+   "lon": 89.03,
+   "site": [
+    89.03,
+    24.07
+   ],
+   "region_id": "BD-D",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "BGD-meghna-bhairab-bazar",
+   "name": "Bhairab Bazar",
+   "river": "Meghna",
+   "iso3": "BGD",
+   "country_code": "BD",
+   "lat": 24.05,
+   "lon": 90.98,
+   "site": [
+    90.98,
+    24.05
+   ],
+   "region_id": "BD-C",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "BGD-surma-sylhet",
+   "name": "Sylhet",
+   "river": "Surma",
+   "iso3": "BGD",
+   "country_code": "BD",
+   "lat": 24.88,
+   "lon": 91.87,
+   "site": [
+    91.87,
+    24.88
+   ],
+   "region_id": "BD-G",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MMR-chindwin-monywa",
+   "name": "Monywa",
+   "river": "Chindwin",
+   "iso3": "MMR",
+   "country_code": "MM",
+   "lat": 22.11,
+   "lon": 95.13,
+   "site": [
+    95.13,
+    22.11
+   ],
+   "region_id": "MM-01",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MMR-ayeyarwady-mandalay",
+   "name": "Mandalay",
+   "river": "Ayeyarwady",
+   "iso3": "MMR",
+   "country_code": "MM",
+   "lat": 21.98,
+   "lon": 96.05,
+   "site": [
+    96.05,
+    21.98
+   ],
+   "region_id": "MM-04",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MMR-ayeyarwady-pyay",
+   "name": "Pyay",
+   "river": "Ayeyarwady",
+   "iso3": "MMR",
+   "country_code": "MM",
+   "lat": 18.82,
+   "lon": 95.21,
+   "site": [
+    95.21,
+    18.82
+   ],
+   "region_id": "MM-02",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MMR-thanlwin-hpa-an",
+   "name": "Hpa-An",
+   "river": "Thanlwin (Salween)",
+   "iso3": "MMR",
+   "country_code": "MM",
+   "lat": 16.89,
+   "lon": 97.64,
+   "site": [
+    97.64,
+    16.89
+   ],
+   "region_id": "MM-13",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "NPL-koshi-chatara",
+   "name": "Chatara",
+   "river": "Koshi",
+   "iso3": "NPL",
+   "country_code": "NP",
+   "lat": 26.87,
+   "lon": 87.16,
+   "site": [
+    87.16,
+    26.87
+   ],
+   "region_id": "NP-SA",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "NPL-karnali-chisapani",
+   "name": "Chisapani",
+   "river": "Karnali",
+   "iso3": "NPL",
+   "country_code": "NP",
+   "lat": 28.64,
+   "lon": 81.29,
+   "site": [
+    81.29,
+    28.64
+   ],
+   "region_id": "NP-BH",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "SYR-euphrates-raqqa",
+   "name": "Raqqa",
+   "river": "Euphrates",
+   "iso3": "SYR",
+   "country_code": "SY",
+   "lat": 35.94,
+   "lon": 39.01,
+   "site": [
+    39.01,
+    35.94
+   ],
+   "region_id": "SY-RA",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "SYR-euphrates-deir-ez-zor",
+   "name": "Deir ez-Zor",
+   "river": "Euphrates",
+   "iso3": "SYR",
+   "country_code": "SY",
+   "lat": 35.34,
+   "lon": 40.15,
+   "site": [
+    40.15,
+    35.34
+   ],
+   "region_id": "SY-DY",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "IRQ-tigris-mosul",
+   "name": "Mosul",
+   "river": "Tigris",
+   "iso3": "IRQ",
+   "country_code": "IQ",
+   "lat": 36.34,
+   "lon": 43.13,
+   "site": [
+    43.13,
+    36.34
+   ],
+   "region_id": "IQ-NI",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "IRQ-tigris-baghdad",
+   "name": "Baghdad",
+   "river": "Tigris",
+   "iso3": "IRQ",
+   "country_code": "IQ",
+   "lat": 33.34,
+   "lon": 44.39,
+   "site": [
+    44.39,
+    33.34
+   ],
+   "region_id": "IQ-BG",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "IRQ-euphrates-ramadi",
+   "name": "Ramadi",
+   "river": "Euphrates",
+   "iso3": "IRQ",
+   "country_code": "IQ",
+   "lat": 33.43,
+   "lon": 43.3,
+   "site": [
+    43.3,
+    33.43
+   ],
+   "region_id": "IQ-AN",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "UKR-tysa-khust",
+   "name": "Khust",
+   "river": "Tysa",
+   "iso3": "UKR",
+   "country_code": "UA",
+   "lat": 48.17,
+   "lon": 23.29,
+   "site": [
+    23.29,
+    48.17
+   ],
+   "region_id": "UA-21",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "UKR-dniester-mohyliv-podilskyi",
+   "name": "Mohyliv-Podilskyi",
+   "river": "Dniester",
+   "iso3": "UKR",
+   "country_code": "UA",
+   "lat": 48.44,
+   "lon": 27.79,
+   "site": [
+    27.79,
+    48.44
+   ],
+   "region_id": "UA-05",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "HTI-artibonite-pont-sonde",
+   "name": "Pont Sonde",
+   "river": "Artibonite",
+   "iso3": "HTI",
+   "country_code": "HT",
+   "lat": 19.15,
+   "lon": -72.62,
+   "site": [
+    -72.62,
+    19.15
+   ],
+   "region_id": "HT-AR",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "COL-magdalena-barrancabermeja",
+   "name": "Barrancabermeja",
+   "river": "Magdalena",
+   "iso3": "COL",
+   "country_code": "CO",
+   "lat": 7.07,
+   "lon": -73.87,
+   "site": [
+    -73.87,
+    7.07
+   ],
+   "region_id": "CO-SAN",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "COL-magdalena-calamar",
+   "name": "Calamar",
+   "river": "Magdalena",
+   "iso3": "COL",
+   "country_code": "CO",
+   "lat": 10.24,
+   "lon": -74.9,
+   "site": [
+    -74.9,
+    10.24
+   ],
+   "region_id": "CO-MAG",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "COL-cauca-caucasia",
+   "name": "Caucasia",
+   "river": "Cauca",
+   "iso3": "COL",
+   "country_code": "CO",
+   "lat": 7.98,
+   "lon": -75.2,
+   "site": [
+    -75.2,
+    7.98
+   ],
+   "region_id": "CO-ANT",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "COL-atrato-quibdo",
+   "name": "Quibdo",
+   "river": "Atrato",
+   "iso3": "COL",
+   "country_code": "CO",
+   "lat": 5.69,
+   "lon": -76.66,
+   "site": [
+    -76.66,
+    5.69
+   ],
+   "region_id": "CO-CHO",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "COL-meta-puerto-carreno",
+   "name": "Puerto Carreno",
+   "river": "Meta",
+   "iso3": "COL",
+   "country_code": "CO",
+   "lat": 6.19,
+   "lon": -67.48,
+   "site": [
+    -67.48,
+    6.19
+   ],
+   "region_id": "CO-VID",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "VEN-orinoco-puerto-ayacucho",
+   "name": "Puerto Ayacucho",
+   "river": "Orinoco",
+   "iso3": "VEN",
+   "country_code": "VE",
+   "lat": 5.66,
+   "lon": -67.62,
+   "site": [
+    -67.62,
+    5.66
+   ],
+   "region_id": "VE-Z",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "VEN-apure-san-fernando-de-apure",
+   "name": "San Fernando de Apure",
+   "river": "Apure",
+   "iso3": "VEN",
+   "country_code": "VE",
+   "lat": 7.89,
+   "lon": -67.47,
+   "site": [
+    -67.47,
+    7.89
+   ],
+   "region_id": "VE-C",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "VEN-orinoco-ciudad-bolivar",
+   "name": "Ciudad Bolivar",
+   "river": "Orinoco",
+   "iso3": "VEN",
+   "country_code": "VE",
+   "lat": 8.14,
+   "lon": -63.55,
+   "site": [
+    -63.55,
+    8.14
+   ],
+   "region_id": "VE-F",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "HND-ulua-el-progreso",
+   "name": "El Progreso",
+   "river": "Ulua",
+   "iso3": "HND",
+   "country_code": "HN",
+   "lat": 15.4,
+   "lon": -87.8,
+   "site": [
+    -87.8,
+    15.4
+   ],
+   "region_id": "HN-YO",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "GTM-motagua-gualan",
+   "name": "Gualan",
+   "river": "Motagua",
+   "iso3": "GTM",
+   "country_code": "GT",
+   "lat": 15.12,
+   "lon": -89.36,
+   "site": [
+    -89.36,
+    15.12
+   ],
+   "region_id": "GT-ZA",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "SEN-senegal-bakel",
+   "name": "Bakel",
+   "river": "Senegal",
+   "iso3": "SEN",
+   "country_code": "SN",
+   "lat": 14.9,
+   "lon": -12.46,
+   "site": [
+    -12.46,
+    14.9
+   ],
+   "region_id": "SN-TC",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "SEN-senegal-podor",
+   "name": "Podor",
+   "river": "Senegal",
+   "iso3": "SEN",
+   "country_code": "SN",
+   "lat": 16.65,
+   "lon": -14.95,
+   "site": [
+    -14.95,
+    16.65
+   ],
+   "region_id": "SN-SL",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "MRT-senegal-kaedi",
+   "name": "Kaedi",
+   "river": "Senegal",
+   "iso3": "MRT",
+   "country_code": "MR",
+   "lat": 16.16,
+   "lon": -13.5,
+   "site": [
+    -13.5,
+    16.16
+   ],
+   "region_id": "MR-04",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "GIN-niger-siguiri",
+   "name": "Siguiri",
+   "river": "Niger",
+   "iso3": "GIN",
+   "country_code": "GN",
+   "lat": 11.42,
+   "lon": -9.17,
+   "site": [
+    -9.17,
+    11.42
+   ],
+   "region_id": "GN-SI",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  },
+  {
+   "id": "PHL-cagayan-tuguegarao",
+   "name": "Tuguegarao",
+   "river": "Cagayan",
+   "iso3": "PHL",
+   "country_code": "PH",
+   "lat": 17.62,
+   "lon": 121.72,
+   "site": [
+    121.72,
+    17.62
+   ],
+   "region_id": "PH-CAG",
+   "p90": null,
+   "p99": null,
+   "thresholds": null
+  }
+ ]
+}

@@ -2,7 +2,8 @@
 
 Writes data/alerts.geojson (one feature per alert), data/areas.geojson (one
 feature per CAP area, with how it was placed), data/regions.json (highest
-severity and alert count per region and country) and data/status.json.
+severity and alert count per region and country), data/gdacs.geojson,
+data/flood_signals.json and data/status.json.
 
 Usage: python -m cap_alerts.fetch [--out data] [--sources URL_OR_FILE]
 
@@ -29,7 +30,7 @@ import feedparser
 import requests
 from lxml import etree
 
-from . import DEFAULT_SOURCE_LIST, USER_AGENT, gdacs, glide, idmc
+from . import DEFAULT_SOURCE_LIST, USER_AGENT, flood, gdacs, glide, idmc
 from .cap import alert_to_feature, iso, parse_cap, parse_time
 from .people import status_block as people_status
 from .regions import (
@@ -629,6 +630,8 @@ def build(
     status["glide"] = glide.status_block(out_dir / "people" / "glide.json")
     # GDACS automatic alerts: one feed request per build, own file.
     status["gdacs"] = gdacs.build(out_dir, get, now, pcodes=pcodes)
+    # Open-Meteo river flood signals (GloFAS): batched forecast requests, own file.
+    status["open_meteo_flood"] = flood.build(out_dir, get, now, pcodes=pcodes)
     pcode_of = pcodes["regions"]
     for a in area_features:
         props = a["properties"]

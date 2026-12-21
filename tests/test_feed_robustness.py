@@ -122,8 +122,12 @@ def test_alerts_embedded_in_atom_entries_are_read_without_fetching(tmp_path):
     assert feature["link"] == "https://feeds.test/bh.xml"
     assert status["alerts_unreadable"] == 0
     # The entry ids ("204998/2026") are never fetched as if they were links.
-    # (The one GDACS request per build is a separate source.)
-    feed_calls = [u for u in web.calls if u != gdacs.FEED_URL]
+    # (The GDACS and Open-Meteo flood requests per build are separate sources.)
+    feed_calls = [
+        u
+        for u in web.calls
+        if u != gdacs.FEED_URL and not u.startswith("https://flood-api.open-meteo.com/")
+    ]
     assert sorted(feed_calls) == [
         "https://feeds.test/bh.xml",
         "https://feeds.test/down.xml",
