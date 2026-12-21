@@ -1008,7 +1008,17 @@ dialog::backdrop { background: var(--color-overlay); }
 .hazard-card[aria-pressed="true"] .check { display: inline-block; }
 .hazard-cards.has-pressed .hazard-card[aria-pressed="false"] { opacity: 0.6; }
 .hazard-card.is-more { width: auto; justify-content: center; align-items: center; color: var(--color-accent); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
-.hazard-empty { font-size: var(--text-sm); color: var(--color-text-muted); padding: var(--space-2) 0; }
+.hazard-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
 .hazard-note { display: flex; align-items: flex-start; gap: var(--space-1); font-size: var(--text-xs); color: var(--color-text-muted); }
 .filter-note { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
 
@@ -1163,6 +1173,16 @@ dialog::backdrop { background: var(--color-overlay); }
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
+  /* Two lines per source (name, then type and time on one line); a source that is
+     not available yet is one line. Rows keep the 44 px touch target. */
+  .sources-panel .source-row { padding-top: var(--space-1); padding-bottom: var(--space-1); }
+  .sources-panel .source-meta { flex-wrap: nowrap; white-space: nowrap; min-width: 0; overflow: hidden; }
+  .sources-panel .source-meta .type-tag { flex: none; }
+  .sources-panel .source-meta .when { overflow: hidden; text-overflow: ellipsis; }
+  .sources-panel .source-row.is-unavailable > span:nth-child(2) { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+  .sources-panel .source-row.is-unavailable .source-name { white-space: nowrap; }
+  .sources-panel .source-row.is-unavailable .when { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sources-panel .source-row.is-unavailable .source-meta { margin-top: 0; }
 }
 /* Only the body scrolls: the header and "Tick all sources" stay fully visible. */
 .sources-panel .panel-head, .sources-panel .panel-foot { flex-shrink: 0; }
@@ -1170,6 +1190,7 @@ dialog::backdrop { background: var(--color-overlay); }
 .sources-open-btn { position: absolute; top: var(--sources-top); left: var(--space-4); z-index: var(--z-map-ui); }
 .sources-about { display: none; }
 .style-sample.muted-sample { opacity: var(--map-muted-opacity); }
+.type-tag.not-counted-tag { color: var(--color-text-muted); border-style: dashed; }
 .type-tag.type-preliminary { border-style: var(--tag-border-automatic); }
 .type-legend {
   display: grid;
@@ -1210,8 +1231,24 @@ dialog::backdrop { background: var(--color-overlay); }
 .hidden-note { font-size: var(--text-sm); color: var(--color-text-muted); }
 .brand-row .share-btn { margin-left: auto; min-height: var(--touch-target); padding: 0 var(--space-3); gap: var(--space-1); }
 .share-link { width: 100%; margin-top: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border: var(--border-width) solid var(--color-border); background: var(--color-surface-2); color: var(--color-text); font: inherit; font-size: var(--text-sm); }
-.hazard-item .link-btn { background: none; border: 0; padding: 0; color: var(--color-text); text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.hazard-item .link-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 0;
+  font: inherit;
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: var(--border-width-strong);
+}
 .hazard-item .link-btn:hover { color: var(--color-accent); }
+.hazard-item .link-btn:active { background: var(--color-border); }
+.hazard-item .link-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .sources-lead { margin-bottom: var(--space-4); }
 
 /* Cards in the top line next to the logo, then the countries line, then search and

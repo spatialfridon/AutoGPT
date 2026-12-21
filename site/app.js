@@ -667,8 +667,12 @@
     var phone = window.matchMedia("(max-width: 767px)").matches;
     var gap = px("--map-fit-gap"), top = px("--map-fit-top");
     // Left: the info and filter cards are one panel width wide.
+    // Phone: fit between the bottom of the cards block (summary bar) and the sheet.
+    var maxH = token("--sheet-max-height"), under = el("cards");
+    var sheet = Math.max(panel.height, /vh$/.test(maxH) ? parseFloat(maxH) * window.innerHeight / 100 : px("--sheet-max-height"));
+    if (phone && under) top = Math.max(top, Math.round(under.getBoundingClientRect().bottom) + gap);
     var pad = phone ?
-      { top: top, bottom: Math.round(panel.height) + gap, left: gap, right: gap } :
+      { top: top, bottom: Math.round(sheet) + gap, left: gap, right: gap } :
       { top: top, bottom: px("--map-fit-bottom"), left: px("--panel-width") + 3 * gap,
         right: Math.round(panel.width) + 3 * gap };
     try {
@@ -1483,10 +1487,8 @@
   function whenText(r, info) {
     if (!state.sourcesReady) return "Checking…";
     if (!info.available) return "Not available yet";
-    // EONET has no severity levels, so it is never counted (owner decision).
-    var note = r.id === "eonet" ? " · not counted" : "";
-    if (!info.date) return "Update time unknown" + note;
-    return (r.group === "hazard" && info.type === "model" ? "Model run " : "Updated ") + shortDate(info.date) + note;
+    if (!info.date) return "Update time unknown";
+    return (r.group === "hazard" && info.type === "model" ? "Model run " : "Updated ") + shortDate(info.date);
   }
 
   // The sample beside each row is drawn from the same tokens and shapes as the map.
@@ -1522,7 +1524,9 @@
     return '<label class="source-row' + (state.sourcesReady && !info.available ? " is-unavailable" : "") + '" data-row="' + r.id + '">' +
       '<input type="checkbox" data-source="' + r.id + '"' + (off ? " disabled" : "") + (!off && state.sources[r.id] ? " checked" : "") + ">" +
       '<span><span class="source-name">' + esc(r.name) + "</span>" +
-      '<span class="source-meta">' + typeTag(info.type) + '<span class="when">' + esc(whenText(r, info)) + "</span></span></span>" +
+      // EONET has no severity levels, so it is never counted (owner decision): a tag says so.
+      '<span class="source-meta">' + typeTag(info.type) +
+      (r.id === "eonet" ? '<span class="type-tag not-counted-tag">Not counted</span>' : "") + '<span class="when">' + esc(whenText(r, info)) + "</span></span></span>" +
       sampleHtml(r, info.type) + "</label>";
   }
 
@@ -1743,7 +1747,7 @@
       "<span><strong>The figures could not be loaded.</strong> The map still works. Try again in a moment.</span></span>";
     el("main-sub").textContent = "";
     el("main-source").textContent = "";
-    el("hazard-cards").innerHTML = '<p class="hazard-empty">Not available while the figures cannot be loaded.</p>';
+    el("hazard-cards").innerHTML = '<p class="hazard-empty">' + icon("info") + "<span>Not available while the figures cannot be loaded.</span></p>";
     el("countries-line").innerHTML = '<span class="label">Countries: no data</span>';
   }
 
@@ -1818,8 +1822,8 @@
       .sort(function (a, b) { return c.byType[b] - c.byType[a]; });
     var box = el("hazard-cards");
     box.classList.toggle("has-pressed", !!state.hazardType);
-    if (noData) box.innerHTML = '<p class="hazard-empty">no data: there are no figures for this group in this update.</p>';
-    else if (!types.length) box.innerHTML = '<p class="hazard-empty">No hazard type overlaps this group right now.</p>';
+    if (noData) box.innerHTML = '<p class="hazard-empty">' + icon("info") + "<span>no data: there are no figures for this group in this update.</span></p>";
+    else if (!types.length) box.innerHTML = '<p class="hazard-empty">' + icon("info") + "<span>No hazard type overlaps this group right now.</span></p>";
     else {
       var max = isPhone() ? 4 : 8, open = box.dataset.more === "open";
       box.innerHTML = types.map(function (t, i) {
