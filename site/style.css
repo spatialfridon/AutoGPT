@@ -1146,8 +1146,19 @@ dialog::backdrop { background: var(--color-overlay); }
 @media (min-width: 768px) {
   .sources-panel {
     max-height: calc(100% - var(--sources-top) - var(--controls-bottom) - var(--legend-height) - var(--space-4));
-    /* Never shrinks below its header, lead text and the first group. */
+    /* Never shrinks below its header and the first group. */
     min-height: min(var(--sources-panel-min-height), calc(100% - var(--sources-top) - var(--controls-bottom)));
+  }
+  /* The lead repeats the trust line shown under the map on desktop. Hidden visually
+     only (visually-hidden pattern), so screen readers still get it. */
+  .sources-panel .sources-lead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }
 /* Only the body scrolls: the header and "Tick all sources" stay fully visible. */
@@ -1195,7 +1206,7 @@ dialog::backdrop { background: var(--color-overlay); }
 .hazard-item a { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch-target); font-size: var(--text-sm); }
 .hidden-note { font-size: var(--text-sm); color: var(--color-text-muted); }
 .brand-row .share-btn { margin-left: auto; min-height: var(--touch-target); padding: 0 var(--space-3); gap: var(--space-1); }
-.share-link { width: 100%; margin-top: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--color-border); background: var(--color-surface-2); color: var(--color-text); font: inherit; font-size: var(--text-sm); }
+.share-link { width: 100%; margin-top: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border: var(--border-width) solid var(--color-border); background: var(--color-surface-2); color: var(--color-text); font: inherit; font-size: var(--text-sm); }
 .hazard-item .link-btn { background: none; border: 0; padding: 0; color: var(--color-text); text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .hazard-item .link-btn:hover { color: var(--color-accent); }
 .sources-lead { margin-bottom: var(--space-4); }
