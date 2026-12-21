@@ -1756,7 +1756,8 @@
     var noun = GROUP_TEXT[state.group];
     if (noData) {
       el("main-num").textContent = "no data";
-      el("main-line").textContent = "There are no " + noun + " figures in this update, so we cannot count. This is not zero.";
+      el("main-line").innerHTML = '<span class="card-state">' + icon("info") + "<span>There are no " + esc(noun) +
+        " figures in this update, so we cannot count. This is not zero.</span></span>";
     } else if (noTicks) {
       el("main-num").textContent = "";
       el("main-line").textContent = "No hazard source is ticked";
@@ -1767,18 +1768,25 @@
       el("main-num").innerHTML = figureHtml(c.total);
       el("main-line").textContent = "live in a region with an active severe hazard";
     }
-    el("main-sub").textContent = (noData ? "" : "of " + figureText(c.groupTotal) + " " + noun + " in " +
-      plural(c.countriesWithData, "country", "countries") + " with data · ") +
+    // No people data: nothing was counted, so no "based on" line under it.
+    el("main-sub").textContent = noData ? "" : "of " + figureText(c.groupTotal) + " " + noun + " in " +
+      plural(c.countriesWithData, "country", "countries") + " with data · " +
       "based on " + ticked.length + " of " + nHz + " hazard sources";
     var info = state.sourceInfo[state.group];
+    var tried = state.status && state.status.generated;
     el("main-source").innerHTML = "<span>Source: " + esc(GROUP_SOURCE[state.group]) + "</span>" +
-      (info && info.date ? "<span>Updated " + esc(shortDate(info.date)) + "</span>" : "");
+      (noData
+        ? (tried ? "<span>Last tried " + esc(shortDate(tried)) + "</span>" : "")
+        : (info && info.date ? "<span>Updated " + esc(shortDate(info.date)) + "</span>" : ""));
     renderHazardCards(c, noData);
     renderCountries(c, noData);
+    // "{k} of {n} sources" never breaks inside; the line may only wrap before it.
+    var srcCount = ' · <span class="nowrap">' + ticked.length + " of " + nHz + " sources</span>";
     el("cards-summary-text").innerHTML = noTicks
-      ? "<strong>No hazard source ticked</strong> · 0 of " + nHz + " sources"
-      : "<strong>" + esc(noData ? "no data" : figureText(c.total)) + "</strong> " +
-        esc(noun) + " · " + ticked.length + " of " + nHz + " sources";
+      ? "<strong>No hazard source ticked</strong>" + srcCount
+      : noData
+        ? "<strong>No figures</strong> for " + esc(noun) + srcCount
+        : "<strong>" + esc(figureText(c.total)) + "</strong> " + esc(noun) + srcCount;
     measureCards();
   }
 
