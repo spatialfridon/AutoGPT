@@ -2282,7 +2282,7 @@
     var nul = function () { return null; };
     var p = CFG.data ?
       Promise.resolve([CFG.situation || null].concat(SIGNAL_SOURCES.map(function (id) { return (CFG.signals || {})[id] || null; }))) :
-      Promise.all([getJson("data/situation.json").catch(nul)].concat(SIGNAL_SOURCES.map(function (id) {
+      Promise.all([getJson("data/situation.json", "default").catch(nul)].concat(SIGNAL_SOURCES.map(function (id) {
         return getJson("data/" + rowOf(id).file).catch(nul);
       })));
     state.sourcesLoading = p.then(function (r) {
@@ -2299,7 +2299,11 @@
       if (state.ready) sourcesAfterAlerts();
     }).catch(function (err) {
       console.error("Could not load the figures:", err);
+      // Forget the failed load so "Try again" asks for the figures again.
+      state.sourcesLoading = null;
       cardsError();
+      // A shared link still opens its place and map view without the figures.
+      if (state.ready) applyShareView();
     });
     return state.sourcesLoading;
   }
@@ -2690,8 +2694,10 @@
   }
 
   // Load ---------------------------------------------------------------------------
-  function getJson(url) {
-    return fetch(url, { cache: "no-cache" }).then(function (r) {
+  // "no-cache" revalidates every file. situation.json uses the "default" mode instead, so
+  // the browser reuses the <link rel="preload"> response and requests the file only once.
+  function getJson(url, cacheMode) {
+    return fetch(url, { cache: cacheMode || "no-cache" }).then(function (r) {
       if (!r.ok) throw new Error(url + ": HTTP " + r.status);
       return r.json();
     });
