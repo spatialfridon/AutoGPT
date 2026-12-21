@@ -1625,6 +1625,13 @@
   };
   var HZ_ORDER = ["flood", "storm", "fire", "earthquake", "heat", "cold", "volcano", "other"];
 
+  // Hazard sources available in this update, so the cards count the same way as the sources panel.
+  function availableHazardSources() {
+    return HAZARD_SOURCE_IDS.filter(function (id) {
+      return state.sourcesReady && state.sourceInfo[id].available;
+    });
+  }
+
   function tickedHazardSources() {
     return HAZARD_SOURCE_IDS.filter(function (id) {
       return state.sourcesReady && state.sourceInfo[id].available && state.sources[id];
@@ -1739,15 +1746,19 @@
     var c = cardCounts(state.group, ticked);
     var card = el("main-card");
     var noData = c.countriesWithData === 0;
-    card.classList.toggle("is-nodata", noData);
-    card.classList.toggle("is-zero", !noData && c.total === 0);
+    var noTicks = !noData && !ticked.length;
+    var nHz = availableHazardSources().length;
+    // No figure when nothing is ticked or there is no data: a bare 0 would read as "nobody".
+    card.classList.toggle("is-nodata", noData || noTicks);
+    card.classList.toggle("is-zero", !noData && !noTicks && c.total === 0);
+    el("main-num").hidden = noTicks;
     el("main-tick-all").hidden = ticked.length > 0;
     var noun = GROUP_TEXT[state.group];
     if (noData) {
       el("main-num").textContent = "no data";
       el("main-line").textContent = "There are no " + noun + " figures in this update, so we cannot count. This is not zero.";
-    } else if (!ticked.length) {
-      el("main-num").textContent = "0";
+    } else if (noTicks) {
+      el("main-num").textContent = "";
       el("main-line").textContent = "No hazard source is ticked";
     } else if (!c.total) {
       el("main-num").textContent = "0";
@@ -1758,14 +1769,16 @@
     }
     el("main-sub").textContent = (noData ? "" : "of " + figureText(c.groupTotal) + " " + noun + " in " +
       plural(c.countriesWithData, "country", "countries") + " with data · ") +
-      "based on " + ticked.length + " of " + HAZARD_SOURCE_IDS.length + " hazard sources";
+      "based on " + ticked.length + " of " + nHz + " hazard sources";
     var info = state.sourceInfo[state.group];
     el("main-source").innerHTML = "<span>Source: " + esc(GROUP_SOURCE[state.group]) + "</span>" +
       (info && info.date ? "<span>Updated " + esc(shortDate(info.date)) + "</span>" : "");
     renderHazardCards(c, noData);
     renderCountries(c, noData);
-    el("cards-summary-text").innerHTML = "<strong>" + esc(noData ? "no data" : figureText(c.total)) + "</strong> " +
-      esc(noun) + " · " + ticked.length + " of " + HAZARD_SOURCE_IDS.length + " sources";
+    el("cards-summary-text").innerHTML = noTicks
+      ? "<strong>No hazard source ticked</strong> · 0 of " + nHz + " sources"
+      : "<strong>" + esc(noData ? "no data" : figureText(c.total)) + "</strong> " +
+        esc(noun) + " · " + ticked.length + " of " + nHz + " sources";
     measureCards();
   }
 
