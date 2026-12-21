@@ -1,7 +1,7 @@
 """Feasibility measurement for Copernicus GFM observed flood extent (AGPT-94).
 
 Not production code. It answers one question: can a scheduled GitHub job turn one
-day of GFM flood rasters into flooded km² per capF region, without an account,
+day of GFM flood rasters into flooded km² per CAP alert map region, without an account,
 within about 20 minutes and with a small amount of data?
 
 What it does:
@@ -55,7 +55,7 @@ COLLECTION = "GFM"
 ASSET = "ensemble_flood_extent"
 FLOOD, NODATA = 1, 255
 BLOCK = 256 * 1024  # bytes per range request; GDAL reads TIFF headers in small bits
-USER_AGENT = "capF-feasibility-check (GitHub Actions)"
+USER_AGENT = "cap-alert-map-feasibility-check (GitHub Actions)"
 
 session = requests.Session()
 session.headers["User-Agent"] = USER_AGENT
@@ -102,6 +102,8 @@ def search_day(day: date, max_items: int | None) -> tuple[list[dict], int]:
         url = nxt["href"]
         method = nxt.get("method", "GET").upper()
         if method == "POST":
+            # STAC API paging: merge the new body into the old one only when the
+            # link says "merge": true; otherwise the link body replaces it.
             extra = nxt.get("body", {})
             body = {**body, **extra} if nxt.get("merge") else extra
     return items, pages
@@ -269,9 +271,9 @@ class RangeFile:
 def measure_item(item: dict, regions: list[dict], factor: int) -> dict:
     import numpy as np
     import rasterio
+    from rasterio.errors import WindowError
     from rasterio.features import geometry_mask
     from rasterio.warp import transform_geom
-    from rasterio.errors import WindowError
     from rasterio.windows import Window, from_bounds
 
     href = item["assets"][ASSET]["href"]
