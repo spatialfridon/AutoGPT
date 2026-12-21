@@ -78,6 +78,9 @@
   --map-chip-border: 1;             /* px chip border, in --color-border-strong */
   --map-chip-text-size: 12;         /* px count in the chip */
   --map-line-country: 1;            /* country border at world zoom */
+  --map-ua-blue: #0057b7;           /* Ukraine border, outer half (flag blue) */
+  --map-ua-yellow: #ffd700;         /* Ukraine border, inner half (flag yellow) */
+  --map-line-ua-half: 2.5;          /* width of each half of the Ukraine border */
   --map-line-region: 1.25;
   --map-line-matched-dash: 2 1.5;   /* dashed border: area matched by us, approximate */
   --map-line-place-selected: 3;     /* outline of the selected place, in --color-text */
