@@ -180,9 +180,10 @@ States:
   | earthquake | `activity` | Earthquake | live where an earthquake hazard is active |
   | heat | `thermometer-sun` | Heat | live where a heat hazard is active |
   | cold | `snowflake` | Cold | live where a cold hazard is active |
+  | volcano | `volcano` | Volcano | live where a volcano hazard is active |
   | other | `circle-dot` | Other | live where another hazard is active |
 
-  Volcanoes, droughts, tsunamis and any type we cannot place go to "other".
+  Volcanoes have their own type and icon (`volcano`). Droughts, tsunamis and any type we cannot place go to "other".
 - Number = people of the selected group living in regions where that hazard
   type is active (same rounding).
 - Note under the cards, always visible when there is at least one card:
@@ -237,13 +238,13 @@ update), style sample. Whole row is the click target (44 px).
 | Hazards | CAP alerts | Official | Updated {time} | yes |
 | Hazards | GDACS | Automatic | Updated {time} | yes |
 | Hazards | Earthquakes (USGS) | Automatic | Updated {time} | yes |
-| Hazards | Storms and volcanoes (NASA EONET) | Automatic | Updated {time} | yes |
+| Hazards | Storms and volcanoes (NASA EONET) | Automatic | Updated {time} · not counted | yes |
 | Hazards | River floods (Open-Meteo) | Model | Model run {time} | yes |
 | Hazards | Fires | Automatic | Not available yet | no |
 | Hazards | Forecast signals | Model | Not available yet | no |
 | People | People in need (HDX HAPI) | Official | Data {year} · updated {date} | yes |
 | People | Food insecurity (IPC) | Official | Data {month year} · updated {date} | yes |
-| People | Displaced (IDMC) | Automatic | Preliminary · updated {date} | yes |
+| People | Displaced (IDMC) | Preliminary estimate | Updated {date} | yes |
 
 - Legend line of each group: "Hazards" / "People" and "{k} of {n} ticked".
 - **Not available:** `.is-unavailable`, tick box disabled and unticked,
@@ -266,6 +267,7 @@ update), style sample. Whole row is the click target (44 px).
 - Note at the bottom: "The map fills regions with the group picked in the
   card. Hazards are drawn on top: circle and solid line official, diamond and
   dashed line automatic, square and dotted line model."
+- Under the Hazards group, one more tick box (`label.source-row.less-severe-row`, no type label): "Show less severe items (not counted)", **ticked by default**, kept in `localStorage` and the share link. Unticked: only counted hazards are drawn.
 - Foot: "Tick all sources" (`.btn-secondary`, disabled when all are ticked).
   On the phone sheet also "About and sources".
 - Desktop: open on first visit; the close button turns it into a "Sources"
@@ -317,8 +319,25 @@ place labels, hazard symbols, selected place outline.
   severity; the symbols sit side by side at the centre (4 px apart). Zoomed
   out (below `--map-zoom-regions`), symbols in one country cluster into the
   existing `.count-chip` with the number.
-- **What the map shows = what the number counts:** only active severe
-  hazards from ticked sources. Less severe items are not drawn on this screen.
+- **Counted vs not counted (owner decision, 21 Dec 2026):** counted hazards
+  (active and severe, see the table below) keep the strong style above.
+  Less severe items (CAP Minor and Moderate, GDACS Green, earthquakes below
+  the counting level, river points above p90 but below the flood threshold)
+  are drawn by default in a **thin, muted style**: line `--map-line-muted`
+  (1 px) in `--color-text-muted`, symbol at `--map-symbol-size-muted` (20 px)
+  with `--map-muted-opacity` (0.55), same shape and dash for the source type.
+  They are never counted; hover label ends with "· not counted". The tick box
+  "Show less severe items (not counted)" hides them.
+- **CAP alerts (owner decision):** circle symbol and solid line in the
+  severity colour. No filled shading for hazards, because the people fill
+  sits underneath.
+- **NASA EONET (owner decision):** EONET has no severity levels, so its
+  events are never counted. Each event is the Automatic symbol (diamond,
+  dashed outline) in a neutral colour (`--color-text-muted` outline,
+  `--color-surface-1` fill) with the hazard icon inside: `cloud-lightning`
+  for storms, `volcano` for volcanoes. Hover label: "{Storm|Volcano} ·
+  Automatic · NASA EONET · not counted". No region outline is drawn for
+  EONET events.
 - Hover (desktop): `.hover-label` with "{hazard} · {Type label} · {source}".
 - Hazard filter (a hazard card pressed): other hazard types are hidden, not
   dimmed; people fill stays.
@@ -336,7 +355,6 @@ confirms them:
 | CAP alerts | severity Severe or Extreme, in force now | `--sev-severe` / `--sev-extreme` |
 | GDACS | alert level Orange or Red | Severe / Extreme |
 | Earthquakes (USGS) | PAGER orange or red; without PAGER, magnitude 6.0 or more | Severe / Extreme (red, or M 7.0+) |
-| NASA EONET | open severe storm or volcano | Severe |
 | River floods (Open-Meteo) | forecast peak passes the "high" level (p99) | Severe |
 
 ## Place view (`.panel-right.place-view`)
@@ -492,14 +510,22 @@ the Natural Earth sample boundaries (not the real basemap). Open
 | `screen.html?view=place` at 390 px | Phone, place sheet |
 | `cards.html` | Every state of the three card types, and the type labels |
 
-## Open points for the owner
+## Owner decisions (21 Dec 2026, replace the open points)
 
-1. Type labels for people sources: proposed People in need = Official,
-   IPC = Official, IDMC = Automatic (preliminary). Change if you see it
-   differently.
-2. River floods: `cap_alerts/flood.py` writes `signal_type: "automatic"`;
-   this design labels it **Model** (it is a forecast). The build ticket
-   should change the value to `model`.
-3. Less severe items (Moderate CAP alerts, GDACS Green) are no longer drawn
-   on this screen, so the map matches the number. If you want them, a later
-   ticket can add one tick box "Also show less severe items (not counted)".
+1. People layers: one group at a time. The map fills regions with the group
+   picked on the main card. Ticks on people sources decide which groups are
+   available in the switch and which figures appear in the place view; they
+   never add extra fills. "Every ticked source is its own layer" applies to
+   hazard sources only.
+2. Type labels: People in need = Official, Food insecurity (IPC) = Official,
+   Displaced (IDMC) = "Preliminary estimate" (dashed style).
+3. River floods are Model (`signal_type` / situation type `model` in the data).
+4. Less severe items are on the map by default in a thin, muted style, never
+   counted, with the tick box "Show less severe items (not counted)" (see
+   Map layers).
+5. EONET: neutral Automatic diamond with storm or volcano icon, never
+   counted, "not counted" in hover and in its panel row; not in the
+   "what counts" table.
+6. CAP: circle and solid line in the severity colour, no filled shading.
+7. Where this spec and the owner's brief disagree, the spec wins unless it
+   changes a number.
