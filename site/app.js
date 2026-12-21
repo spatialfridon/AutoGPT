@@ -1903,7 +1903,7 @@
     el("main-tick-all").hidden = ticked.length > 0;
     var noun = GROUP_TEXT[state.group];
     if (noData) {
-      el("main-num").textContent = "no data";
+      el("main-num").textContent = "No figures";
       el("main-line").innerHTML = '<span class="card-state">' + icon("info") + "<span>There are no " + esc(noun) +
         " figures in this update, so we cannot count. This is not zero.</span></span>";
     } else if (noTicks) {
@@ -1944,7 +1944,7 @@
       .sort(function (a, b) { return c.byType[b] - c.byType[a]; });
     var box = el("hazard-cards");
     box.classList.toggle("has-pressed", !!state.hazardType);
-    if (noData) box.innerHTML = '<p class="hazard-empty">' + icon("info") + "<span>no data: there are no figures for this group in this update.</span></p>";
+    if (noData) box.innerHTML = '<p class="hazard-empty">' + icon("info") + "<span>No figures in this update, so people cannot be counted per hazard.</span></p>";
     else if (!types.length) box.innerHTML = '<p class="hazard-empty">' + icon("info") + "<span>No hazard type overlaps this group right now.</span></p>";
     else {
       var max = isPhone() ? 4 : 8, open = box.dataset.more === "open";
