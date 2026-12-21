@@ -25,7 +25,7 @@
   var state = {
     features: [], status: null, byId: {}, sev: {}, event: "", country: "",
     areas: [], admin1: {}, admin0: {}, regionAlerts: {}, countryAlerts: {}, place: null, inView: null,
-    lastCountry: "", opener: null, ready: false,
+    lastCountry: "", opener: null, ready: false, alertError: false,
     // Sources panel (AGPT-51). sources: the one tick state every part reads
     // ({source id: true/false}); sourceInfo: type, availability and date per source;
     // group: the people group the map fills (the main card will set it).
@@ -361,6 +361,7 @@
 
   function indexBoundaries(admin1, admin0) {
     state.admin1 = {};
+    state.boxes = null;
     ((admin1 && admin1.features) || []).forEach(function (f) { state.admin1[f.properties.id] = f; });
     state.admin0 = {};
     ((admin0 && admin0.features) || []).forEach(function (f) {
@@ -472,7 +473,7 @@
 
   function regionPlace(rid) {
     var info = state.admin1[rid].properties;
-    var r = state.regionAlerts[rid] || { alerts: {}, how: {} };
+    var r = (state.regionAlerts || {})[rid] || { alerts: {}, how: {} };
     return { kind: "region", key: rid, name: info.name, country: (state.names || {})[info.cc] || info.cc,
       cc: info.cc, alerts: alertsOf(r.alerts), how: r.how.name ? "name" : "code" };
   }
@@ -732,6 +733,7 @@
 
   function highlight() {
     drawPlaceFocus();
+    syncUrl();
     if (!map || !map.getLayer("selected-region")) return;
     var sp = state.place, place = sp && sp.place;
     map.setFilter("selected-region", ["==", ["get", "rid"], place && place.kind === "region" ? place.key : ""]);
@@ -853,8 +855,8 @@
       map = new maplibregl.Map({
         container: "map",
         style: CFG.style || STYLE_URL,
-        center: WORLD.center,
-        zoom: WORLD.zoom,
+        center: state.share && state.share.map ? state.share.map.center : WORLD.center,
+        zoom: state.share && state.share.map ? state.share.map.zoom : WORLD.zoom,
         minZoom: 1,
         maxZoom: 14,
         dragRotate: false,
@@ -892,6 +894,7 @@
 
     wireMapPlaces();
     map.on("moveend", checkEmptyView);
+    map.on("moveend", syncUrl);
     map.on("dragstart", foldCardsOnPhone);
     map.on("zoomstart", function (e) { if (e.originalEvent) foldCardsOnPhone(); });
 
@@ -1127,7 +1130,7 @@
   }
 
   // Panels ---------------------------------------------------------------------
-  var PANELS = ["filters-panel", "detail-panel", "soon-panel", "sources-panel", "countries-panel"];
+  var PANELS = ["filters-panel", "detail-panel", "soon-panel", "sources-panel", "countries-panel", "share-panel"];
 
   function isPhone() { return window.matchMedia("(max-width: 767px)").matches; }
 
@@ -1377,6 +1380,7 @@
     initialLegend();
     wireSources();
     wireCards();
+    el("share-btn").addEventListener("click", shareView);
   }
 
   // Sources panel and source layers (docs/design/AGPT-97.md, AGPT-51) ----------------
@@ -1448,6 +1452,15 @@
   // Before situation.json has loaded every layer counts as ticked, so CAP shows as today.
   function isTicked(id) { return !state.sourcesReady || !!state.sources[id]; }
 
+  // CAP while the alert file is still loading: not counted yet, but not "not available" either.
+  function capPending() { return !state.ready && !state.alertError; }
+
+  // Sources the visitor can tick now or once the alert file is in (CAP while it loads).
+  function offered(id) {
+    var info = state.sourceInfo[id];
+    return !!info && (info.available || !!info.pending);
+  }
+
   function sourceInfo(situation) {
     var byId = {};
     ((situation && situation.sources) || []).forEach(function (s) { if (s && s.id) byId[s.id] = s; });
@@ -1457,7 +1470,10 @@
       // CAP is drawn from alerts.geojson, which this page has read once state.ready is set.
       var available = s.available === true || (r.id === "cap" && state.ready);
       var date = s.data_date || (r.id === "cap" && state.status && state.status.generated) || "";
-      out[r.id] = { type: TYPE_LABEL[s.type] ? s.type : r.type, available: available, date: date };
+      out[r.id] = {
+        type: TYPE_LABEL[s.type] ? s.type : r.type, available: available, date: date,
+        pending: r.id === "cap" && !available && capPending()
+      };
     });
     return out;
   }
@@ -1470,7 +1486,9 @@
     var out = {};
     SOURCE_ROWS.forEach(function (r) {
       var on = saved && typeof saved[r.id] === "boolean" ? saved[r.id] : true;
-      out[r.id] = state.sourceInfo[r.id].available && on;
+      // CAP counts as available here while the alert file loads, so its tick is held.
+      var available = offered(r.id);
+      out[r.id] = available && on;
     });
     state.lessSevere = saved && typeof saved[LESS_KEY] === "boolean" ? saved[LESS_KEY] : true;
     return out;
@@ -1478,7 +1496,7 @@
 
   function saveTicks() {
     var keep = {};
-    SOURCE_ROWS.forEach(function (r) { if (state.sourceInfo[r.id].available) keep[r.id] = !!state.sources[r.id]; });
+    SOURCE_ROWS.forEach(function (r) { if (offered(r.id)) keep[r.id] = !!state.sources[r.id]; });
     keep[LESS_KEY] = state.lessSevere;
     try { localStorage.setItem(TICKS_KEY, JSON.stringify(keep)); } catch (e) { /* private mode */ }
   }
@@ -1530,7 +1548,7 @@
   }
 
   function whenText(r, info) {
-    if (!state.sourcesReady) return "Checking…";
+    if (!state.sourcesReady || info.pending) return "Checking…";
     if (!info.available) return "Not available yet";
     if (!info.date) return "Update time unknown";
     return (r.group === "hazard" && info.type === "model" ? "Model run " : "Updated ") + shortDate(info.date);
@@ -1566,8 +1584,11 @@
   function rowHtml(r) {
     var info = state.sourceInfo[r.id] || { type: r.type, available: false, date: "" };
     var off = !state.sourcesReady || !info.available;
-    return '<label class="source-row' + (state.sourcesReady && !info.available ? " is-unavailable" : "") + '" data-row="' + r.id + '">' +
-      '<input type="checkbox" data-source="' + r.id + '"' + (off ? " disabled" : "") + (!off && state.sources[r.id] ? " checked" : "") + ">" +
+    // CAP while the alert file loads: the visitor's tick stays, the box is locked until it is in.
+    var held = state.sourcesReady && !!info.pending;
+    return '<label class="source-row' + (state.sourcesReady && !info.available && !held ? " is-unavailable" : "") + '" data-row="' + r.id + '">' +
+      '<input type="checkbox" data-source="' + r.id + '"' + (off ? ' disabled aria-disabled="true"' : "") +
+      ((!off || held) && state.sources[r.id] ? " checked" : "") + ">" +
       '<span><span class="source-name">' + esc(r.name) + "</span>" +
       // EONET has no severity levels, so it is never counted (owner decision): a tag says so.
       '<span class="source-meta">' + typeTag(info.type) +
@@ -1615,16 +1636,21 @@
     SOURCE_ROWS.forEach(function (r) {
       var box = el("sources-groups").querySelector('[data-source="' + r.id + '"]');
       var ok = state.sourcesReady && state.sourceInfo[r.id].available;
-      if (box) box.checked = ok && !!state.sources[r.id];
+      if (box) {
+        box.checked = state.sourcesReady && offered(r.id) && !!state.sources[r.id];
+        box.disabled = !ok;
+        if (ok) box.removeAttribute("aria-disabled"); else box.setAttribute("aria-disabled", "true");
+      }
       if (ok && !state.sources[r.id]) all = false;
     });
     var less = el("sources-groups").querySelector("[data-less-severe]");
     if (less) { less.disabled = !state.sourcesReady; less.checked = state.sourcesReady && state.lessSevere; }
     var hz = 0;
     ["hazard", "people"].forEach(function (g) {
-      // Count against the sources available now, so a first visit reads k of k.
+      // Count against the sources available now (and CAP while it loads), so a first visit
+      // reads k of k and the count does not drop and rise again when the alert file is in.
       var rows = SOURCE_ROWS.filter(function (r) {
-        return r.group === g && state.sourcesReady && state.sourceInfo[r.id].available;
+        return r.group === g && state.sourcesReady && offered(r.id);
       });
       var k = rows.filter(function (r) { return state.sourcesReady && state.sources[r.id]; }).length;
       if (g === "hazard") hz = k;
@@ -1632,7 +1658,7 @@
       if (c) c.textContent = !state.sourcesReady ? "" : rows.length ? k + " of " + rows.length + " ticked" : "None available yet";
     });
     var nHz = SOURCE_ROWS.filter(function (r) {
-      return r.group === "hazard" && state.sourcesReady && state.sourceInfo[r.id].available;
+      return r.group === "hazard" && state.sourcesReady && offered(r.id);
     }).length;
     el("sources-all").disabled = !state.sourcesReady || all;
     el("sources-phone-count").textContent = state.sourcesReady ? hz + "/" + nHz : "–";
@@ -1796,7 +1822,16 @@
     el("countries-line").innerHTML = '<span class="label">Countries: no data</span>';
   }
 
+  // The first number can come before the alert file: say so, rather than let it jump unexplained.
+  function capNote() {
+    var info = state.sourceInfo.cap;
+    if (!info || info.available) return "";
+    if (info.pending) return state.sources.cap ? " · Official alerts still loading…" : "";
+    return state.alertError ? " · Official alerts could not be loaded" : "";
+  }
+
   function renderCards() {
+    syncUrl();
     if (!el("main-card")) return;
     // If the picked group's source is unticked, move to the first group still offered.
     if (state.sourcesReady && !groupAvailable(state.group)) {
@@ -1842,7 +1877,7 @@
     // No people data: nothing was counted, so no "based on" line under it.
     el("main-sub").textContent = noData ? "" : "of " + figureText(c.groupTotal) + " " + noun + " in " +
       plural(c.countriesWithData, "country", "countries") + " with data · " +
-      "based on " + ticked.length + " of " + nHz + " hazard sources";
+      "based on " + ticked.length + " of " + nHz + " hazard sources" + capNote();
     var info = state.sourceInfo[state.group];
     var tried = state.status && state.status.generated;
     el("main-source").innerHTML = "<span>Source: " + esc(GROUP_SOURCE[state.group]) + "</span>" +
@@ -1858,6 +1893,7 @@
       : noData
         ? "<strong>No figures</strong> for " + esc(noun) + srcCount
         : "<strong>" + esc(figureText(c.total)) + "</strong> " + esc(noun) + srcCount;
+    if (capNote()) el("cards-summary-text").insertAdjacentText("beforeend", capNote());
     measureCards();
   }
 
@@ -2165,6 +2201,109 @@
       paint: { "fill-color": token("--color-bg"), "fill-opacity": 1 - num("--map-dim-opacity", 0.3) } });
     map.addLayer({ id: "place-line", type: "line", source: "place-focus", filter: ["==", ["get", "part"], "place"],
       paint: { "line-color": token("--color-text"), "line-width": num("--map-line-place-selected", 3) } });
+    drawPlaceFocus();
+  }
+
+  // Share link (spec "Share button"): the view lives in the URL hash, nothing is stored.
+  // #g=<group>&s=<ticked source ids>&l=<less severe 1|0>&h=<hazard type>&p=<region>&m=<zoom>/<lat>/<lon>
+  var SHARE_TEXT = "Zarzari combines official warnings with automatic and model-based signals. Every item shows its source.";
+
+  function readShare() {
+    var out = {}, hash = (window.location.hash || "").replace(/^#/, "");
+    if (!hash || hash.indexOf("=") < 0) return null;
+    hash.split("&").forEach(function (kv) {
+      var i = kv.indexOf("=");
+      if (i > 0) {
+        try { out[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } catch (e) { /* bad escape: ignored */ }
+      }
+    });
+    if (out.m) {
+      var m = out.m.split("/").map(Number);
+      out.map = m.length === 3 && m.every(isFinite) && Math.abs(m[1]) <= 85 && Math.abs(m[2]) <= 180 ?
+        { zoom: Math.min(14, Math.max(1, m[0])), center: [m[2], m[1]] } : null;
+    }
+    return out;
+  }
+  state.share = readShare();
+
+  function shareHash() {
+    var parts = ["g=" + state.group];
+    if (state.sourcesReady) {
+      parts.push("s=" + SOURCE_ROWS.filter(function (r) {
+        return state.sourceInfo[r.id].available && state.sources[r.id];
+      }).map(function (r) { return r.id; }).join(","));
+      parts.push("l=" + (state.lessSevere ? 1 : 0));
+    }
+    if (state.hazardType) parts.push("h=" + encodeURIComponent(state.hazardType));
+    if (state.place && state.place.view) parts.push("p=" + encodeURIComponent(state.place.place.key));
+    if (map) {
+      var c = map.getCenter();
+      parts.push("m=" + map.getZoom().toFixed(2) + "/" + c.lat.toFixed(4) + "/" + c.lng.toFixed(4));
+    }
+    return parts.join("&");
+  }
+
+  // The address bar follows the view (ticks, group, hazard card, place, map), without reloading.
+  var urlTimer = null;
+  function syncUrl() {
+    if (state.share || !state.sourcesReady || !state.ready || !window.history || !history.replaceState) return;
+    clearTimeout(urlTimer);
+    urlTimer = setTimeout(function () {
+      try { history.replaceState(null, "", "#" + shareHash()); } catch (e) { /* file:// or sandboxed */ }
+    }, 300);
+  }
+
+  function shareUrl() {
+    var loc = window.location;
+    return loc.origin + loc.pathname + loc.search + "#" + shareHash();
+  }
+
+  // Ticks, group and hazard card from a shared link; unknown or unavailable sources are ignored.
+  function applyShareSources() {
+    var sh = state.share;
+    if (!sh) return;
+    if (typeof sh.s === "string") {
+      var want = {};
+      sh.s.split(",").forEach(function (id) { want[id] = true; });
+      SOURCE_ROWS.forEach(function (r) {
+        // Same rule as offered(), inlined so this function stands on its own.
+        var info = state.sourceInfo[r.id];
+        state.sources[r.id] = !!info && (info.available || !!info.pending) && !!want[r.id];
+      });
+    }
+    if (sh.l === "0" || sh.l === "1") state.lessSevere = sh.l === "1";
+  }
+
+  function applyShareView() {
+    var sh = state.share;
+    if (!sh) return;
+    state.share = null;
+    if (sh.g) setGroup(sh.g);
+    if (sh.h && HZ_NAME[sh.h]) setHazardType(sh.h);
+    if (sh.p && state.admin1[sh.p]) openPlaceView(sh.p, false);
+    if (sh.map && map) map.jumpTo(sh.map);
+    syncUrl();
+  }
+
+  function shareView() {
+    var url = shareUrl();
+    var phone = window.matchMedia("(max-width: 767px)").matches;
+    var line = (el("cards-summary-text") && el("cards-summary-text").textContent || "").trim();
+    if (phone && navigator.share) {
+      navigator.share({ title: "Zarzari", text: (line ? line + ". " : "") + SHARE_TEXT, url: url }).catch(function () {});
+      return;
+    }
+    var fallback = function () {
+      el("share-link").value = url;
+      openPanel("share-panel");
+      el("share-link").focus();
+      el("share-link").select();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () {
+        showToast("Link copied. It opens the map as you see it now.", "link");
+      }, fallback);
+    } else fallback();
   }
 
   // Data -----------------------------------------------------------------------
@@ -2226,27 +2365,74 @@
     return out;
   }
 
+  // Starts once, at the very start of load(): the cards need only situation.json, so they
+  // do not wait for the alert file, the areas or the boundaries (first view under 3 s on a phone).
   function loadSources() {
+    if (state.sourcesLoading) return state.sourcesLoading;
     var nul = function () { return null; };
     var p = CFG.data ?
       Promise.resolve([CFG.situation || null].concat(SIGNAL_SOURCES.map(function (id) { return (CFG.signals || {})[id] || null; }))) :
-      Promise.all([getJson("data/situation.json").catch(nul)].concat(SIGNAL_SOURCES.map(function (id) {
+      Promise.all([getJson("data/situation.json", "default").catch(nul)].concat(SIGNAL_SOURCES.map(function (id) {
         return getJson("data/" + rowOf(id).file).catch(nul);
       })));
-    return p.then(function (r) {
+    state.sourcesLoading = p.then(function (r) {
       state.situation = r[0];
       var now = Date.now();
       SIGNAL_SOURCES.forEach(function (id, i) { state.signals[id] = signalsOf(id, r[i + 1], now); });
       state.sourceInfo = sourceInfo(state.situation);
       state.sources = initialTicks();
+      applyShareSources();
       state.sourcesReady = true;
       renderSources();
       drawSources();
       renderCards();
+      if (state.ready) sourcesAfterAlerts();
     }).catch(function (err) {
       console.error("Could not load the figures:", err);
+      // Forget the failed load so "Try again" asks for the figures again.
+      state.sourcesLoading = null;
       cardsError();
+      // A shared link still opens its place and map view without the figures.
+      if (state.ready) applyShareView();
     });
+    return state.sourcesLoading;
+  }
+
+  // Once both the figures and the alert file (with the boundaries) are in: CAP's
+  // availability, the region outlines of the other hazards and a shared view.
+  function sourcesAfterAlerts() {
+    if (!state.ready) return;
+    if (!state.sourcesReady) {
+      // The figures failed before the alerts came in: a shared link still opens its
+      // place and map view (the figures' own parts wait for "Try again").
+      if (!state.sourcesLoading) applyShareView();
+      return;
+    }
+    var capWas = offered("cap");
+    state.sourceInfo = sourceInfo(state.situation);
+    if (!capWas && state.sourceInfo.cap.available) capTick();
+    renderSources();
+    drawSources();
+    renderCards();
+    applyShareView();
+  }
+
+  // CAP's tick once it is offered again: the saved tick (ticked on a first visit) or the shared link's.
+  function capTick() {
+    var less = state.lessSevere;
+    state.sources.cap = initialTicks().cap;
+    state.lessSevere = less;
+    if (state.share && typeof state.share.s === "string") state.sources.cap = state.share.s.split(",").indexOf("cap") >= 0;
+  }
+
+  // The alert file failed or is being tried again: CAP's row and the cards' note follow.
+  function capStateChanged() {
+    if (!state.sourcesReady) return;
+    var capWas = offered("cap");
+    state.sourceInfo = sourceInfo(state.situation);
+    if (!capWas && offered("cap")) capTick();
+    renderSources();
+    renderCards();
   }
 
   // Map layers -------------------------------------------------------------------
@@ -2624,8 +2810,10 @@
   }
 
   // Load ---------------------------------------------------------------------------
-  function getJson(url) {
-    return fetch(url, { cache: "no-cache" }).then(function (r) {
+  // "no-cache" revalidates every file. situation.json uses the "default" mode instead, so
+  // the browser reuses the <link rel="preload"> response and requests the file only once.
+  function getJson(url, cacheMode) {
+    return fetch(url, { cache: cacheMode || "no-cache" }).then(function (r) {
       if (!r.ok) throw new Error(url + ": HTTP " + r.status);
       return r.json();
     });
@@ -2656,6 +2844,8 @@
     setState("loading", "Loading alerts…", "Reading the latest alert file.", null);
     el("s-fresh-text").textContent = "Loading alerts…";
     if (CFG.view === "loading") return;
+    if (state.alertError) { state.alertError = false; capStateChanged(); }
+    loadSources();
     var p = CFG.view === "error" ? Promise.reject(new Error("mock-up error state")) :
       Promise.all([loadData(), loadBoundaries()]).then(function (r) { return r[0]; });
     p.then(function (res) {
@@ -2670,7 +2860,7 @@
       buildFilters();
       updateFigures();
       render();
-      loadSources();
+      sourcesAfterAlerts();
       if (CFG.onReady) CFG.onReady(api);
     }).catch(function (err) {
       console.error("Could not load alerts:", err);
@@ -2681,6 +2871,8 @@
       el("s-fresh-text").textContent = "Not available";
       setState("error", "Alerts could not be loaded",
         "The alert file may be updating. Try again in a minute.", { label: "Try again", run: load });
+      state.alertError = true;
+      capStateChanged();
       // The other sources do not depend on the alert file: the panel still shows them.
       loadSources();
     });
@@ -2691,7 +2883,7 @@
     regionPlace: regionPlace, countryPlace: countryPlace, placesInView: placesInView, hover: hover,
     openPanel: openPanel, closePanel: closePanel, showToast: showToast, setLegend: setLegend,
     setSource: setSource, isTicked: isTicked, tickAll: tickAll, openSources: openSources,
-    counts: cardCounts, setGroup: setGroup, setHazardType: setHazardType, openPlace: openPlaceView,
+    shareUrl: shareUrl, counts: cardCounts, setGroup: setGroup, setHazardType: setHazardType, openPlace: openPlaceView,
     get map() { return map; }
   };
   window.capMap = api; // for tests, mock-ups and debugging only

@@ -15,6 +15,8 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <!-- The cards need only this file: fetch it while the map library downloads. -->
+  <link rel="preload" href="data/situation.json" as="fetch" crossorigin="anonymous">
   <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="style.css">
@@ -29,6 +31,10 @@
       <div class="brand-row">
         <a class="brand" href="./"><img src="assets/brand/capf-logo.svg" alt="Zarzari" width="111" height="28"></a>
         <p class="brand-tag">Warnings and hazard signals · with their sources</p>
+        <button class="btn btn-secondary share-btn" type="button" id="share-btn" aria-label="Share this view">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-share-2"></use></svg>
+          <span class="share-label">Share</span>
+        </button>
       </div>
       <p class="figures" id="summary" aria-live="polite">
         <span class="fig"><strong class="num" id="s-alerts">–</strong> active alerts</span>
@@ -294,6 +300,21 @@
     </div>
     <div class="panel-body" id="detail-body" tabindex="-1"></div>
     <p class="panel-trust">Zarzari combines official warnings with automatic and model-based signals. Every item shows its source. Always check the official source before acting.</p>
+  </aside>
+
+  <aside class="panel panel-right card" id="share-panel" aria-labelledby="share-title" hidden>
+    <span class="grabber" aria-hidden="true"></span>
+    <div class="panel-head">
+      <h2 id="share-title">Copy this link</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close">
+        <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-x"></use></svg>
+      </button>
+    </div>
+    <div class="panel-body" tabindex="-1">
+      <p class="hidden-note">It opens the map as you see it now.</p>
+      <label class="visually-hidden" for="share-link">Link to this view</label>
+      <input class="share-link" id="share-link" type="text" readonly>
+    </div>
   </aside>
 
   <aside class="panel panel-right card" id="soon-panel" aria-labelledby="soon-title" hidden>

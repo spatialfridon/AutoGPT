@@ -1229,6 +1229,8 @@ dialog::backdrop { background: var(--color-overlay); }
 .hazard-item .meta { font-size: var(--text-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .hazard-item a { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch-target); font-size: var(--text-sm); }
 .hidden-note { font-size: var(--text-sm); color: var(--color-text-muted); }
+.brand-row .share-btn { margin-left: auto; min-height: var(--touch-target); padding: 0 var(--space-3); gap: var(--space-1); }
+.share-link { width: 100%; margin-top: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); border: var(--border-width) solid var(--color-border); background: var(--color-surface-2); color: var(--color-text); font: inherit; font-size: var(--text-sm); }
 .hazard-item .link-btn {
   display: inline-flex;
   align-items: center;
