@@ -361,7 +361,7 @@ button:disabled, input:disabled, select:disabled, .is-disabled {
 }
 .panel-right { top: var(--panel-top); right: var(--space-4); width: var(--detail-width); }
 .panel-left { top: var(--filters-panel-top); left: var(--space-4); width: var(--panel-width); max-height: calc(100% - var(--filters-panel-top) - var(--space-6)); }
-[data-panel="filters-panel"] .legend { visibility: hidden; }
+@media (max-width: 767px) { [data-panel="filters-panel"] .legend { visibility: hidden; } }
 /* Desktop: one filter at a time, as a dropdown under its own button. */
 @media (min-width: 768px) {
   .panel-left[data-only] { left: var(--pop-left, var(--space-4)); width: var(--filter-pop-width); }
@@ -1389,6 +1389,13 @@ dialog::backdrop { background: var(--color-overlay); }
 /* Phone: a tighter switch so the brand card stays short (design review, PR 72). */
 @media (max-width: 767px) {
   .mode-switch { margin-top: var(--space-1); }
+}
+/* Desktop and tablet: the top boxes (logo, main number, hazard strip) share one
+   height so their bottoms line up, and the search row with "Get alerts for my city"
+   and "About and sources" sits one gap under that line (owner, 21 Dec 2026). */
+@media (min-width: 768px) {
+  .topbar { align-items: stretch; }
+  .topbar .hazard-strip { align-self: stretch; }
 }
 @media (max-width: 767px) {
   .screen-top { top: var(--space-2); left: var(--space-2); right: var(--space-2); align-items: stretch; }
