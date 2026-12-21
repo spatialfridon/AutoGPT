@@ -1,14 +1,15 @@
 # Zarzari brand: logo usage (one page)
 
-Name: **Zarzari** (renamed from capF on 20 Dec 2026). The wordmark now reads "zarzari" in the same monoline letters, with the dot of the i in the accent colour. The ripple symbol stays until the owner picks a new logo (concepts: `docs/design/brand/zarzari-concepts.html`). File names keep the `capf-` prefix so links do not break. Logo sheet:
+Name: **Zarzari** (renamed from capF on 20 Dec 2026). Logo: the bell, concept A, chosen by the owner on 21 Dec 2026 (concepts: `docs/design/brand/zarzari-concepts.html`). File names keep the `capf-` prefix so links do not break. Logo sheet:
 [brand/logo-sheet.png](brand/logo-sheet.png) (source
 [brand/logo-sheet.html](brand/logo-sheet.html)).
 
 ## The mark
 
-A ring (the world) with an alert spreading out from one point inside it. It
-says "alerts, somewhere in the world" without a map pin, a shield, a siren or a
-cross. Drawn in code as SVG; no AI-generated images.
+A plain outline bell with two short sound arcs: something is ringing somewhere.
+Zari means bell in Georgian. It is a generic notification shape, not a siren,
+shield, map pin or cross, so it does not look like any authority's emblem. Drawn
+in code as SVG; no AI-generated images.
 
 | File | Use |
 |---|---|
@@ -16,14 +17,14 @@ cross. Drawn in code as SVG; no AI-generated images.
 | `site/assets/brand/capf-logo-mono.svg` | One colour (`currentColor`): light backgrounds, print, single-colour use |
 | `site/assets/brand/capf-symbol.svg` | Symbol only, 32 px and larger |
 | `site/assets/brand/capf-symbol-mono.svg` | Symbol only, one colour |
-| `site/assets/brand/capf-symbol-small.svg` | Symbol simplified for 16 to 32 px (one ripple, thicker strokes) |
+| `site/assets/brand/capf-symbol-small.svg` | Symbol simplified for 16 to 32 px (thicker strokes) |
 | `site/favicon.svg` | Browser tab icon (small symbol on a surface-1 rounded square) |
 | `site/assets/brand/social-card.png` | Social preview, 1200 × 630 (source: `brand/social-card.html`) |
 
 ## Colours
 
-- On dark: ring and "cap" in `--color-text` `#e6e9ed`, ripple and "F" in the
-  accent `--color-accent` `#3ccfbf`.
+- On dark: bell and "zarzari" in `--color-text` `#e6e9ed`; the sound arcs, the
+  clapper and the dot of the i in the accent `--color-accent` `#3ccfbf`.
 - One colour: everything in one colour, for example `#0e1116` on white, or
   white on the accent.
 - Never put the colour logo on a light background; use the mono file.
@@ -40,7 +41,7 @@ cross. Drawn in code as SVG; no AI-generated images.
 - Do not use or imitate the red cross, red crescent or red crystal emblems,
   or the logos and colours of IFRC, WMO, the UN or any government agency.
 - Do not add words such as "official", "warning service", "authority" or a
-  government crest next to the logo. capF is not an alerting authority.
+  government crest next to the logo. Zarzari is not an alerting authority.
 - Do not recolour the mark in severity colours (yellow, orange, red, magenta):
   those colours mean danger levels on the map.
 - Do not stretch, rotate, outline, add shadows, glows or gradients.
@@ -48,11 +49,4 @@ cross. Drawn in code as SVG; no AI-generated images.
 
 ## Name
 
-"capF" is provisional. Three alternatives, none checked for trademarks yet:
-
-1. **Alertscope**: says what it is (a wide view across alerts) and does not
-   sound like an authority.
-2. **Warnmap**: plain and memorable; a first-time visitor knows it is a map of
-   warnings.
-3. **CAP Atlas**: keeps the link to the CAP standard for experts, and "atlas"
-   says world map.
+Name: Zarzari, chosen by the owner on 20 Dec 2026 (formerly capF). File names keep the `capf-` prefix.
