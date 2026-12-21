@@ -1360,6 +1360,10 @@ dialog::backdrop { background: var(--color-overlay); }
   body:not(.cards-collapsed) .map-controls,
   body:not(.cards-collapsed) .cards-under { visibility: hidden; }
 }
+/* Phone: a tighter switch so the brand card stays short (design review, PR 72). */
+@media (max-width: 767px) {
+  .mode-switch { margin-top: var(--space-1); }
+}
 @media (max-width: 767px) {
   .screen-top { top: var(--space-2); left: var(--space-2); right: var(--space-2); align-items: stretch; }
   .card-row { flex-direction: column; gap: var(--space-2); }
@@ -1461,7 +1465,7 @@ body[data-mode="hazards"] .source-group[data-group="people"] { display: none; }
 
 /* "Experimental project" label under the map switch (owner request 21 Dec). */
 .experimental-tag {
-  align-self: flex-start;
+  align-self: center;
   margin: 0;
   padding: 0 var(--space-2);
   border: var(--border-width) dashed var(--color-border-strong);
