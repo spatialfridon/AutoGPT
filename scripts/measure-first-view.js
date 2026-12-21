@@ -19,16 +19,28 @@ const SIZES_KB = {
   "alerts.geojson": 2514, "areas.geojson": 2183, "admin1.geojson": 1337, "admin0.geojson": 185,
   "status.json": 14, "gdacs.geojson": 15, "earthquakes.json": 6, "eonet.json": 3, "flood_signals.json": 6
 };
+const PORT = Number(process.env.PORT || 8799);
 const KB_PER_S = 200; // 1.6 Mbit/s
 const RTT_MS = 150;
+
+// Poll until the local server answers (no fixed sleep).
+async function waitForServer() {
+  for (let i = 0; i < 50; i++) {
+    try { const r = await fetch(`http://127.0.0.1:${PORT}/`); if (r.ok) return; } catch (e) { /* not up yet */ }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error(`no server on port ${PORT}`);
+}
+
+const warned = new Set();
 
 async function main() {
   const dir = process.argv[2];
   const runs = Number(process.argv[3] || 3);
   if (!dir) { console.error("usage: measure-first-view.js <built-site-dir> [runs]"); process.exit(2); }
-  const server = spawn("python3", ["-m", "http.server", "8799", "--bind", "127.0.0.1"],
-    { cwd: path.resolve(dir), stdio: "ignore" });
-  await new Promise((r) => setTimeout(r, 800));
+  const server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"],
+    { cwd: path.resolve(dir), stdio: ["ignore", "ignore", "inherit"] });
+  await waitForServer();
   const browser = await chromium.launch();
   const times = [];
   try {
@@ -40,13 +52,17 @@ async function main() {
       await page.route("**/*", async (route) => {
         const url = route.request().url();
         const name = url.split("?")[0].split("/").pop();
-        const local = url.startsWith("http://127.0.0.1:8799/");
+        const local = url.startsWith(`http://127.0.0.1:${PORT}/`);
+        if (local && !(name in SIZES_KB) && /\.(json|geojson|js)$/.test(name) && !warned.has(name)) {
+          warned.add(name);
+          console.warn(`warning: no live size for ${name}, using 2 KB`);
+        }
         const delay = local ? RTT_MS + Math.round(((SIZES_KB[name] || 2) / KB_PER_S) * 1000) : 0;
         if (delay) await new Promise((r) => setTimeout(r, delay));
-        route.continue();
+        await route.continue().catch(() => {});
       });
       const t0 = Date.now();
-      await page.goto("http://127.0.0.1:8799/", { waitUntil: "commit" });
+      await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: "commit" });
       await page.waitForFunction(() => {
         const card = document.getElementById("main-card");
         return card && card.getAttribute("aria-busy") === "false";
