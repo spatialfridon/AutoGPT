@@ -1499,6 +1499,11 @@ dialog::backdrop { background: var(--color-overlay); }
 /* Hazards mode: the cards count everyone; the vulnerable groups and their sources belong to People. */
 body[data-mode="hazards"] .group-switch,
 body[data-mode="hazards"] .source-group[data-group="people"] { display: none; }
+/* PIN mode: the Sources panel lists only the people layers (owner, 21 Dec 2026):
+   no hazard rows, no less-severe tick, no hazard symbol key. */
+body[data-mode="people"] .source-group[data-group="hazard"],
+body[data-mode="people"] .less-severe-row,
+body[data-mode="people"] .type-legend { display: none; }
 
 /* "Experimental project" label under the map switch (owner request 21 Dec). */
 .experimental-tag {
