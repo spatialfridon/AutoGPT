@@ -2233,7 +2233,11 @@
     if (typeof sh.s === "string") {
       var want = {};
       sh.s.split(",").forEach(function (id) { want[id] = true; });
-      SOURCE_ROWS.forEach(function (r) { state.sources[r.id] = offered(r.id) && !!want[r.id]; });
+      SOURCE_ROWS.forEach(function (r) {
+        // Same rule as offered(), inlined so this function stands on its own.
+        var info = state.sourceInfo[r.id];
+        state.sources[r.id] = !!info && (info.available || !!info.pending) && !!want[r.id];
+      });
     }
     if (sh.l === "0" || sh.l === "1") state.lessSevere = sh.l === "1";
   }
@@ -2365,7 +2369,13 @@
   // Once both the figures and the alert file (with the boundaries) are in: CAP's
   // availability, the region outlines of the other hazards and a shared view.
   function sourcesAfterAlerts() {
-    if (!state.sourcesReady || !state.ready) return;
+    if (!state.ready) return;
+    if (!state.sourcesReady) {
+      // The figures failed before the alerts came in: a shared link still opens its
+      // place and map view (the figures' own parts wait for "Try again").
+      if (!state.sourcesLoading) applyShareView();
+      return;
+    }
     var capWas = offered("cap");
     state.sourceInfo = sourceInfo(state.situation);
     if (!capWas && state.sourceInfo.cap.available) capTick();
