@@ -1,0 +1,7 @@
+{"type":"FeatureCollection","title":"EONET Events","features":[
+{"type":"Feature","properties":{"id":"EONET_1","title":"Typhoon Man-yi","link":"https://eonet.gsfc.nasa.gov/api/v3/events/EONET_1","categories":[{"id":"severeStorms","title":"Severe Storms"}],"sources":[{"id":"JTWC","url":"https://jtwc.example/1"}],"date":"2025-12-19T00:00:00Z"},"geometry":{"type":"Point","coordinates":[3.0,3.0]}},
+{"type":"Feature","properties":{"id":"EONET_1","title":"Typhoon Man-yi","link":"https://eonet.gsfc.nasa.gov/api/v3/events/EONET_1","categories":[{"id":"severeStorms"}],"sources":[{"id":"JTWC","url":"https://jtwc.example/1"}],"date":"2025-12-21T00:00:00Z"},"geometry":{"type":"Point","coordinates":[0.5,0.5]}},
+{"type":"Feature","properties":{"id":"EONET_2","title":"Etna Volcano, Italy","link":"https://eonet.gsfc.nasa.gov/api/v3/events/EONET_2","categories":[{"id":"volcanoes"}],"sources":[{"id":"SIVolcano","url":"https://volcano.example/etna"}],"date":"2025-12-20T00:00:00Z"},"geometry":{"type":"Point","coordinates":[5.5,5.5]}},
+{"type":"Feature","properties":{"id":"EONET_3","title":"Tropical Cyclone Sea","link":"https://eonet.gsfc.nasa.gov/api/v3/events/EONET_3","categories":[{"id":"severeStorms"}],"sources":[],"date":"2025-12-21T06:00:00Z"},"geometry":{"type":"Point","coordinates":[50.0,-20.0]}},
+{"type":"Feature","properties":{"id":"EONET_4","title":"Big fire","link":"x","categories":[{"id":"wildfires"}],"sources":[],"date":"2025-12-21T00:00:00Z"},"geometry":{"type":"Point","coordinates":[0.5,0.5]}}
+]}
