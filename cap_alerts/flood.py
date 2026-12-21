@@ -83,7 +83,23 @@ def level(value: float | None, point: dict) -> tuple[str | None, str | None]:
     return None, None
 
 
-def signal(point: dict, daily: dict, data_date: str, pcode_of: dict) -> dict:
+def valid_daily(answer) -> dict | None:
+    """The "daily" block of one answer if it has the expected shape, else None:
+    "time" and "river_discharge" lists of the same length, numbers or null."""
+    daily = answer.get("daily") if isinstance(answer, dict) else None
+    if not isinstance(daily, dict):
+        return None
+    times, values = daily.get("time"), daily.get("river_discharge")
+    if not isinstance(times, list) or not isinstance(values, list):
+        return None
+    if len(times) != len(values):
+        return None
+    if any(v is not None and not isinstance(v, (int, float)) for v in values):
+        return None
+    return daily
+
+
+def signal(point: dict, daily: dict, data_date: str | None, pcode_of: dict) -> dict:
     value, day = peak(daily)
     label, threshold = level(value, point)
     region_id = point.get("region_id")
@@ -126,7 +142,7 @@ def build(out_dir: Path, get, now: datetime, points=None, pcodes=None) -> dict:
         "points_without_thresholds": 0,
         "joined": 0,
         "share_joined": 0.0,
-        "data_date": "",
+        "data_date": None,  # null when the model run date could not be read
         "ok": False,
         "error": None,
     }
@@ -159,10 +175,18 @@ def build(out_dir: Path, get, now: datetime, points=None, pcodes=None) -> dict:
                     f"{type(exc).__name__}: {exc}"
                 )
                 continue
+            malformed = []
             for point, answer in zip(batch, data):
-                daily = answer.get("daily") if isinstance(answer, dict) else None
-                records.append(
-                    signal(point, daily or {}, status["data_date"], pcode_of)
+                daily = valid_daily(answer)
+                if daily is None:
+                    # A malformed answer is an error, not a point without a signal.
+                    malformed.append(point["id"])
+                    continue
+                records.append(signal(point, daily, status["data_date"], pcode_of))
+            if malformed:
+                errors.append(
+                    f"points {start + 1}-{start + len(batch)}: {len(malformed)} "
+                    f"malformed answers ({', '.join(malformed[:5])})"
                 )
     except Exception as exc:  # noqa: BLE001 - a failed source is data, not a crash
         errors.append(f"{type(exc).__name__}: {exc}")
