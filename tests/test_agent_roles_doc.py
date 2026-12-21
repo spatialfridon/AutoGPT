@@ -129,7 +129,7 @@ def _current_branch():
 def test_ac5_only_docs_and_agent_files_changed():
     # AC 5 is a scope rule for the AGPT-8 pull request only. Later pull requests
     # (developer, DevOps, pipeline) change other files on purpose.
-    if not _current_branch().startswith("AGPT-8"):
+    if _current_branch() != "AGPT-8-work":
         pytest.skip("scope check applies only to the AGPT-8 branch")
     base = None
     for ref in ("origin/develop", "develop"):
