@@ -148,13 +148,13 @@ def link_same_events(records: list[dict], gdacs_features: list[dict]) -> int:
 
 
 def _link_gdacs_file(out_dir: Path, records: list[dict]) -> int:
-    """Link to the GDACS records of this build and rewrite gdacs.geojson."""
+    """Link to the GDACS records of this build and rewrite gdacs.geojson.
+
+    An unreadable gdacs.geojson raises, so build() records it in
+    same_event_error instead of hiding it."""
     path = out_dir / "gdacs.geojson"
-    try:
-        doc = json.loads(path.read_text(encoding="utf-8"))
-        features = doc["features"]
-    except (OSError, ValueError, KeyError, TypeError):
-        return 0
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    features = doc["features"]
     pairs = link_same_events(records, features)
     path.write_text(
         json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
