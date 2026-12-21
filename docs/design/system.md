@@ -282,3 +282,14 @@ other `circle-dot`. Share: `share-2`, `link`.
 Plain words. A button says what it does ("Clear filters", "Try again",
 "Show all sources"). Error messages say what happened and what to do, never raw
 error text.
+
+
+## Less severe items (AGPT-97 owner decision)
+
+| Token | Value | Use |
+|---|---|---|
+| `--map-line-muted` | 1 | px line of less severe hazards (shown, not counted) |
+| `--map-symbol-size-muted` | 20 | px symbol of less severe hazards |
+| `--map-muted-opacity` | 0.55 | opacity of less severe hazards |
+
+Icon `volcano` (Lucide, lucide-static 1.94.0) added for the volcano hazard type.

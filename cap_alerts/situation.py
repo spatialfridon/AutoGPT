@@ -56,9 +56,10 @@ HAZARD_SOURCES = (
     {"id": "fires", "name": "Fires", "type": "automatic"},
     {"id": "forecast", "name": "Forecast signals", "type": "model"},
 )
+# Type labels: owner decision of 21 Dec 2026 (docs/design/AGPT-97.md).
 PEOPLE_SOURCES = (
-    {"id": "hapi", "name": "HDX HAPI", "type": "automatic"},
-    {"id": "idmc", "name": "IDMC", "type": "automatic"},
+    {"id": "hapi", "name": "HDX HAPI", "type": "official"},
+    {"id": "idmc", "name": "IDMC", "type": "preliminary"},
 )
 
 GDACS_TYPE = {"FL": "flood", "TC": "storm", "WF": "fire", "EQ": "earthquake"}
