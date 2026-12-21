@@ -1,7 +1,8 @@
 # Zarzari: CAP alert map
 
-Zarzari (formerly capF) is a simple public web map of every official CAP (Common Alerting Protocol) alert
-issued worldwide in the last 24 hours.
+Zarzari (formerly capF) is a simple public web map that combines official warnings
+(CAP, Common Alerting Protocol, alerts issued worldwide in the last 24 hours) with
+automatic and model-based signals. Every item shows its source.
 
 **Map: https://spatialfridon.github.io/AutoGPT/**
 
@@ -10,9 +11,9 @@ official CAP feeds, fetches them, keeps the alerts sent in the last 24 hours
 that have not expired, writes one GeoJSON file and publishes the page with
 GitHub Pages. There is no server, no database and no API key.
 
-> **This map is not an official warning service.** It copies alerts from
-> official feeds and can be late, incomplete or wrong. Always follow your
-> national alerting authority.
+> **Zarzari combines official warnings with automatic and model-based signals.
+> Every item shows its source. Always check the official source before acting.**
+> Zarzari is not an official warning service and can be late, incomplete or wrong.
 
 ## Where the data comes from
 
