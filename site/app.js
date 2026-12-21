@@ -329,6 +329,7 @@
 
   function indexBoundaries(admin1, admin0) {
     state.admin1 = {};
+    state.boxes = null;
     ((admin1 && admin1.features) || []).forEach(function (f) { state.admin1[f.properties.id] = f; });
     state.admin0 = {};
     ((admin0 && admin0.features) || []).forEach(function (f) {
@@ -439,7 +440,7 @@
 
   function regionPlace(rid) {
     var info = state.admin1[rid].properties;
-    var r = state.regionAlerts[rid] || { alerts: {}, how: {} };
+    var r = (state.regionAlerts || {})[rid] || { alerts: {}, how: {} };
     return { kind: "region", key: rid, name: info.name, country: (state.names || {})[info.cc] || info.cc,
       cc: info.cc, alerts: alertsOf(r.alerts), how: r.how.name ? "name" : "code" };
   }
@@ -797,8 +798,8 @@
       map = new maplibregl.Map({
         container: "map",
         style: CFG.style || STYLE_URL,
-        center: WORLD.center,
-        zoom: WORLD.zoom,
+        center: state.share && state.share.map ? state.share.map.center : WORLD.center,
+        zoom: state.share && state.share.map ? state.share.map.zoom : WORLD.zoom,
         minZoom: 1,
         maxZoom: 14,
         dragRotate: false,
@@ -1071,7 +1072,7 @@
   }
 
   // Panels ---------------------------------------------------------------------
-  var PANELS = ["filters-panel", "detail-panel", "soon-panel", "sources-panel", "countries-panel"];
+  var PANELS = ["filters-panel", "detail-panel", "soon-panel", "sources-panel", "countries-panel", "share-panel"];
 
   function isPhone() { return window.matchMedia("(max-width: 767px)").matches; }
 
@@ -1321,6 +1322,7 @@
     initialLegend();
     wireSources();
     wireCards();
+    el("share-btn").addEventListener("click", shareView);
   }
 
   // Sources panel and source layers (docs/design/AGPT-97.md, AGPT-51) ----------------
@@ -2086,6 +2088,94 @@
       paint: { "fill-color": token("--color-bg"), "fill-opacity": 1 - num("--map-dim-opacity", 0.3) } });
     map.addLayer({ id: "place-line", type: "line", source: "place-focus", filter: ["==", ["get", "part"], "place"],
       paint: { "line-color": token("--color-text"), "line-width": num("--map-line-place-selected", 3) } });
+    drawPlaceFocus();
+  }
+
+  // Share link (spec "Share button"): the view lives in the URL hash, nothing is stored.
+  // #g=<group>&s=<ticked source ids>&l=<less severe 1|0>&h=<hazard type>&p=<region>&m=<zoom>/<lat>/<lon>
+  var SHARE_TEXT = "Zarzari combines official warnings with automatic and model-based signals. Every item shows its source.";
+
+  function readShare() {
+    var out = {}, hash = (window.location.hash || "").replace(/^#/, "");
+    if (!hash || hash.indexOf("=") < 0) return null;
+    hash.split("&").forEach(function (kv) {
+      var i = kv.indexOf("=");
+      if (i > 0) {
+        try { out[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } catch (e) { /* bad escape: ignored */ }
+      }
+    });
+    if (out.m) {
+      var m = out.m.split("/").map(Number);
+      out.map = m.length === 3 && m.every(isFinite) && Math.abs(m[1]) <= 85 && Math.abs(m[2]) <= 180 ?
+        { zoom: Math.min(14, Math.max(1, m[0])), center: [m[2], m[1]] } : null;
+    }
+    return out;
+  }
+  state.share = readShare();
+
+  function shareHash() {
+    var parts = ["g=" + state.group];
+    if (state.sourcesReady) {
+      parts.push("s=" + SOURCE_ROWS.filter(function (r) {
+        return state.sourceInfo[r.id].available && state.sources[r.id];
+      }).map(function (r) { return r.id; }).join(","));
+      parts.push("l=" + (state.lessSevere ? 1 : 0));
+    }
+    if (state.hazardType) parts.push("h=" + encodeURIComponent(state.hazardType));
+    if (state.place && state.place.view) parts.push("p=" + encodeURIComponent(state.place.place.key));
+    if (map) {
+      var c = map.getCenter();
+      parts.push("m=" + map.getZoom().toFixed(2) + "/" + c.lat.toFixed(4) + "/" + c.lng.toFixed(4));
+    }
+    return parts.join("&");
+  }
+
+  function shareUrl() {
+    var loc = window.location;
+    return loc.origin + loc.pathname + loc.search + "#" + shareHash();
+  }
+
+  // Ticks, group and hazard card from a shared link; unknown or unavailable sources are ignored.
+  function applyShareSources() {
+    var sh = state.share;
+    if (!sh) return;
+    if (typeof sh.s === "string") {
+      var want = {};
+      sh.s.split(",").forEach(function (id) { want[id] = true; });
+      SOURCE_ROWS.forEach(function (r) { state.sources[r.id] = state.sourceInfo[r.id].available && !!want[r.id]; });
+    }
+    if (sh.l === "0" || sh.l === "1") state.lessSevere = sh.l === "1";
+  }
+
+  function applyShareView() {
+    var sh = state.share;
+    if (!sh) return;
+    state.share = null;
+    if (sh.g) setGroup(sh.g);
+    if (sh.h && HZ_NAME[sh.h]) setHazardType(sh.h);
+    if (sh.p && state.admin1[sh.p]) openPlaceView(sh.p, false);
+    if (sh.map && map) map.jumpTo(sh.map);
+  }
+
+  function shareView() {
+    var url = shareUrl();
+    var phone = window.matchMedia("(max-width: 767px)").matches;
+    var line = (el("cards-summary-text") && el("cards-summary-text").textContent || "").trim();
+    if (phone && navigator.share) {
+      navigator.share({ title: "Zarzari", text: (line ? line + ". " : "") + SHARE_TEXT, url: url }).catch(function () {});
+      return;
+    }
+    var fallback = function () {
+      el("share-link").value = url;
+      openPanel("share-panel");
+      el("share-link").focus();
+      el("share-link").select();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () {
+        showToast("Link copied. It opens the map as you see it now.", "link");
+      }, fallback);
+    } else fallback();
   }
 
   // Data -----------------------------------------------------------------------
@@ -2160,10 +2250,12 @@
       SIGNAL_SOURCES.forEach(function (id, i) { state.signals[id] = signalsOf(id, r[i + 1], now); });
       state.sourceInfo = sourceInfo(state.situation);
       state.sources = initialTicks();
+      applyShareSources();
       state.sourcesReady = true;
       renderSources();
       drawSources();
       renderCards();
+      applyShareView();
     }).catch(function (err) {
       console.error("Could not load the figures:", err);
       cardsError();
@@ -2592,7 +2684,7 @@
     regionPlace: regionPlace, countryPlace: countryPlace, placesInView: placesInView, hover: hover,
     openPanel: openPanel, closePanel: closePanel, showToast: showToast, setLegend: setLegend,
     setSource: setSource, isTicked: isTicked, tickAll: tickAll, openSources: openSources,
-    counts: cardCounts, setGroup: setGroup, setHazardType: setHazardType, openPlace: openPlaceView,
+    shareUrl: shareUrl, counts: cardCounts, setGroup: setGroup, setHazardType: setHazardType, openPlace: openPlaceView,
     get map() { return map; }
   };
   window.capMap = api; // for tests, mock-ups and debugging only
