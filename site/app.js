@@ -1418,17 +1418,16 @@
     return (r.group === "hazard" && info.type === "model" ? "Model run " : "Updated ") + shortDate(info.date);
   }
 
+  // The sample beside each row is drawn from the same tokens and shapes as the map.
   function sampleHtml(r, type) {
-    var o = '<svg class="style-sample" viewBox="0 0 32 32" aria-hidden="true">';
-    if (r.group === "people") return o + '<rect x="6" y="6" width="20" height="20" rx="3" class="people-sample"/></svg>';
-    if (r.id === "cap") return o + '<rect x="5" y="5" width="22" height="22" rx="3" class="area-sample-shade"/></svg>';
-    if (type === "automatic") {
-      return o + '<rect x="9" y="9" width="14" height="14" transform="rotate(45 16 16)" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></svg>';
+    var s = num("--map-symbol-size", 28), w = num("--map-symbol-stroke", 2);
+    var o = '<svg class="style-sample" viewBox="0 0 ' + s + " " + s + '" aria-hidden="true">';
+    if (r.group === "people" || r.id === "cap") {
+      var cls = r.group === "people" ? "people-sample" : "area-sample-shade";
+      return o + '<rect x="' + w + '" y="' + w + '" width="' + (s - 2 * w) + '" height="' + (s - 2 * w) +
+        '" rx="' + w + '" class="' + cls + '"/></svg>';
     }
-    if (type === "model") {
-      return o + '<rect x="7" y="7" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="0.1 4.5"/></svg>';
-    }
-    return o + '<circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+    return o + shapeSvg(type, s, w, "none", "currentColor") + "</svg>";
   }
 
   function rowHtml(r) {
@@ -1654,27 +1653,44 @@
 
   function imageName(type, sev, htype) { return "hz-" + SHAPE[type] + "-" + sev + "-" + htype; }
 
-  function symbolSvg(type, sev, htype, doc) {
-    var s = num("--map-symbol-size", 28), w = num("--map-symbol-stroke", 2), c = s / 2, r = c - w;
+  var ICON_BOX = 24;        // viewBox of every icon in the sprite
+  var ICON_SHARE = 0.5;     // part of the symbol the hazard icon fills
+  var RASTER_SCALE = 2;     // symbol images are drawn at 2x (pixelRatio 2)
+  var MODEL_INSET = 1;      // extra gap so the model square's corners stay inside the box
+
+  // One shape per source type, from the tokens: circle official, diamond automatic,
+  // rounded square model; solid, dashed or dotted line as --map-dash-<type> says.
+  // Used by the map symbols and by the samples in the sources panel, so both match.
+  function shapeSvg(type, s, w, fill, stroke) {
+    var c = s / 2, r = c - w;
     var dash = type === "official" ? "" : dashOf(type).map(function (d) { return d * w; }).join(" ");
-    var paint = ' fill="' + token("--color-surface-1") + '" stroke="' + token("--sev-" + sev.toLowerCase()) +
-      '" stroke-width="' + w + '" stroke-linecap="round"' + (dash ? ' stroke-dasharray="' + dash + '"' : "");
-    var h = r * Math.SQRT1_2;
-    var shape = type === "automatic" ?
-      '<rect x="' + (c - h) + '" y="' + (c - h) + '" width="' + 2 * h + '" height="' + 2 * h + '" transform="rotate(45 ' + c + " " + c + ')"' + paint + "/>" :
-      type === "model" ?
-      '<rect x="' + (w + 1) + '" y="' + (w + 1) + '" width="' + (s - 2 * w - 2) + '" height="' + (s - 2 * w - 2) + '" rx="' + 2 * w + '"' + paint + "/>" :
-      '<circle cx="' + c + '" cy="' + c + '" r="' + r + '"' + paint + "/>";
+    var paint = ' fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + w + '" stroke-linecap="round"' +
+      (dash ? ' stroke-dasharray="' + dash + '"' : "");
+    if (type === "automatic") {
+      var h = r * Math.SQRT1_2;
+      return '<rect x="' + (c - h) + '" y="' + (c - h) + '" width="' + 2 * h + '" height="' + 2 * h +
+        '" transform="rotate(45 ' + c + " " + c + ')"' + paint + "/>";
+    }
+    if (type === "model") {
+      var o = w + MODEL_INSET;
+      return '<rect x="' + o + '" y="' + o + '" width="' + (s - 2 * o) + '" height="' + (s - 2 * o) + '" rx="' + 2 * w + '"' + paint + "/>";
+    }
+    return '<circle cx="' + c + '" cy="' + c + '" r="' + r + '"' + paint + "/>";
+  }
+
+  function symbolSvg(type, sev, htype, doc) {
+    var s = num("--map-symbol-size", 28), w = num("--map-symbol-stroke", 2), c = s / 2;
+    var shape = shapeSvg(type, s, w, token("--color-surface-1"), token("--sev-" + sev.toLowerCase()));
     var inner = "";
     var sym = doc && doc.querySelector('[id="i-' + HZ_ICON[htype] + '"]');
     if (sym) {
       var ser = new XMLSerializer();
       Array.prototype.forEach.call(sym.childNodes, function (n) { if (n.nodeType === 1) inner += ser.serializeToString(n); });
     }
-    var box = s * 0.5;
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + 2 * s + '" height="' + 2 * s + '" viewBox="0 0 ' + s + " " + s + '">' +
-      shape + '<g transform="translate(' + (c - box / 2) + " " + (c - box / 2) + ") scale(" + box / 24 + ')" fill="none" stroke="' +
-      token("--color-text") + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + inner + "</g></svg>";
+    var box = s * ICON_SHARE;
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + RASTER_SCALE * s + '" height="' + RASTER_SCALE * s + '" viewBox="0 0 ' + s + " " + s + '">' +
+      shape + '<g transform="translate(' + (c - box / 2) + " " + (c - box / 2) + ") scale(" + box / ICON_BOX + ')" fill="none" stroke="' +
+      token("--color-text") + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round">' + inner + "</g></svg>";
   }
 
   function svgImage(svg) {

@@ -1151,7 +1151,7 @@ dialog::backdrop { background: var(--color-overlay); }
 }
 .sources-open-btn { position: absolute; top: var(--sources-top); left: var(--space-4); z-index: var(--z-map-ui); }
 .sources-about { display: none; }
-.style-sample .area-sample-shade { fill: currentColor; fill-opacity: var(--map-region-fill-opacity); stroke: currentColor; stroke-width: 2; }
+.style-sample .area-sample-shade { fill: currentColor; fill-opacity: var(--map-region-fill-opacity); stroke: currentColor; stroke-width: var(--map-symbol-stroke); }
 .type-legend {
   display: grid;
   grid-template-columns: auto 1fr;
