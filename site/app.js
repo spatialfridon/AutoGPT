@@ -25,7 +25,7 @@
   var state = {
     features: [], status: null, byId: {}, sev: {}, event: "", country: "",
     areas: [], admin1: {}, admin0: {}, regionAlerts: {}, countryAlerts: {}, place: null, inView: null,
-    lastCountry: "", opener: null, ready: false,
+    lastCountry: "", opener: null, ready: false, alertError: false,
     // Sources panel (AGPT-51). sources: the one tick state every part reads
     // ({source id: true/false}); sourceInfo: type, availability and date per source;
     // group: the people group the map fills (the main card will set it).
@@ -1403,6 +1403,15 @@
   // Before situation.json has loaded every layer counts as ticked, so CAP shows as today.
   function isTicked(id) { return !state.sourcesReady || !!state.sources[id]; }
 
+  // CAP while the alert file is still loading: not counted yet, but not "not available" either.
+  function capPending() { return !state.ready && !state.alertError; }
+
+  // Sources the visitor can tick now or once the alert file is in (CAP while it loads).
+  function offered(id) {
+    var info = state.sourceInfo[id];
+    return !!info && (info.available || !!info.pending);
+  }
+
   function sourceInfo(situation) {
     var byId = {};
     ((situation && situation.sources) || []).forEach(function (s) { if (s && s.id) byId[s.id] = s; });
@@ -1412,7 +1421,10 @@
       // CAP is drawn from alerts.geojson, which this page has read once state.ready is set.
       var available = s.available === true || (r.id === "cap" && state.ready);
       var date = s.data_date || (r.id === "cap" && state.status && state.status.generated) || "";
-      out[r.id] = { type: TYPE_LABEL[s.type] ? s.type : r.type, available: available, date: date };
+      out[r.id] = {
+        type: TYPE_LABEL[s.type] ? s.type : r.type, available: available, date: date,
+        pending: r.id === "cap" && !available && capPending()
+      };
     });
     return out;
   }
@@ -1425,7 +1437,9 @@
     var out = {};
     SOURCE_ROWS.forEach(function (r) {
       var on = saved && typeof saved[r.id] === "boolean" ? saved[r.id] : true;
-      out[r.id] = state.sourceInfo[r.id].available && on;
+      // CAP counts as available here while the alert file loads, so its tick is held.
+      var available = offered(r.id);
+      out[r.id] = available && on;
     });
     state.lessSevere = saved && typeof saved[LESS_KEY] === "boolean" ? saved[LESS_KEY] : true;
     return out;
@@ -1433,7 +1447,7 @@
 
   function saveTicks() {
     var keep = {};
-    SOURCE_ROWS.forEach(function (r) { if (state.sourceInfo[r.id].available) keep[r.id] = !!state.sources[r.id]; });
+    SOURCE_ROWS.forEach(function (r) { if (offered(r.id)) keep[r.id] = !!state.sources[r.id]; });
     keep[LESS_KEY] = state.lessSevere;
     try { localStorage.setItem(TICKS_KEY, JSON.stringify(keep)); } catch (e) { /* private mode */ }
   }
@@ -1485,7 +1499,7 @@
   }
 
   function whenText(r, info) {
-    if (!state.sourcesReady) return "Checking…";
+    if (!state.sourcesReady || info.pending) return "Checking…";
     if (!info.available) return "Not available yet";
     if (!info.date) return "Update time unknown";
     return (r.group === "hazard" && info.type === "model" ? "Model run " : "Updated ") + shortDate(info.date);
@@ -1521,8 +1535,11 @@
   function rowHtml(r) {
     var info = state.sourceInfo[r.id] || { type: r.type, available: false, date: "" };
     var off = !state.sourcesReady || !info.available;
-    return '<label class="source-row' + (state.sourcesReady && !info.available ? " is-unavailable" : "") + '" data-row="' + r.id + '">' +
-      '<input type="checkbox" data-source="' + r.id + '"' + (off ? " disabled" : "") + (!off && state.sources[r.id] ? " checked" : "") + ">" +
+    // CAP while the alert file loads: the visitor's tick stays, the box is locked until it is in.
+    var held = state.sourcesReady && !!info.pending;
+    return '<label class="source-row' + (state.sourcesReady && !info.available && !held ? " is-unavailable" : "") + '" data-row="' + r.id + '">' +
+      '<input type="checkbox" data-source="' + r.id + '"' + (off ? ' disabled aria-disabled="true"' : "") +
+      ((!off || held) && state.sources[r.id] ? " checked" : "") + ">" +
       '<span><span class="source-name">' + esc(r.name) + "</span>" +
       // EONET has no severity levels, so it is never counted (owner decision): a tag says so.
       '<span class="source-meta">' + typeTag(info.type) +
@@ -1570,16 +1587,21 @@
     SOURCE_ROWS.forEach(function (r) {
       var box = el("sources-groups").querySelector('[data-source="' + r.id + '"]');
       var ok = state.sourcesReady && state.sourceInfo[r.id].available;
-      if (box) box.checked = ok && !!state.sources[r.id];
+      if (box) {
+        box.checked = state.sourcesReady && offered(r.id) && !!state.sources[r.id];
+        box.disabled = !ok;
+        if (ok) box.removeAttribute("aria-disabled"); else box.setAttribute("aria-disabled", "true");
+      }
       if (ok && !state.sources[r.id]) all = false;
     });
     var less = el("sources-groups").querySelector("[data-less-severe]");
     if (less) { less.disabled = !state.sourcesReady; less.checked = state.sourcesReady && state.lessSevere; }
     var hz = 0;
     ["hazard", "people"].forEach(function (g) {
-      // Count against the sources available now, so a first visit reads k of k.
+      // Count against the sources available now (and CAP while it loads), so a first visit
+      // reads k of k and the count does not drop and rise again when the alert file is in.
       var rows = SOURCE_ROWS.filter(function (r) {
-        return r.group === g && state.sourcesReady && state.sourceInfo[r.id].available;
+        return r.group === g && state.sourcesReady && offered(r.id);
       });
       var k = rows.filter(function (r) { return state.sourcesReady && state.sources[r.id]; }).length;
       if (g === "hazard") hz = k;
@@ -1587,7 +1609,7 @@
       if (c) c.textContent = state.sourcesReady ? k + " of " + rows.length + " ticked" : "";
     });
     var nHz = SOURCE_ROWS.filter(function (r) {
-      return r.group === "hazard" && state.sourcesReady && state.sourceInfo[r.id].available;
+      return r.group === "hazard" && state.sourcesReady && offered(r.id);
     }).length;
     el("sources-all").disabled = !state.sourcesReady || all;
     el("sources-phone-count").textContent = state.sourcesReady ? hz + "/" + nHz : "–";
@@ -1751,6 +1773,14 @@
     el("countries-line").innerHTML = '<span class="label">Countries: no data</span>';
   }
 
+  // The first number can come before the alert file: say so, rather than let it jump unexplained.
+  function capNote() {
+    var info = state.sourceInfo.cap;
+    if (!info || info.available) return "";
+    if (info.pending) return state.sources.cap ? " · Official alerts still loading…" : "";
+    return state.alertError ? " · Official alerts could not be loaded" : "";
+  }
+
   function renderCards() {
     syncUrl();
     if (!el("main-card")) return;
@@ -1798,7 +1828,7 @@
     // No people data: nothing was counted, so no "based on" line under it.
     el("main-sub").textContent = noData ? "" : "of " + figureText(c.groupTotal) + " " + noun + " in " +
       plural(c.countriesWithData, "country", "countries") + " with data · " +
-      "based on " + ticked.length + " of " + nHz + " hazard sources";
+      "based on " + ticked.length + " of " + nHz + " hazard sources" + capNote();
     var info = state.sourceInfo[state.group];
     var tried = state.status && state.status.generated;
     el("main-source").innerHTML = "<span>Source: " + esc(GROUP_SOURCE[state.group]) + "</span>" +
@@ -1814,6 +1844,7 @@
       : noData
         ? "<strong>No figures</strong> for " + esc(noun) + srcCount
         : "<strong>" + esc(figureText(c.total)) + "</strong> " + esc(noun) + srcCount;
+    if (capNote()) el("cards-summary-text").insertAdjacentText("beforeend", capNote());
     measureCards();
   }
 
@@ -2183,7 +2214,7 @@
     if (typeof sh.s === "string") {
       var want = {};
       sh.s.split(",").forEach(function (id) { want[id] = true; });
-      SOURCE_ROWS.forEach(function (r) { state.sources[r.id] = state.sourceInfo[r.id].available && !!want[r.id]; });
+      SOURCE_ROWS.forEach(function (r) { state.sources[r.id] = offered(r.id) && !!want[r.id]; });
     }
     if (sh.l === "0" || sh.l === "1") state.lessSevere = sh.l === "1";
   }
@@ -2316,18 +2347,31 @@
   // availability, the region outlines of the other hazards and a shared view.
   function sourcesAfterAlerts() {
     if (!state.sourcesReady || !state.ready) return;
-    var capWas = !!(state.sourceInfo.cap && state.sourceInfo.cap.available);
+    var capWas = offered("cap");
     state.sourceInfo = sourceInfo(state.situation);
-    if (!capWas && state.sourceInfo.cap.available) {
-      var less = state.lessSevere;
-      state.sources.cap = initialTicks().cap;
-      state.lessSevere = less;
-      if (state.share && typeof state.share.s === "string") state.sources.cap = state.share.s.split(",").indexOf("cap") >= 0;
-    }
+    if (!capWas && state.sourceInfo.cap.available) capTick();
     renderSources();
     drawSources();
     renderCards();
     applyShareView();
+  }
+
+  // CAP's tick once it is offered again: the saved tick (ticked on a first visit) or the shared link's.
+  function capTick() {
+    var less = state.lessSevere;
+    state.sources.cap = initialTicks().cap;
+    state.lessSevere = less;
+    if (state.share && typeof state.share.s === "string") state.sources.cap = state.share.s.split(",").indexOf("cap") >= 0;
+  }
+
+  // The alert file failed or is being tried again: CAP's row and the cards' note follow.
+  function capStateChanged() {
+    if (!state.sourcesReady) return;
+    var capWas = offered("cap");
+    state.sourceInfo = sourceInfo(state.situation);
+    if (!capWas && offered("cap")) capTick();
+    renderSources();
+    renderCards();
   }
 
   // Map layers -------------------------------------------------------------------
@@ -2732,6 +2776,7 @@
     setState("loading", "Loading alerts…", "Reading the latest alert file.", null);
     el("s-fresh-text").textContent = "Loading alerts…";
     if (CFG.view === "loading") return;
+    if (state.alertError) { state.alertError = false; capStateChanged(); }
     loadSources();
     var p = CFG.view === "error" ? Promise.reject(new Error("mock-up error state")) :
       Promise.all([loadData(), loadBoundaries()]).then(function (r) { return r[0]; });
@@ -2758,6 +2803,8 @@
       el("s-fresh-text").textContent = "Not available";
       setState("error", "Alerts could not be loaded",
         "The alert file may be updating. Try again in a minute.", { label: "Try again", run: load });
+      state.alertError = true;
+      capStateChanged();
       // The other sources do not depend on the alert file: the panel still shows them.
       loadSources();
     });
