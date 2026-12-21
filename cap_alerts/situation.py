@@ -35,7 +35,7 @@ FLOOD_HOURS = 72
 DISPLACED_DAYS = 180
 MAGNITUDE_SEVERE = 6.0
 HAZARD_TYPES = ("flood", "storm", "fire", "earthquake", "heat", "cold", "other")
-PEOPLE_GROUPS = ("in_need", "ipc3", "displaced")
+PEOPLE_GROUPS = ("in_need", "ipc3", "displaced", "population")
 IPC3_PHASES = ("3", "4", "5")
 PACKAGE = Path(__file__).parent
 INDEX = PACKAGE / "admin1_index.json"
@@ -251,7 +251,9 @@ def _figure(value, period, source, data_date="") -> dict:
 
 
 def hapi_people(people_dir: Path) -> tuple[dict, str]:
-    """{region id: {in_need, ipc3}} from people/<ISO3>.json. Raises if none."""
+    """{region id: {in_need, ipc3, population}} from people/<ISO3>.json.
+
+    Raises if there are none."""
     files = sorted(
         p for p in people_dir.glob("*.json") if re.fullmatch(r"[A-Z]{3}", p.stem)
     )
@@ -277,6 +279,9 @@ def hapi_people(people_dir: Path) -> tuple[dict, str]:
             ]
             if values:
                 figs["ipc3"] = (sum(values), ipc)
+            pop = region.get("population") or {}
+            if isinstance(pop.get("value"), (int, float)):
+                figs["population"] = (pop["value"], pop)
             for group, (value, fig) in figs.items():
                 dates.append(fig.get("data_date") or "")
                 for rid in region.get("region_ids") or []:
@@ -390,8 +395,8 @@ def count(
     """People of one group in regions with an active severe hazard.
 
     hazard_sources: source ids to look at, for example ["cap"] or ["gdacs"].
-    group: "in_need", "ipc3" or "displaced". hazard_type: one of HAZARD_TYPES
-    or None for all.
+    group: "in_need", "ipc3", "displaced" or "population".
+    hazard_type: one of HAZARD_TYPES or None for all.
 
     Returns total (each region once), by_type (a region counts once in each of
     its types), by_country, group_total (the group's figure over every region

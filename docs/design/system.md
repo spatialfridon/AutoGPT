@@ -213,7 +213,7 @@ colour or the accent, and stays ordered with colour blindness. Drawn at
 
 | Token | Value | Step |
 |---|---|---|
-| `--people-fill-1` | `#2a3550` | under 10,000 |
+| `--people-fill-1` | `#33416a` | under 10,000 |
 | `--people-fill-2` | `#34497a` | 10,000 to 100,000 |
 | `--people-fill-3` | `#4762a8` | 100,000 to 1 million |
 | `--people-fill-4` | `#6a86d4` | over 1 million |

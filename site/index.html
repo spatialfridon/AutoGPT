@@ -21,10 +21,8 @@
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-mode="hazards">
   <a class="skip-link" href="#search-input">Skip to place search</a>
-
-  <div id="map" class="map" role="region" aria-label="Map of active alerts"></div>
 
   <header class="topbar">
     <div class="brand-card card">
@@ -36,6 +34,12 @@
           <span class="share-label">Share this view</span>
         </button>
       </div>
+      <div class="mode-switch" id="mode-switch" role="radiogroup" aria-label="What the map shows: hazards or people in need (PIN)">
+        <button class="mode-opt" type="button" role="radio" data-mode="hazards" aria-checked="true">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-triangle-alert"></use></svg>Hazard</button>
+        <button class="mode-opt" type="button" role="radio" data-mode="people" aria-checked="false" tabindex="-1">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-users"></use></svg>PIN</button>
+      </div>
       <p class="figures" id="summary" aria-live="polite">
         <span class="fig"><strong class="num" id="s-alerts">–</strong> active alerts</span>
         <span class="fig"><strong class="num" id="s-countries">–</strong> countries</span>
@@ -43,6 +47,7 @@
           <svg class="icon icon-sm" aria-hidden="true"><use id="s-fresh-icon" href="assets/icons/sprite.svg#i-clock"></use></svg>
           <span id="s-fresh-text">Loading alerts…</span>
         </span>
+        <span class="experimental-tag" id="experimental-tag">Experimental project</span>
       </p>
       <p class="trust-phone">Zarzari combines official warnings with automatic and model-based signals. Every item shows its source. Always check the official source before acting. <a href="about.html">About</a></p>
     </div>
@@ -60,7 +65,7 @@
           <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-chevron-up"></use></svg>
         </button>
       </div>
-      <p class="main-kicker" id="main-kicker">People in need</p>
+      <p class="main-kicker" id="main-kicker">All people</p>
       <p class="main-num" id="main-num"><span class="skeleton is-num"></span></p>
       <p class="main-line" id="main-line">Loading figures…</p>
       <p class="main-sub" id="main-sub"></p>
@@ -86,9 +91,11 @@
   </header>
 
 
-  <!-- Under the cards: countries line, then search and the actions above the filter bar. -->
+
+  <!-- Under the cards: search and the actions above the filter bar. The countries line
+       is hidden: general statistics are gone (owner, 21 Dec 2026). -->
   <div class="cards-under" id="cards">
-    <nav class="countries-line card" id="countries-line" aria-label="Countries"><span class="label">Loading countries…</span></nav>
+    <nav class="countries-line card" id="countries-line" aria-label="Countries" hidden><span class="label">Loading countries…</span></nav>
     <div class="search-row">
       <form class="search card" id="search" role="search">
         <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-search"></use></svg>
@@ -131,6 +138,35 @@
     </button>
   </div>
 
+  <aside class="panel card sources-panel" id="sources-panel" aria-labelledby="sources-title" hidden>
+    <span class="grabber" aria-hidden="true"></span>
+    <div class="panel-head">
+      <h2 id="sources-title">Sources</h2>
+      <button class="icon-btn" type="button" id="sources-close" aria-label="Close sources">
+        <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-x"></use></svg>
+      </button>
+    </div>
+    <form class="panel-body" id="sources-body" tabindex="-1">
+      <p class="hidden-note sources-lead">Zarzari combines official warnings with automatic and model-based signals. Every item shows its source.</p>
+      <div id="sources-groups"></div>
+      <dl class="type-legend" aria-label="Type labels">
+        <dt><span class="type-tag type-official">Official</span></dt>
+        <dd>Issued by an alerting authority. Drawn as a circle with a solid line.</dd>
+        <dt><span class="type-tag type-automatic">Automatic</span></dt>
+        <dd>Detected by a system, not reviewed by experts. Drawn as a diamond with a dashed line.</dd>
+        <dt><span class="type-tag type-model">Model</span></dt>
+        <dd>Computed from a forecast model. Drawn as a square with a dotted line.</dd>
+        <dt><span class="type-tag type-preliminary">Preliminary estimate</span></dt>
+        <dd>An early figure that may still change.</dd>
+      </dl>
+      <p class="hidden-note" id="sources-note"></p>
+    </form>
+    <div class="panel-foot">
+      <button class="btn btn-secondary" type="button" id="sources-all" disabled>Tick all sources</button>
+      <a class="btn btn-text sources-about" href="about.html">About and sources</a>
+    </div>
+  </aside>
+
   <div class="phone-bar">
     <button class="btn btn-secondary" type="button" data-filter="all" aria-controls="filters-panel" aria-expanded="false">
       <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-sliders-horizontal"></use></svg>
@@ -151,6 +187,9 @@
     <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-layers"></use></svg>
     Sources
   </button>
+
+  <!-- The map comes after the cards, search and filters, so keyboard users reach those first. -->
+  <div id="map" class="map" role="region" aria-label="Map of active alerts"></div>
 
   <div class="map-controls">
     <div class="control-group card zoom-group">
@@ -214,34 +253,6 @@
 
   <!-- Sources panel (docs/design/AGPT-97.md): one tick box per source, two groups.
        It is also the legend. app.js fills the groups from data/situation.json. -->
-  <aside class="panel card sources-panel" id="sources-panel" aria-labelledby="sources-title" hidden>
-    <span class="grabber" aria-hidden="true"></span>
-    <div class="panel-head">
-      <h2 id="sources-title">Sources</h2>
-      <button class="icon-btn" type="button" id="sources-close" aria-label="Close sources">
-        <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-x"></use></svg>
-      </button>
-    </div>
-    <form class="panel-body" id="sources-body" tabindex="-1">
-      <p class="hidden-note sources-lead">Zarzari combines official warnings with automatic and model-based signals. Every item shows its source.</p>
-      <div id="sources-groups"></div>
-      <dl class="type-legend" aria-label="Type labels">
-        <dt><span class="type-tag type-official">Official</span></dt>
-        <dd>Issued by an alerting authority. Drawn as a circle with a solid line.</dd>
-        <dt><span class="type-tag type-automatic">Automatic</span></dt>
-        <dd>Detected by a system, not reviewed by experts. Drawn as a diamond with a dashed line.</dd>
-        <dt><span class="type-tag type-model">Model</span></dt>
-        <dd>Computed from a forecast model. Drawn as a square with a dotted line.</dd>
-        <dt><span class="type-tag type-preliminary">Preliminary estimate</span></dt>
-        <dd>An early figure that may still change.</dd>
-      </dl>
-      <p class="hidden-note" id="sources-note"></p>
-    </form>
-    <div class="panel-foot">
-      <button class="btn btn-secondary" type="button" id="sources-all" disabled>Tick all sources</button>
-      <a class="btn btn-text sources-about" href="about.html">About and sources</a>
-    </div>
-  </aside>
 
   <aside class="panel panel-left card" id="filters-panel" aria-labelledby="filters-title" hidden>
     <span class="grabber" aria-hidden="true"></span>
