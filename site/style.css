@@ -1327,7 +1327,7 @@ dialog::backdrop { background: var(--color-overlay); }
   .hazard-cards { display: grid; grid-template-columns: 1fr 1fr; }
   .hazard-card { width: auto; flex-direction: row; align-items: center; justify-content: space-between; }
   .hazard-card[aria-pressed="true"] .check { position: static; }
-  .hz-line { display: none; }
+  .hz-line, .hz-from { display: none; }
   .hz-num { font-size: var(--text-md); }
   .countries-line { border-radius: var(--radius-md); padding-left: var(--space-3); }
   .screen-top.is-collapsed .card-row > :not(.brand-col),
@@ -1361,6 +1361,8 @@ dialog::backdrop { background: var(--color-overlay); }
   .countries-pop { width: 100%; }
 }
 
+.hazard-card .hz-from { font-size: var(--text-xs); color: var(--color-text-muted); }
+
 /* Left column on desktop (owner, 21 Dec 2026): the countries line, search, filter bar
    and the panels under them share one width, one left edge and one gap. */
 @media (min-width: 768px) {
@@ -1371,3 +1373,37 @@ dialog::backdrop { background: var(--color-overlay); }
   .filterbar .filter-btn { flex: 1 1 0; justify-content: center; min-width: 0; }
   .panel-left, .sources-panel { width: var(--left-col-width); }
 }
+
+/* Map switch under the logo (owner, 21 Dec 2026): Hazards (default) or People. */
+.mode-switch {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+}
+.mode-opt {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--touch-target);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.mode-opt:hover { color: var(--color-text); }
+.mode-opt:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.mode-opt[aria-checked="true"] { color: var(--color-text); background: var(--color-surface-1); border-color: var(--color-accent); }
+/* Hazards mode: the cards count everyone; the vulnerable groups and their sources belong to People. */
+body[data-mode="hazards"] .group-switch,
+body[data-mode="hazards"] .source-group[data-group="people"] { display: none; }
+/* General statistics are gone (owner): no "Mostly in" line. */
+.countries-line { display: none !important; }

@@ -29,7 +29,7 @@
     // Sources panel (AGPT-51). sources: the one tick state every part reads
     // ({source id: true/false}); sourceInfo: type, availability and date per source;
     // group: the people group the map fills (the main card will set it).
-    sources: {}, sourceInfo: {}, sourcesReady: false, group: "in_need",
+    sources: {}, sourceInfo: {}, sourcesReady: false, group: "population", mode: "hazards",
     situation: null, signals: {},
     // "Show less severe items (not counted)": on by default (owner decision, 21 Dec 2026).
     lessSevere: true,
@@ -1356,6 +1356,7 @@
     initialLegend();
     wireSources();
     wireCards();
+    wireMode();
     el("share-btn").addEventListener("click", shareView);
   }
 
@@ -1384,9 +1385,15 @@
     { id: "displaced", group: "people", sid: "idmc", type: "preliminary", name: "Displaced (IDMC, 180 days)",
       credit: "IDMC (CC BY 3.0 IGO), via HDX" }
   ];
+  // All people (owner, 21 Dec 2026): the base of Hazards mode. It is not a tick box in
+  // the sources panel; it follows the HDX HAPI source.
+  var POPULATION_ROW = { id: "population", group: "people", sid: "hapi", type: "official",
+    name: "All people (HDX HAPI population)", credit: "HDX HAPI" };
+  var ALL_ROWS = SOURCE_ROWS.concat([POPULATION_ROW]);
   var SIGNAL_SOURCES = ["gdacs", "usgs", "eonet", "flood"];
-  var PEOPLE = ["in_need", "ipc3", "displaced"];
+  var PEOPLE = ["population", "in_need", "ipc3", "displaced"];
   var GROUP_TEXT = {
+    population: "people",
     in_need: "people in need", ipc3: "people in food crisis (IPC Phase 3 or worse)",
     displaced: "people displaced in the last 180 days"
   };
@@ -1418,7 +1425,7 @@
     return hit ? hit[0] : "other";
   }
 
-  function rowOf(id) { return SOURCE_ROWS.filter(function (r) { return r.id === id; })[0]; }
+  function rowOf(id) { return ALL_ROWS.filter(function (r) { return r.id === id; })[0]; }
   function typeOf(id) { return (state.sourceInfo[id] || {}).type || rowOf(id).type; }
   function fc(features) { return { type: "FeatureCollection", features: features }; }
   function typeTag(type) {
@@ -1441,7 +1448,7 @@
     var byId = {};
     ((situation && situation.sources) || []).forEach(function (s) { if (s && s.id) byId[s.id] = s; });
     var out = {};
-    SOURCE_ROWS.forEach(function (r) {
+    ALL_ROWS.forEach(function (r) {
       var s = byId[r.sid] || {};
       // CAP is drawn from alerts.geojson, which this page has read once state.ready is set.
       var available = s.available === true || (r.id === "cap" && state.ready);
@@ -1466,6 +1473,7 @@
       var available = offered(r.id);
       out[r.id] = available && on;
     });
+    out.population = offered("population");
     state.lessSevere = saved && typeof saved[LESS_KEY] === "boolean" ? saved[LESS_KEY] : true;
     return out;
   }
@@ -1574,6 +1582,8 @@
 
   // People fill classes (fixed bins, the same for every group): the map and the scale read this one list.
   var PEOPLE_STEPS = [10000, 100000, 1000000];
+  // All people: regions hold far more people, so the bins are wider.
+  function stepsOf(g) { return g === "population" ? [100000, 1000000, 5000000] : PEOPLE_STEPS; }
 
   // Each group has its own colour ramp (tokens --people-<group>-fill-1..4).
   function peopleFill(g, i) { return token("--people-" + g + "-fill-" + i) || token("--people-fill-" + i); }
@@ -1581,7 +1591,7 @@
   function peopleNumber(n) { return n >= 1000000 ? n / 1000000 + " million" : n.toLocaleString("en-GB"); }
 
   function scaleHtml() {
-    var t = PEOPLE_STEPS.map(peopleNumber);
+    var t = stepsOf(state.group).map(peopleNumber);
     var steps = ["under " + t[0], t[0] + " to " + t[1], t[1] + " to " + t[2], "over " + t[2]];
     return '<div class="people-scale" aria-label="' + esc(GROUP_TEXT[state.group]) + ' per region, on the map">' +
       steps.map(function (s, i) {
@@ -1597,7 +1607,7 @@
       html += '<fieldset class="source-group" data-group="' + g[0] + '"><legend>' + g[1] +
         ' <span class="sources-count" data-count="' + g[0] + '"></span></legend>';
       SOURCE_ROWS.forEach(function (r) {
-        if (r.group !== g[0]) return;
+        if (r.group !== g[0] || r.id === "population") return;
         html += rowHtml(r);
         if (r.id === state.group) html += scaleHtml();
       });
@@ -1606,9 +1616,12 @@
     });
     el("sources-groups").innerHTML = html;
     // People: one group at a time (owner decision). Ticks decide which groups can be picked.
-    el("sources-note").textContent = "The map fills regions with the group picked in the card (now: " +
-      GROUP_TEXT[state.group] + "). Hazards are drawn on top: circle and solid line official, " +
-      "diamond and dashed line automatic, square and dotted line model.";
+    el("sources-note").textContent = state.mode === "hazards"
+      ? "The map fills regions with an active hazard in its severity colour: solid official, " +
+        "dashed automatic, dotted model. Switch to People to see vulnerable groups."
+      : "The map fills regions with the group picked in the card (now: " +
+        GROUP_TEXT[state.group] + "). Hazards are drawn on top: circle and solid line official, " +
+        "diamond and dashed line automatic, square and dotted line model.";
     syncSources();
   }
 
@@ -1632,7 +1645,7 @@
       // Count against the sources available now (and CAP while it loads), so a first visit
       // reads k of k and the count does not drop and rise again when the alert file is in.
       var rows = SOURCE_ROWS.filter(function (r) {
-        return r.group === g && state.sourcesReady && offered(r.id);
+        return r.group === g && r.id !== "population" && state.sourcesReady && offered(r.id);
       });
       var k = rows.filter(function (r) { return state.sourcesReady && state.sources[r.id]; }).length;
       if (g === "hazard") hz = k;
@@ -1697,11 +1710,16 @@
   var HAZARD_SOURCE_IDS = SOURCE_ROWS.filter(function (r) { return r.group === "hazard"; })
     .map(function (r) { return r.id; });
   var GROUP_KICKER = {
+    population: "All people",
     in_need: "People in need", ipc3: "Food crisis (IPC Phase 3 or worse)", displaced: "Displaced in the last 180 days"
   };
   var GROUP_SOURCE = {
+    population: "HDX HAPI, baseline population",
     in_need: "HDX HAPI, humanitarian needs", ipc3: "IPC via HDX HAPI", displaced: "IDMC, preliminary estimates"
   };
+  // Short source names for the "From:" line on the hazard cards.
+  var SOURCE_SHORT = { cap: "CAP warnings", gdacs: "GDACS", usgs: "USGS", eonet: "NASA EONET", flood: "Open-Meteo",
+    fires: "Fires", forecast: "Forecast" };
   var HZ_ORDER = ["flood", "storm", "fire", "earthquake", "heat", "cold", "volcano", "other"];
 
   // Hazard sources available in this update, so the cards count the same way as the sources panel.
@@ -1720,7 +1738,8 @@
   function cardCounts(group, sources) {
     var wanted = {};
     (sources || tickedHazardSources()).forEach(function (id) { wanted[id] = true; });
-    var out = { total: 0, byType: {}, byCountry: {}, groupTotal: 0, countriesWithData: 0, names: {}, regions: 0 };
+    var out = { total: 0, byType: {}, typeSources: {}, byCountry: {}, groupTotal: 0, countriesWithData: 0, names: {},
+      regions: 0 };
     var withData = {};
     var regions = (state.situation && state.situation.regions) || {};
     Object.keys(regions).forEach(function (rid) {
@@ -1732,14 +1751,20 @@
       if (v !== null) { out.groupTotal += v; withData[cc] = true; }
       var types = {};
       (r.hazards || []).forEach(function (h) {
-        if (wanted[h.source] && h.active === true && h.severe === true) types[h.type] = true;
+        if (!(wanted[h.source] && h.active === true && h.severe === true)) return;
+        types[h.type] = types[h.type] || {};
+        types[h.type][h.source] = true;
       });
       if (!Object.keys(types).length) return;
       out.regions += 1;
       if (v === null) return;
       out.total += v;
       out.byCountry[cc] = (out.byCountry[cc] || 0) + v;
-      Object.keys(types).forEach(function (t) { out.byType[t] = (out.byType[t] || 0) + v; });
+      Object.keys(types).forEach(function (t) {
+        out.byType[t] = (out.byType[t] || 0) + v;
+        var srcs = out.typeSources[t] = out.typeSources[t] || {};
+        Object.keys(types[t]).forEach(function (id) { srcs[id] = true; });
+      });
     });
     out.countriesWithData = Object.keys(withData).length;
     return out;
@@ -1778,9 +1803,42 @@
   function setGroup(g) {
     if (PEOPLE.indexOf(g) < 0 || (state.sourcesReady && !groupAvailable(g))) return;
     state.group = g;
+    if (g !== "population") state.peopleGroup = g;
     applySourceLayers();
     if (state.sourcesReady) renderSources();
     renderCards();
+  }
+
+  // The map shows hazards (default) or vulnerable people; one switch under the logo.
+  function setMode(m) {
+    if (m !== "hazards" && m !== "people") return;
+    state.mode = m;
+    document.body.dataset.mode = m;
+    if (m === "hazards") state.group = "population";
+    else state.group = state.peopleGroup || busiestGroup();
+    el("mode-switch").querySelectorAll(".mode-opt").forEach(function (b) {
+      var on = b.dataset.mode === m;
+      b.setAttribute("aria-checked", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+    });
+    applySourceLayers();
+    if (state.sourcesReady) { renderSources(); drawSources(); }
+    renderCards();
+  }
+
+  function wireMode() {
+    var sw = el("mode-switch");
+    sw.addEventListener("click", function (e) {
+      var b = e.target.closest(".mode-opt");
+      if (b) setMode(b.dataset.mode);
+    });
+    sw.addEventListener("keydown", function (e) {
+      if (["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown"].indexOf(e.key) < 0) return;
+      e.preventDefault();
+      setMode(state.mode === "hazards" ? "people" : "hazards");
+      sw.querySelector('[data-mode="' + state.mode + '"]').focus();
+    });
+    setMode(state.share && state.share.v === "people" ? "people" : "hazards");
   }
 
   function setHazardType(t) {
@@ -1816,7 +1874,7 @@
     syncUrl();
     if (!el("main-card")) return;
     // If the picked group's source is unticked, move to the first group still offered.
-    if (state.sourcesReady && !groupAvailable(state.group)) {
+    if (state.mode === "people" && state.sourcesReady && !groupAvailable(state.group)) {
       var next = PEOPLE.filter(groupAvailable)[0];
       if (next && next !== state.group) { state.group = next; applySourceLayers(); renderSources(); }
     }
@@ -1890,12 +1948,16 @@
       var max = isPhone() ? 4 : 8, open = box.dataset.more === "open";
       box.innerHTML = types.map(function (t, i) {
         var hidden = !open && types.length > max && i >= max - 1;
-        var article = /^[aeiou]/.test(t) ? "an " : "a ";
+        var from = Object.keys(c.typeSources[t] || {}).sort(function (a, b) {
+          return HAZARD_SOURCE_IDS.indexOf(a) - HAZARD_SOURCE_IDS.indexOf(b);
+        }).map(function (id) { return SOURCE_SHORT[id] || id; }).join(", ");
         return '<button class="hazard-card" type="button" data-kind="' + esc(t) + '" aria-pressed="' +
           (state.hazardType === t ? "true" : "false") + '"' + (hidden ? " hidden" : "") + ">" +
           '<span class="hz-name">' + icon(HZ_ICON[t] || "circle-dot") + esc(HZ_NAME[t] || "Other") + "</span>" +
           '<span class="hz-num">' + figureHtml(c.byType[t]) + "</span>" +
-          '<span class="hz-line">live where ' + (t === "other" ? "another" : article + t) + " hazard is active</span>" +
+          '<span class="hz-line">' + esc(GROUP_TEXT[state.group]) + " live in regions with a severe " +
+          (t === "other" ? "" : esc(t) + " ") + "hazard now</span>" +
+          (from ? '<span class="hz-from">From: ' + esc(from) + "</span>" : "") +
           icon("check", "sm", "check") + "</button>";
       }).join("") + (!open && types.length > max ?
         '<button class="hazard-card is-more" type="button" data-more>+' + (types.length - max + 1) + " more</button>" : "");
@@ -2026,9 +2088,11 @@
   // ticked people sources and its hazards from the ticked hazard sources.
   var TYPE_ORDER = { official: 0, automatic: 1, model: 2 };
   var PEOPLE_LABEL = {
+    population: "All people",
     in_need: "People in need", ipc3: "Food crisis (IPC Phase 3 or worse)", displaced: "Displaced in the last 180 days"
   };
   var NO_FIG = {
+    population: "No population figure for this region",
     in_need: "No people in need figure for this region", ipc3: "No IPC figure for this region",
     displaced: "No displacement figure for this region"
   };
@@ -2218,7 +2282,7 @@
   state.share = readShare();
 
   function shareHash() {
-    var parts = ["g=" + state.group];
+    var parts = ["g=" + (state.peopleGroup || state.group)];
     if (state.sourcesReady) {
       parts.push("s=" + SOURCE_ROWS.filter(function (r) {
         return state.sourceInfo[r.id].available && state.sources[r.id];
@@ -2231,6 +2295,7 @@
       var c = map.getCenter();
       parts.push("m=" + map.getZoom().toFixed(2) + "/" + c.lat.toFixed(4) + "/" + c.lng.toFixed(4));
     }
+    if (state.mode === "people") parts.push("v=people");
     return parts.join("&");
   }
 
@@ -2265,7 +2330,10 @@
     var sh = state.share;
     if (!sh) return;
     state.share = null;
-    if (sh.g) setGroup(sh.g);
+    if (sh.g && sh.g !== "population" && PEOPLE.indexOf(sh.g) >= 0) {
+      state.peopleGroup = sh.g;
+      if (state.mode === "people") setGroup(sh.g);
+    }
     if (sh.h && HZ_NAME[sh.h]) setHazardType(sh.h);
     if (sh.p && state.admin1[sh.p]) openPlaceView(sh.p, false);
     if (sh.map && map) map.jumpTo(sh.map);
@@ -2294,15 +2362,19 @@
   }
 
   // First view (owner decision): the people group with the largest number under the
-  // ticked sources, so a visitor sees a figure; People in need when all are 0.
+  // ticked sources, so a visitor sees a figure; with population figures this is
+  // usually All people. People in need when all are 0.
   function busiestGroup() {
     var best = "in_need", most = 0;
     PEOPLE.forEach(function (g) {
+      if (g === "population") return;
       if (!groupAvailable(g)) return;
       var n = cardCounts(g).total;
       if (n > most) { most = n; best = g; }
     });
-    return groupAvailable(best) ? best : PEOPLE.filter(groupAvailable)[0] || "in_need";
+    return groupAvailable(best) ? best : PEOPLE.filter(function (g) {
+      return g !== "population" && groupAvailable(g);
+    })[0] || "in_need";
   }
 
   // Data -----------------------------------------------------------------------
@@ -2384,8 +2456,11 @@
       state.sourcesReady = true;
       // A group the visitor already picked, or a valid group from a shared link, wins;
       // an unknown or unavailable shared group counts as absent.
-      var sharedGroup = state.share && PEOPLE.indexOf(state.share.g) >= 0 && groupAvailable(state.share.g);
-      if (!state.groupPicked && !sharedGroup) state.group = busiestGroup();
+      var sharedGroup = state.share && PEOPLE.indexOf(state.share.g) >= 0 && state.share.g !== "population" &&
+        groupAvailable(state.share.g);
+      if (!state.groupPicked && !sharedGroup) state.peopleGroup = busiestGroup();
+      else if (sharedGroup) state.peopleGroup = state.share.g;
+      state.group = state.mode === "hazards" ? "population" : state.peopleGroup;
       renderSources();
       drawSources();
       renderCards();
@@ -2444,6 +2519,11 @@
 
   // Line looks shared by CAP areas and the regions of the other hazards: the severity
   // colour and weight when counted, thin and muted for less severe items.
+  // Fill colour of a signal area in Hazards mode: the severity colour, muted when less severe.
+  function sevFill(prop) {
+    return ["match", ["get", prop], "Extreme", token("--sev-extreme"), "Severe", token("--sev-severe"),
+      "Moderate", token("--sev-moderate"), "Minor", token("--sev-minor"), token("--color-text-muted")];
+  }
   function lookColour(prop) {
     return ["match", ["get", prop], "Extreme", token("--sev-extreme"), "Severe", token("--sev-severe"),
       token("--color-text-muted")];
@@ -2462,14 +2542,16 @@
   function applySourceLayers() {
     if (!map) return;
     CAP_LAYERS.forEach(function (l) { visible(l, isTicked("cap")); });
+    styleHazardFill();
     SIGNAL_SOURCES.forEach(function (id) {
+      visible("src-" + id + "-fill", isTicked(id) && state.mode === "hazards");
       visible("src-" + id + "-line", isTicked(id));
       visible("src-" + id + "-symbol", isTicked(id));
     });
     drawSignalChips();
     // People: the group picked in the main card is filled, if its source is ticked.
     PEOPLE.forEach(function (g) {
-      var on = state.sourcesReady && isTicked(g) && state.group === g;
+      var on = state.mode === "people" && state.sourcesReady && isTicked(g) && state.group === g;
       visible("people-" + g, on);
       visible("people-" + g + "-line", on);
     });
@@ -2568,8 +2650,8 @@
       map.addSource("people-" + g, { type: "geojson", data: EMPTY, attribution: rowOf(g).credit });
       map.addLayer({ id: "people-" + g, type: "fill", source: "people-" + g, layout: { visibility: "none" },
         paint: {
-          "fill-color": ["step", ["get", "v"], peopleFill(g, 1), PEOPLE_STEPS[0], peopleFill(g, 2),
-            PEOPLE_STEPS[1], peopleFill(g, 3), PEOPLE_STEPS[2], peopleFill(g, 4)],
+          "fill-color": ["step", ["get", "v"], peopleFill(g, 1), stepsOf(g)[0], peopleFill(g, 2),
+            stepsOf(g)[1], peopleFill(g, 3), stepsOf(g)[2], peopleFill(g, 4)],
           "fill-opacity": num("--map-people-fill-opacity")
         } }, underAlerts);
       map.addLayer({ id: "people-" + g + "-line", type: "line", source: "people-" + g, layout: { visibility: "none" },
@@ -2580,6 +2662,9 @@
     SIGNAL_SOURCES.forEach(function (id) {
       map.addSource("src-" + id, { type: "geojson", data: EMPTY, attribution: rowOf(id).credit });
       map.addSource("src-" + id + "-areas", { type: "geojson", data: EMPTY });
+      map.addLayer({ id: "src-" + id + "-fill", type: "fill", source: "src-" + id + "-areas",
+        layout: { visibility: state.mode === "hazards" ? "visible" : "none" },
+        paint: { "fill-color": sevFill("sev"), "fill-opacity": num("--map-region-fill-opacity", 0.34) } }, labels);
       map.addLayer({ id: "src-" + id + "-line", type: "line", source: "src-" + id + "-areas",
         layout: { "line-join": "round" },
         paint: { "line-color": lookColour("sev"), "line-width": lookWidth("sev") } }, labels);
@@ -2629,10 +2714,21 @@
   // underneath; a solid line in the severity colour (thin and muted when less severe)
   // and a circle symbol. The fill layers stay, fully transparent, so a click or hover
   // anywhere in an area still finds it.
-  function styleCapLayers() {
-    ["country-fill", "stripe-fill", "region-fill", "outline-fill"].forEach(function (l) {
-      if (map.getLayer(l)) map.setPaintProperty(l, "fill-opacity", 0);
+  // Hazards mode (owner, 21 Dec 2026): CAP areas are filled in their severity colour, as
+  // in the first map. People mode: no fill, because the people fill sits underneath.
+  var ALERT_FILLS = ["country-fill", "stripe-fill", "region-fill", "outline-fill"];
+  var alertFillOpacity = {};
+  function styleHazardFill() {
+    if (!map) return;
+    ALERT_FILLS.forEach(function (l) {
+      if (!map.getLayer(l)) return;
+      if (!(l in alertFillOpacity)) alertFillOpacity[l] = map.getPaintProperty(l, "fill-opacity");
+      map.setPaintProperty(l, "fill-opacity", state.mode === "hazards" ? alertFillOpacity[l] : 0);
     });
+  }
+
+  function styleCapLayers() {
+    styleHazardFill();
     if (map.getLayer("country-line")) map.setPaintProperty("country-line", "line-color", lookColour("sev"));
     [["stripe-line", "stripe"], ["region-line", "sev"], ["outline-line", "severity"]].forEach(function (l) {
       if (!map.getLayer(l[0])) return;

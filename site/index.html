@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-mode="hazards">
   <a class="skip-link" href="#search-input">Skip to place search</a>
 
   <div id="map" class="map" role="region" aria-label="Map of active alerts"></div>
@@ -35,6 +35,12 @@
           <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-share-2"></use></svg>
           <span class="share-label">Share</span>
         </button>
+      </div>
+      <div class="mode-switch" id="mode-switch" role="radiogroup" aria-label="What the map shows">
+        <button class="mode-opt" type="button" role="radio" data-mode="hazards" aria-checked="true">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-triangle-alert"></use></svg>Hazards</button>
+        <button class="mode-opt" type="button" role="radio" data-mode="people" aria-checked="false" tabindex="-1">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="assets/icons/sprite.svg#i-users"></use></svg>People</button>
       </div>
       <p class="figures" id="summary" aria-live="polite">
         <span class="fig"><strong class="num" id="s-alerts">–</strong> active alerts</span>
@@ -60,7 +66,7 @@
           <svg class="icon icon-md" aria-hidden="true"><use href="assets/icons/sprite.svg#i-chevron-up"></use></svg>
         </button>
       </div>
-      <p class="main-kicker" id="main-kicker">People in need</p>
+      <p class="main-kicker" id="main-kicker">All people</p>
       <p class="main-num" id="main-num"><span class="skeleton is-num"></span></p>
       <p class="main-line" id="main-line">Loading figures…</p>
       <p class="main-sub" id="main-sub"></p>
