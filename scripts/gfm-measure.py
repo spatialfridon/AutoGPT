@@ -26,7 +26,7 @@ Needs (not in requirements.txt, because this is not production code):
     pip install "rasterio>=1.4" requests
 
 Usage:
-    python scripts/gfm-measure.py --date 2026-12-20 [--people DIR] [--factor 8]
+    python scripts/gfm-measure.py --date 2026-12-19 [--people DIR] [--factor 8]
         [--max-items N] [--out report.json]
 
 Two items of the same day over the same tile (two Sentinel-1 passes) are both
@@ -54,7 +54,7 @@ STAC = "https://stac.eodc.eu/api/v1"
 COLLECTION = "GFM"
 ASSET = "ensemble_flood_extent"
 FLOOD, NODATA = 1, 255
-BLOCK = 256 * 1024  # bytes per range request; GDAL reads TIFF headers in small bits
+BLOCK = 32 * 1024  # bytes per range request; one 512 px block at 160 m is 5-9 KB
 USER_AGENT = "cap-alert-map-feasibility-check (GitHub Actions)"
 
 session = requests.Session()
@@ -78,7 +78,7 @@ def search_day(day: date, max_items: int | None) -> tuple[list[dict], int]:
     body = {
         "collections": [COLLECTION],
         "datetime": f"{day.isoformat()}T00:00:00Z/{day.isoformat()}T23:59:59Z",
-        "limit": 200,
+        "limit": 500,
     }
     url, method, items, pages = f"{STAC}/search", "POST", [], 0
     while url:
