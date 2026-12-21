@@ -1919,7 +1919,7 @@
     var sw = el("group-switch");
     sw.addEventListener("click", function (e) {
       var b = e.target.closest(".group-opt");
-      if (b && !b.disabled) setGroup(b.dataset.people);
+      if (b && !b.disabled) { state.groupPicked = true; setGroup(b.dataset.people); }
     });
     sw.addEventListener("keydown", function (e) {
       var step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
@@ -1928,7 +1928,7 @@
       var opts = Array.prototype.slice.call(sw.querySelectorAll(".group-opt:not(:disabled)"));
       var i = opts.findIndex(function (b) { return b.dataset.people === state.group; });
       var next = opts[(i + step + opts.length) % opts.length];
-      if (next) { setGroup(next.dataset.people); next.focus(); }
+      if (next) { state.groupPicked = true; setGroup(next.dataset.people); next.focus(); }
     });
     el("hazard-cards").addEventListener("click", function (e) {
       var more = e.target.closest("[data-more]");
@@ -2326,7 +2326,10 @@
       state.sources = initialTicks();
       applyShareSources();
       state.sourcesReady = true;
-      if (!(state.share && state.share.g)) state.group = busiestGroup();
+      // A group the visitor already picked, or a valid group from a shared link, wins;
+      // an unknown or unavailable shared group counts as absent.
+      var sharedGroup = state.share && PEOPLE.indexOf(state.share.g) >= 0 && groupAvailable(state.share.g);
+      if (!state.groupPicked && !sharedGroup) state.group = busiestGroup();
       renderSources();
       drawSources();
       renderCards();
