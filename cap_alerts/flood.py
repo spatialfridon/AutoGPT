@@ -190,6 +190,30 @@ def build(out_dir: Path, get, now: datetime, points=None, pcodes=None) -> dict:
                 )
     except Exception as exc:  # noqa: BLE001 - a failed source is data, not a crash
         errors.append(f"{type(exc).__name__}: {exc}")
+    try:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "flood_signals.json").write_text(
+            json.dumps(
+                {
+                    "generated": now.astimezone(timezone.utc).strftime(
+                        "%Y-%m-%dT%H:%M:%SZ"
+                    ),
+                    "source": SOURCE,
+                    "credit": CREDIT,
+                    "licence": LICENCE,
+                    "signal_type": SIGNAL_TYPE,
+                    "note": NOTE,
+                    "data_date": status["data_date"],
+                    "forecast_days": FORECAST_DAYS,
+                    "signals": records,
+                },
+                ensure_ascii=False,
+                separators=(",", ":"),
+            ),
+            encoding="utf-8",
+        )
+    except Exception as exc:  # noqa: BLE001 - a write error never stops the build
+        errors.append(f"writing flood_signals.json: {type(exc).__name__}: {exc}")
     joined = sum(1 for r in records if r["pcode"])
     status.update(
         records=len(records),
@@ -202,26 +226,5 @@ def build(out_dir: Path, get, now: datetime, points=None, pcodes=None) -> dict:
         share_joined=round(joined / len(records), 3) if records else 0.0,
         ok=not errors,
         error="; ".join(errors)[:300] or None,
-    )
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "flood_signals.json").write_text(
-        json.dumps(
-            {
-                "generated": now.astimezone(timezone.utc).strftime(
-                    "%Y-%m-%dT%H:%M:%SZ"
-                ),
-                "source": SOURCE,
-                "credit": CREDIT,
-                "licence": LICENCE,
-                "signal_type": SIGNAL_TYPE,
-                "note": NOTE,
-                "data_date": status["data_date"],
-                "forecast_days": FORECAST_DAYS,
-                "signals": records,
-            },
-            ensure_ascii=False,
-            separators=(",", ":"),
-        ),
-        encoding="utf-8",
     )
     return status
