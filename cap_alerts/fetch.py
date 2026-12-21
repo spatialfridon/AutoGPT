@@ -3,7 +3,7 @@
 Writes data/alerts.geojson (one feature per alert), data/areas.geojson (one
 feature per CAP area, with how it was placed), data/regions.json (highest
 severity and alert count per region and country), data/gdacs.geojson,
-data/flood_signals.json and data/status.json.
+data/flood_signals.json, data/situation.json and data/status.json.
 
 Usage: python -m cap_alerts.fetch [--out data] [--sources URL_OR_FILE]
 
@@ -30,7 +30,17 @@ import feedparser
 import requests
 from lxml import etree
 
-from . import DEFAULT_SOURCE_LIST, USER_AGENT, eonet, flood, gdacs, glide, idmc, usgs
+from . import (
+    DEFAULT_SOURCE_LIST,
+    USER_AGENT,
+    eonet,
+    flood,
+    gdacs,
+    glide,
+    idmc,
+    situation,
+    usgs,
+)
 from .cap import alert_to_feature, iso, parse_cap, parse_time
 from .people import status_block as people_status
 from .regions import (
@@ -662,6 +672,8 @@ def build(
             json.dumps(data, ensure_ascii=False, separators=(",", ":")),
             encoding="utf-8",
         )
+    # Hazards and people per region, from the files written above: run last.
+    status["situation"] = situation.build(out_dir, now)
     (out_dir / "status.json").write_text(
         json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8"
     )

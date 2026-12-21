@@ -36,6 +36,38 @@ Rules that apply to every row:
 | [OpenAQ](https://docs.openaq.org/about/terms) | Air quality (Phase 5, only if capacity) | Free API key (name and email, one per person); attribution to OpenAQ and to each original provider; follow provider terms; no product that duplicates OpenAQ; higher limits are paid. | Free account and API key | **Optional**; only if capacity allows, free tier only |
 | [OpenFreeMap](https://openfreemap.org/) | Basemap (already live) | Free, no key; OpenStreetMap data under ODbL with "© OpenStreetMap contributors". | None | **Use** (already live) |
 
+## Derived file: data/situation.json (Sprint 5, AGPT-98)
+
+Not a new source. Every pages build joins hazards and people per admin-1 region
+from files already in the build (`cap_alerts/situation.py`, run last by
+`cap_alerts.fetch`; no network call). `status.json` → `situation` (regions,
+regions with people, regions with an active severe hazard).
+
+- Inputs: `alerts.geojson` + `areas.geojson` (CAP), `gdacs.geojson`,
+  `earthquakes.json` (USGS), `eonet.json`, `flood_signals.json`,
+  `people/<ISO3>.json` (HDX HAPI) and `people/idmc.json`. A missing or
+  unreadable file sets that source `available: false`; the build goes on.
+- `sources`: hazards in the fixed order cap, gdacs, usgs, eonet, flood, fires,
+  forecast (fires and forecast are not built yet), then the people sources hapi
+  and idmc. Type: CAP "official"; GDACS, USGS, EONET (note "unofficial"), HAPI
+  and IDMC "automatic"; flood and forecast "model".
+- `regions`: by region id, with `people` (`in_need`, `ipc3` = IPC phases 3+4+5,
+  `displaced` = IDMC figures of the last 180 days; each `{value, period,
+  source, data_date}`, absent when there is no figure) and `hazards` (`source`,
+  `type`, `severe`, `active`, `ref`).
+- Active: CAP not expired; GDACS, USGS, EONET event in the last 48 hours (or
+  GDACS current); flood peak date in the next 72 hours. Severe: CAP Severe or
+  Extreme; GDACS Orange or Red; magnitude 6.0 or more; flood level "high";
+  EONET never. Lower levels stay in the file with `severe: false` and are
+  never counted.
+- Hazard type: flood, storm, fire, earthquake, heat, cold or other. CAP types
+  come from keywords in the event text and category, checked in that order
+  (so "freezing rain" is flood).
+- Counting (`situation.count()`, the reference the page must match): a region
+  counts once in a total, with its whole figure, and once in each of its
+  hazard types; a region without a figure for the group is listed as no data,
+  never as 0.
+
 ## Not used
 
 - **WHO Disease Outbreak News**: the API returns report text that would need
