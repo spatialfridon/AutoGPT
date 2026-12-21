@@ -2178,6 +2178,18 @@
     } else fallback();
   }
 
+  // First view (owner decision): the people group with the largest number under the
+  // ticked sources, so a visitor sees a figure; People in need when all are 0.
+  function busiestGroup() {
+    var best = "in_need", most = 0;
+    PEOPLE.forEach(function (g) {
+      if (!groupAvailable(g)) return;
+      var n = cardCounts(g).total;
+      if (n > most) { most = n; best = g; }
+    });
+    return groupAvailable(best) ? best : PEOPLE.filter(groupAvailable)[0] || "in_need";
+  }
+
   // Data -----------------------------------------------------------------------
   // Active severe items are counted and drawn strong, the same rules as
   // cap_alerts/situation.py. Less severe active items get sev "Muted" (drawn thin and
@@ -2255,6 +2267,7 @@
       state.sources = initialTicks();
       applyShareSources();
       state.sourcesReady = true;
+      if (!(state.share && state.share.g)) state.group = busiestGroup();
       renderSources();
       drawSources();
       renderCards();
