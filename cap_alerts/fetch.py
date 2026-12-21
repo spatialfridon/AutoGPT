@@ -29,7 +29,16 @@ import feedparser
 import requests
 from lxml import etree
 
-from . import DEFAULT_SOURCE_LIST, USER_AGENT, eonet, gdacs, glide, idmc, usgs
+from . import (
+    DEFAULT_SOURCE_LIST,
+    USER_AGENT,
+    eonet,
+    gdacs,
+    glide,
+    google_flood,
+    idmc,
+    usgs,
+)
 from .cap import alert_to_feature, iso, parse_cap, parse_time
 from .people import status_block as people_status
 from .regions import (
@@ -633,6 +642,8 @@ def build(
     status["usgs"] = usgs.build(out_dir, get, now, pcodes=pcodes)
     # NASA EONET open storms and volcanoes: one request, own file, linked to GDACS.
     status["eonet"] = eonet.build(out_dir, get, now, pcodes=pcodes)
+    # Google Flood Forecasting gauges: only with GOOGLE_FLOOD_API_KEY set.
+    status["google_flood"] = google_flood.build(out_dir, now, pcodes=pcodes)
     pcode_of = pcodes["regions"]
     for a in area_features:
         props = a["properties"]
