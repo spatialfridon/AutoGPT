@@ -1406,3 +1406,16 @@ body[data-mode="hazards"] .group-switch,
 body[data-mode="hazards"] .source-group[data-group="people"] { display: none; }
 /* General statistics are gone (owner): no "Mostly in" line. */
 .countries-line { display: none !important; }
+
+/* "Experimental project" label under the map switch (owner request 21 Dec). */
+.experimental-tag {
+  align-self: flex-start;
+  margin: 0;
+  padding: 0 var(--space-2);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
